@@ -1,0 +1,24 @@
+{
+  "entity_types": [
+    {
+      "name": "SimulatedCondition",
+      "description": "A recorded condition from the synthetic synchronization study",
+      "properties": {
+        "name": {"type": "string", "required": true},
+        "verdict": {"type": "string", "required": true, "enum_values": ["supported", "unresolved", "contradicted"]},
+        "coupling": {"type": "number", "required": true},
+        "diffusion": {"type": "number", "required": true},
+        "phase_lag": {"type": "number", "required": true}
+      },
+      "keys": ["name"]
+    },
+    {
+      "name": "Study",
+      "properties": {"name": {"type": "string", "required": true}},
+      "keys": ["name"]
+    }
+  ],
+  "relation_types": [
+    {"name": "RECORDED_IN", "source": "SimulatedCondition", "target": "Study"}
+  ]
+}

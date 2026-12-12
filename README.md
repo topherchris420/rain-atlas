@@ -391,6 +391,7 @@ Important boundaries:
 | [Resonance methods](docs/RESONANCE.md) | Mathematical assumptions and reference formulas |
 | [Observatory](docs/OBSERVATORY.md) | Offline UI, export privacy and review behavior |
 | [Integration contracts](docs/INTEGRATION.md) | R.A.I.N. export and quarantined Luca intake |
+| [Offline ontology pilot](docs/ontology-pilot/README.md) | Index one public synthetic study with Ontology Anything, without changing the ledger |
 | [Validation](docs/VALIDATION.md) | Executed tests, failures and reproduction details |
 | [Architecture decisions](docs/adr/) | Recorded design tradeoffs |
 
