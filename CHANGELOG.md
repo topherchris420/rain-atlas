@@ -33,11 +33,12 @@ All notable changes are recorded here. Versions follow semantic versioning.
   before it ran; the recorded result is in
   [docs/demonstration/research/](docs/demonstration/research/).
 
-## 0.1.0 — 2026-11-17
+## 0.1.0 — prepared 2026-11-17, not yet published
 
-First release ([release notes](docs/releases/v0.1.0.md)). Published as a GitHub
-release (wheel, sdist, `SHA256SUMS`, CycloneDX SBOM) and on PyPI as
-`rain-atlas`.
+First release ([release notes](docs/releases/v0.1.0.md)). Not yet published:
+the release workflow has not run, so there is no `v0.1.0` tag, GitHub release
+or PyPI package. When it runs, it publishes a GitHub release (wheel, sdist,
+`SHA256SUMS`, CycloneDX SBOM) and the `rain-atlas` package on PyPI.
 
 ### Release engineering
 

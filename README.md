@@ -8,7 +8,7 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/License-MIT-0b5d63)](LICENSE)
-[![Release v0.1.0](https://img.shields.io/badge/Release-v0.1.0-0b5d63)](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)
+[![Version 0.1.0, not yet published](https://img.shields.io/badge/Version-0.1.0%20unpublished-0b5d63)](CHANGELOG.md)
 [![CI](https://github.com/topherchris420/rain-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/topherchris420/rain-atlas/actions)
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
@@ -157,14 +157,16 @@ Open **`atlas-data/sync-001/observatory/index.html`** in your browser. The viewe
 
 ### Install as a package
 
-To use the `atlas` command without a checkout, install the released package. The wheel carries the built-in skill catalog and every data file it needs:
+Version 0.1.0 has not been published yet: there is no GitHub release and no `rain-atlas` package on PyPI. Until it is, install the `atlas` command from a checkout. The wheel carries the built-in skill catalog and every data file it needs:
 
 ```sh
-pip install rain-atlas          # or: uv tool install rain-atlas
+git clone https://github.com/topherchris420/rain-atlas.git
+cd rain-atlas
+pip install .                   # or: uv tool install .
 atlas skills test
 ```
 
-The [GitHub release](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0) also carries the wheel, the sdist, `SHA256SUMS` and a CycloneDX SBOM. `uv run python scripts/check_package.py` builds the sdist and wheel from a checkout, checks their metadata as PyPI will, installs the wheel into a clean environment and runs the CLI from an unrelated directory. CI runs it on Linux and Windows.
+Once the release is published, `pip install rain-atlas` (or `uv tool install rain-atlas`) will install the same package, and the GitHub release will carry the wheel, the sdist, `SHA256SUMS` and a CycloneDX SBOM. `uv run python scripts/check_package.py` builds the sdist and wheel from a checkout, checks their metadata as PyPI will, installs the wheel into a clean environment and runs the CLI from an unrelated directory. CI runs it on Linux and Windows.
 
 To cut a release, either push a `vX.Y.Z` tag, or run the **release** workflow on `main` from the Actions tab with the version; a manual run creates the tag itself. Either way the version must match the package version and have notes in `docs/releases/`. The workflow builds and checks the package, publishes the GitHub release, and only then uploads to PyPI.
 
@@ -364,7 +366,7 @@ To contribute a method, follow the [skill authoring guide](docs/SKILL_AUTHORING.
 
 ## What is implemented, and what is not
 
-**Version 0.1.0 was released on November 17, 2026** ([release notes](docs/releases/v0.1.0.md)). It includes the numerical experiments above, a 31-skill catalog, evidence search and recovery, an offline observatory, local proposal registration/approval, export integrations, BLACK GLASS static firmware analysis, and the REA replication framework with eight reconstructed-capability modules and the unified `atlas rain` demonstrations.
+**Version 0.1.0 was prepared on November 17, 2026** ([release notes](docs/releases/v0.1.0.md)) but has not been published yet. It includes the numerical experiments above, a 31-skill catalog, evidence search and recovery, an offline observatory, local proposal registration/approval, export integrations, BLACK GLASS static firmware analysis, and the REA replication framework with eight reconstructed-capability modules and the unified `atlas rain` demonstrations.
 
 **Validation snapshot:** the [November 17, 2026 Linux record](docs/STATUS.md#validation-record) reports **674 passing tests and two platform-specific skips** on Python 3.12, including the slow acceptance tests, plus an installed-wheel run outside the checkout. The [November 5 record](docs/VALIDATION.md) documents cross-platform agreement and defects found through validation. These are historical recorded results, **not a claim that every subsequent commit has been retested**. See [GitHub Actions](https://github.com/topherchris420/rain-atlas/actions) for the current hosted workflow state. The first hosted run on record (November 17) passed every job on Linux and Windows with Python 3.11 and 3.12, including the installed-wheel check; earlier runs were blocked at the account level.
 
