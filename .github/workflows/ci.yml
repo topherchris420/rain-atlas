@@ -75,6 +75,20 @@ jobs:
           name: spectral-recovery-report
           path: atlas-data/ci/reports/
 
+  portfolio-claims:
+    # Recheck the published claims of the other Vers3Dynamics repositories at
+    # their pinned commits and require the committed ledger to match. Pins
+    # make the result reproducible; moving a pin is a reviewed change.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run atlas claims verify --fetch "$RUNNER_TEMP/portfolio" --check
+
   offline-viewer:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

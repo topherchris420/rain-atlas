@@ -4,6 +4,16 @@ All notable changes are recorded here. Versions follow semantic versioning.
 
 ## Unreleased
 
+### Portfolio claims check (`rain_atlas.claims`)
+
+- `atlas claims verify` rechecks the published claims of other repositories
+  at pinned commits, read through `git show` and never executed. It reads
+  TRIAD's claims ledger, lop-nur-twin's claim bindings and a claims file ATLAS
+  keeps for the Quantum Noise Profiler, and classifies each claim as
+  recomputed, anchored, drifted, broken or uncheckable. Committed results in
+  `portfolio/LEDGER.md` and `portfolio/ledger.json`; CI fails if they go
+  stale. See [docs/PORTFOLIO_CLAIMS.md](docs/PORTFOLIO_CLAIMS.md).
+
 ### Autonomous, evidence-driven research (`rain_atlas.research`)
 
 - A general research loop over a domain interface, with a first domain (a

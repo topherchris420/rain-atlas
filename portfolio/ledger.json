@@ -1,0 +1,1153 @@
+{
+  "schema": "rain-atlas-portfolio-ledger-1",
+  "manifest": "manifest.json",
+  "manifest_sha256": "sha256:69479143dadf8398a06b17fd1cd08855b6f4434fe60101d98987ef8862d5fbb5",
+  "atlas_claims_sha256": {
+    "claims/quantum-noise-profiler.json": "sha256:4b648e0c5a879fd99f98aa0fe31d1fa780cbedeba3b02c373452bd86db01705a"
+  },
+  "mode": "pinned commits",
+  "repositories": [
+    {
+      "name": "triad",
+      "url": "https://github.com/topherchris420/triad",
+      "role": "core: certifies when a method may answer and when it must abstain",
+      "commit": "ea9667992959510f516781093f4340f4da3800db",
+      "claims_source": "repository",
+      "claims_path": "docs/claims-ledger.json",
+      "status": "checked",
+      "claims": [
+        {
+          "id": "base-test",
+          "verdict": "RECOMPUTED",
+          "claim": "**451 nonconvergence flags among 1,080 returned positions**",
+          "detail": "1,080 from results/summary.json"
+        },
+        {
+          "id": "base-nonconv",
+          "verdict": "RECOMPUTED",
+          "claim": "**451 nonconvergence flags among 1,080 returned positions**",
+          "detail": "451 from results/evaluation.json"
+        },
+        {
+          "id": "base-big",
+          "verdict": "RECOMPUTED",
+          "claim": "Only **10 of the 20 errors above 5 mm** are flagged",
+          "detail": "20 from results/evaluation.json"
+        },
+        {
+          "id": "base-big-flagged",
+          "verdict": "RECOMPUTED",
+          "claim": "Only **10 of the 20 errors above 5 mm** are flagged",
+          "detail": "10 from results/evaluation.json"
+        },
+        {
+          "id": "m3-d",
+          "verdict": "RECOMPUTED",
+          "claim": "accepted **37** errors above 5 mm",
+          "detail": "37 from results/selective-v3/summary.json"
+        },
+        {
+          "id": "m3-c2",
+          "verdict": "RECOMPUTED",
+          "claim": "versus **42** for posterior C2",
+          "detail": "42 from results/selective-v3/summary.json"
+        },
+        {
+          "id": "m3-diff",
+          "verdict": "RECOMPUTED",
+          "claim": "a **0.174-percentage-point** exploratory risk reduction",
+          "detail": "0.174 from results/selective-v3/summary.json"
+        },
+        {
+          "id": "m3-threshold",
+          "verdict": "RECOMPUTED",
+          "claim": "preregistered **2-percentage-point** practical threshold",
+          "detail": "2 from experiments/selective-v3.json"
+        },
+        {
+          "id": "m3-num",
+          "verdict": "RECOMPUTED",
+          "claim": "**37.78 covariance-whitened noise units**",
+          "detail": "37.78 from results/numerical-audit-v3.json"
+        },
+        {
+          "id": "m3-supported",
+          "verdict": "RECOMPUTED",
+          "claim": "Scientific hypothesis not supported",
+          "detail": "not supported from results/selective-v3/summary.json"
+        },
+        {
+          "id": "m4-orig",
+          "verdict": "RECOMPUTED",
+          "claim": "**the maximum interpolation-only discrepancy from 29.86 to 2.28 covariance-whitened noise units**",
+          "detail": "29.86 from results/numerical-components-v4.json"
+        },
+        {
+          "id": "m4-patch",
+          "verdict": "RECOMPUTED",
+          "claim": "**the maximum interpolation-only discrepancy from 29.86 to 2.28 covariance-whitened noise units**",
+          "detail": "2.28 from results/numerical-components-v4.json"
+        },
+        {
+          "id": "m4-mesh",
+          "verdict": "RECOMPUTED",
+          "claim": "still reached **9.82 noise units**",
+          "detail": "9.82 from results/numerical-components-v4.json"
+        },
+        {
+          "id": "m4-total",
+          "verdict": "RECOMPUTED",
+          "claim": "candidate total-model mismatch reached **10.48**",
+          "detail": "10.48 from results/numerical-components-v4.json"
+        },
+        {
+          "id": "m6-acc-lr",
+          "verdict": "RECOMPUTED",
+          "claim": "| Logistic regression | 65.57% | 77.34% | 31.19% | 55.55% / 30.39% |",
+          "detail": "65.57% from results/benchmark-electricity/report.json"
+        },
+        {
+          "id": "m6-acc-rf",
+          "verdict": "RECOMPUTED",
+          "claim": "| Random forest | 66.00% | 60.46% | 25.84% | 26.50% / 28.16% |",
+          "detail": "66.00% from results/benchmark-electricity/report.json"
+        },
+        {
+          "id": "m6-risk-lr",
+          "verdict": "RECOMPUTED",
+          "claim": "| Logistic regression | 65.57% | 77.34% | 31.19% | 55.55% / 30.39% |",
+          "detail": "31.19% from results/benchmark-electricity/report.json"
+        },
+        {
+          "id": "m6-gated-cov-lr",
+          "verdict": "RECOMPUTED",
+          "claim": "| Logistic regression | 65.57% | 77.34% | 31.19% | 55.55% / 30.39% |",
+          "detail": "55.55% from results/benchmark-electricity/report.json"
+        },
+        {
+          "id": "m6-gated-risk-lr",
+          "verdict": "RECOMPUTED",
+          "claim": "| Logistic regression | 65.57% | 77.34% | 31.19% | 55.55% / 30.39% |",
+          "detail": "30.39% from results/benchmark-electricity/report.json"
+        },
+        {
+          "id": "m7-ridge",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.0049 and +0.0062 per hour)",
+          "detail": "+0.0049 from results/bike-sharing-v7/report.json"
+        },
+        {
+          "id": "m7-hgb",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.0049 and +0.0062 per hour)",
+          "detail": "+0.0062 from results/bike-sharing-v7/report.json"
+        },
+        {
+          "id": "m7-triad-det",
+          "verdict": "RECOMPUTED",
+          "claim": "43/47 versus 20/47, with no false rejections",
+          "detail": "43 from results/evidence-suite-v7/report.json"
+        },
+        {
+          "id": "m7-c-det",
+          "verdict": "RECOMPUTED",
+          "claim": "43/47 versus 20/47, with no false rejections",
+          "detail": "20 from results/evidence-suite-v7/report.json"
+        },
+        {
+          "id": "m7-unsup",
+          "verdict": "RECOMPUTED",
+          "claim": "43/47 versus 20/47, with no false rejections",
+          "detail": "47 from results/evidence-suite-v7/report.json"
+        },
+        {
+          "id": "m7-triad-fr",
+          "verdict": "RECOMPUTED",
+          "claim": "43/47 versus 20/47, with no false rejections",
+          "detail": "0 from results/evidence-suite-v7/report.json"
+        },
+        {
+          "id": "m8-cases",
+          "verdict": "RECOMPUTED",
+          "claim": "The test covered 5,078 claims",
+          "detail": "5,078 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-triad",
+          "verdict": "RECOMPUTED",
+          "claim": "Decision cost 0.159 versus 0.121 for a blind statistical reviewer",
+          "detail": "0.159 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-s",
+          "verdict": "RECOMPUTED",
+          "claim": "Decision cost 0.159 versus 0.121 for a blind statistical reviewer",
+          "detail": "0.121 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-ds",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.038 [+0.008, +0.070], inferior)",
+          "detail": "+0.038 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-ds-lo",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.038 [+0.008, +0.070], inferior)",
+          "detail": "+0.008 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-ds-hi",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.038 [+0.008, +0.070], inferior)",
+          "detail": "+0.070 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-s-class",
+          "verdict": "RECOMPUTED",
+          "claim": "(Δ = +0.038 [+0.008, +0.070], inferior)",
+          "detail": "inferior from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-r",
+          "verdict": "RECOMPUTED",
+          "claim": "0.160 for a blind REFORMS-style checklist (Δ = −0.001, indistinguishable)",
+          "detail": "0.160 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-dr",
+          "verdict": "RECOMPUTED",
+          "claim": "0.160 for a blind REFORMS-style checklist (Δ = −0.001, indistinguishable)",
+          "detail": "−0.001 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-never",
+          "verdict": "RECOMPUTED",
+          "claim": "Never endorsing anything costs 0.125",
+          "detail": "0.125 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-vs-c",
+          "verdict": "RECOMPUTED",
+          "claim": "Δ = −0.172 versus standard checks and −0.050 versus checks with scope",
+          "detail": "−0.172 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-vs-cs",
+          "verdict": "RECOMPUTED",
+          "claim": "Δ = −0.172 versus standard checks and −0.050 versus checks with scope",
+          "detail": "−0.050 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-d-fs",
+          "verdict": "RECOMPUTED",
+          "claim": "it endorsed 7 of 19 false ones",
+          "detail": "7 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-d-false",
+          "verdict": "RECOMPUTED",
+          "claim": "it endorsed 7 of 19 false ones",
+          "detail": "19 from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m8-verdict",
+          "verdict": "RECOMPUTED",
+          "claim": "**Not established** (pre-registered verdict)",
+          "detail": "Not established from results/evidence-outcomes-v8/score/report.json"
+        },
+        {
+          "id": "m9-legacy-n80",
+          "verdict": "RECOMPUTED",
+          "claim": "TRIAD's legacy controller needed **25,000 independent sessions**",
+          "detail": "25,000 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-hb-n80",
+          "verdict": "RECOMPUTED",
+          "claim": "a linearised Hoeffding–Bentkus test needed **2,500**",
+          "detail": "2,500 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-bet-n80",
+          "verdict": "RECOMPUTED",
+          "claim": "and a betting test **1,000**",
+          "detail": "1,000 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-dominance",
+          "verdict": "RECOMPUTED",
+          "claim": "**0 dominance violations**",
+          "detail": "0 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-cov-legacy",
+          "verdict": "RECOMPUTED",
+          "claim": "mean true coverage of the selected threshold is **0.65** for legacy, **0.75** for Hoeffding–Bentkus and **0.77** for betting",
+          "detail": "0.65 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-cov-hb",
+          "verdict": "RECOMPUTED",
+          "claim": "mean true coverage of the selected threshold is **0.65** for legacy, **0.75** for Hoeffding–Bentkus and **0.77** for betting",
+          "detail": "0.75 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-cov-bet",
+          "verdict": "RECOMPUTED",
+          "claim": "mean true coverage of the selected threshold is **0.65** for legacy, **0.75** for Hoeffding–Bentkus and **0.77** for betting",
+          "detail": "0.77 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-naive-n",
+          "verdict": "RECOMPUTED",
+          "claim": "certified **98%** of graded studies with only **250** sessions",
+          "detail": "250 from results/certify-v1/report.json"
+        },
+        {
+          "id": "m9-naive-rate",
+          "verdict": "RECOMPUTED",
+          "claim": "certified **98%** of graded studies with only **250** sessions",
+          "detail": "98 from results/certify-v1/report.json"
+        }
+      ],
+      "counts": {
+        "RECOMPUTED": 49,
+        "ANCHORED": 0,
+        "DRIFTED": 0,
+        "BROKEN": 0,
+        "UNCHECKABLE": 0
+      }
+    },
+    {
+      "name": "quantum-noise-profiler",
+      "url": "https://github.com/topherchris420/quantum-noise-profiler",
+      "role": "core: measures qubit noise and drift on real hardware",
+      "commit": "54377d182d14c34385ca51c1ea10b1c3290021d7",
+      "claims_source": "atlas",
+      "claims_path": "claims/quantum-noise-profiler.json",
+      "status": "checked",
+      "claims": [
+        {
+          "id": "pilot.probe-rejections",
+          "verdict": "RECOMPUTED",
+          "claim": "6/10 series reject; criterion failed",
+          "detail": "recomputed from the archived record; agrees with the totals the record stores"
+        },
+        {
+          "id": "pilot.probe-rejections-summary",
+          "verdict": "RECOMPUTED",
+          "claim": "challenged the constant-rate assumption in 6/10 readout series",
+          "detail": "recomputed from the archived record"
+        },
+        {
+          "id": "pilot.reference-drift",
+          "verdict": "RECOMPUTED",
+          "claim": "0/10 sweeps reject; criterion passed",
+          "detail": "recomputed from the archived record; agrees with the totals the record stores"
+        },
+        {
+          "id": "pilot.t1-withheld",
+          "verdict": "RECOMPUTED",
+          "claim": "7 estimates reported; 3 withheld",
+          "detail": "recomputed from the archived record; agrees with the totals the record stores"
+        },
+        {
+          "id": "pilot.drift-alerts",
+          "verdict": "RECOMPUTED",
+          "claim": "Five, on qubit 108",
+          "detail": "recomputed from the archived record"
+        },
+        {
+          "id": "pilot.jobs",
+          "verdict": "RECOMPUTED",
+          "claim": "14 jobs",
+          "detail": "recomputed from the archived record; agrees with the totals the record stores"
+        }
+      ],
+      "counts": {
+        "RECOMPUTED": 6,
+        "ANCHORED": 0,
+        "DRIFTED": 0,
+        "BROKEN": 0,
+        "UNCHECKABLE": 0
+      }
+    },
+    {
+      "name": "lop-nur-twin",
+      "url": "https://github.com/topherchris420/lop-nur-twin",
+      "role": "research platform: multiscale twin with bound research claims",
+      "commit": "71618e0e98bae28bb0ff71b34b92ba3a14b96a06",
+      "claims_source": "repository",
+      "claims_path": "docs/claims/bindings.json",
+      "status": "checked",
+      "claims": [
+        {
+          "id": "3.seeds",
+          "verdict": "ANCHORED",
+          "claim": "on the same new seeds (301–312)",
+          "detail": "12 records verified"
+        },
+        {
+          "id": "3.trapped",
+          "verdict": "ANCHORED",
+          "claim": "Trapped: 9 of 12 on the old physics, 0 of 12 on the new (and 0 of 12 on each of two further seed sets)",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "3.meals",
+          "verdict": "ANCHORED",
+          "claim": "Mean meals in 96 h: 83.5 → 120.0; fewest 17 → 83",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "3.limitations",
+          "verdict": "ANCHORED",
+          "claim": "Not preregistered; 12 seeds; one map",
+          "detail": "12 records verified"
+        },
+        {
+          "id": "3.paired",
+          "verdict": "ANCHORED",
+          "claim": "The paired difference is +36.5 meals; more in 7 seeds, equal in 5, fewer in none (exact two-sided sign test on the 7 untied seeds, p = 0.016)",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "3.ties",
+          "verdict": "ANCHORED",
+          "claim": "The 5 ties are the 3 flies the defect never reached (301, 306, 312) and the 2 it reached only after their last meal (307 at 69 h, 308 at 89 h)",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "3.hungry-days",
+          "verdict": "ANCHORED",
+          "claim": "3 of 144 fly-days held no meal",
+          "detail": "36 records verified"
+        },
+        {
+          "id": "3.summary",
+          "verdict": "ANCHORED",
+          "claim": "9 of 12 trapped → 0 of 12",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "readme.03.collision",
+          "verdict": "ANCHORED",
+          "claim": "In a 12-seed comparison, **9 of 12** subjects were trapped under the old physics and **0 of 12** under",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "readme.04.collision",
+          "verdict": "ANCHORED",
+          "claim": "| Collision correction | 9 / 12 subjects trapped before; 0 / 12 after |",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "collision.table.old",
+          "verdict": "ANCHORED",
+          "claim": "| `digital-fly/8` | 301–312 | 9 of 12 | 1,347,336 | 83.5 | 17 |",
+          "detail": "12 records verified"
+        },
+        {
+          "id": "collision.table.repaired",
+          "verdict": "ANCHORED",
+          "claim": "| `digital-fly/9` | 301–312 | 0 of 12 | 0 | 120.0 | 83 |",
+          "detail": "36 records verified"
+        },
+        {
+          "id": "collision.table.repaired-181",
+          "verdict": "ANCHORED",
+          "claim": "| `digital-fly/9` | 181–192 | 0 of 12 | 0 | 118.7 | 97 |",
+          "detail": "36 records verified"
+        },
+        {
+          "id": "collision.table.repaired-201",
+          "verdict": "ANCHORED",
+          "claim": "| `digital-fly/9` | 201–212 | 0 of 12 | 0 | 133.1 | 95 |",
+          "detail": "36 records verified"
+        },
+        {
+          "id": "collision.buildings",
+          "verdict": "ANCHORED",
+          "claim": "**Seven buildings trapped the old flies,**",
+          "detail": "12 records verified"
+        },
+        {
+          "id": "collision.hungry-days",
+          "verdict": "ANCHORED",
+          "claim": "3 of the 144 repaired fly-days held no meal",
+          "detail": "36 records verified"
+        },
+        {
+          "id": "1.historical-negative",
+          "verdict": "ANCHORED",
+          "claim": "benchmark O2 (0 of 2 sealed replays)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "9.adaptation-negative",
+          "verdict": "ANCHORED",
+          "claim": "(+0.04 development, −0.13 and −0.58 held out)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "10.original-trials",
+          "verdict": "ANCHORED",
+          "claim": "circuit had 7 trials and formed no new memory of food in the first 14 meals after the repair",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "11.stay-duration",
+          "verdict": "ANCHORED",
+          "claim": "an 8 h stay",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "11.long-hunger",
+          "verdict": "ANCHORED",
+          "claim": "5 of 24 lives end with 30–36 h without a meal",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "13.comparators",
+          "verdict": "ANCHORED",
+          "claim": "(2 of 6 for v1 and the reduced-order controller); median relative error 0.30 against 0.56 on the other ten",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "17.delay",
+          "verdict": "ANCHORED",
+          "claim": "no change outlasting 300 s",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "20.archived-cost",
+          "verdict": "ANCHORED",
+          "claim": "about 50 times the deployed fly's compute",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.duration",
+          "verdict": "ANCHORED",
+          "claim": "8 hours each",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.exploratory-heat",
+          "verdict": "ANCHORED",
+          "claim": "hours hot (+0.20 [+0.05, +0.43] over none)",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "22.subjects-per-arm",
+          "verdict": "ANCHORED",
+          "claim": "16 flies per arm",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.eva-restarts",
+          "verdict": "ANCHORED",
+          "claim": "Eva: 36 of 36 for the original, shadow and active arms",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.duration",
+          "verdict": "ANCHORED",
+          "claim": "2-hour runs in the individuality yard",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "5.registered",
+          "verdict": "ANCHORED",
+          "claim": "Path error 0.073 with it, 0.370 without (+0.297; 9 of 9 seeds; p = 0.002): **supported**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "5.report",
+          "verdict": "ANCHORED",
+          "claim": "Evaluation report: 0.083 [0.047, 0.125] against 0.385 [0.303, 0.463], 24 of 24 seeds",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "6.registered",
+          "verdict": "ANCHORED",
+          "claim": "0.919 correct against 0.537 (−0.381; 10 of 10 untied seeds; p = 0.001), beyond the pilot-sized minimum effect: **supported**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "6.report",
+          "verdict": "ANCHORED",
+          "claim": "Report: 0.89 [0.83, 0.94] against 0.42, 0.34 and 0.32",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "6.calibration",
+          "verdict": "ANCHORED",
+          "claim": "expected calibration error 0.12 against 0.013 on development data",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "7.echo-03",
+          "verdict": "ANCHORED",
+          "claim": "a reset memory concluded 1.60 s later (below a 3 s minimum)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "7.echo-04",
+          "verdict": "ANCHORED",
+          "claim": "without the workspace the busy fly concluded 0.69 s _sooner_ (p = 0.81; 30 s minimum)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "7.echo-05",
+          "verdict": "ANCHORED",
+          "claim": "without the second look the Brier score rose 0.099 → 0.132 (p = 0.105; 0.2 minimum)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "7.report",
+          "verdict": "ANCHORED",
+          "claim": "(Brier +0.088 [0.022, 0.163]) and a 1.00 s [0.29, 1.79] workspace effect",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.echo-01",
+          "verdict": "ANCHORED",
+          "claim": "| Self-model under concealed impairment, ECHO-01 | Path error 0.073 vs 0.370 in registered conditions |",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.echo-02",
+          "verdict": "ANCHORED",
+          "claim": "| Hidden-change attribution, ECHO-02 | 0.919 vs 0.537; overconfidence remains |",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.echo-03-05",
+          "verdict": "ANCHORED",
+          "claim": "| ECHO-03 through ECHO-05 | Inconclusive |",
+          "detail": "3 records verified"
+        },
+        {
+          "id": "24.designs",
+          "verdict": "ANCHORED",
+          "claim": "ECHO: 24 seeds × 4 arms (original, shadow, active, fixed-slow ablation) × 5 conditions plus a restart",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.designs-eva",
+          "verdict": "ANCHORED",
+          "claim": "Eva: 12 seeds × 4 arms (original, shadow, active, no-learning ablation) × 5 conditions plus a restart",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.shadow",
+          "verdict": "ANCHORED",
+          "claim": "Shadow identical to the original: ECHO 144 of 144, Eva 72 of 72",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "24.restart",
+          "verdict": "ANCHORED",
+          "claim": "Restart exact: ECHO 96 of 96 (learning kept in all)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.restart-eva",
+          "verdict": "ANCHORED",
+          "claim": "45 of 48 overall",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.primary",
+          "verdict": "ANCHORED",
+          "claim": "Primary, ECHO (weak legs, meals): **no difference established**, +0.17 (95% CI −1.00 to 1.33)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "24.primary-eva",
+          "verdict": "ANCHORED",
+          "claim": "Primary, Eva (weak wings, journeys): **no difference established**, exactly 0",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.design",
+          "verdict": "ANCHORED",
+          "claim": "9 conditions (2 the candidate had met, 7 it had not)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.minimum-effects",
+          "verdict": "ANCHORED",
+          "claim": "Minimum meaningful effects of 0.128 J of energy and 1 meal",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.sizes",
+          "verdict": "ANCHORED",
+          "claim": "Dev: 6 seeds, 186 runs. Held-out: 40 seeds derived from the protocol digest, 1240 runs",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "25.verdict",
+          "verdict": "ANCHORED",
+          "claim": "Held-out: **inconclusive**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.energy",
+          "verdict": "ANCHORED",
+          "claim": "Energy, weak legs: −0.011 J (97.5% −0.043 to 0.020), no demonstrated improvement",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.meals",
+          "verdict": "ANCHORED",
+          "claim": "Meals: −0.68 (97.5% −1.68 to 0.28), inconclusive",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.regression",
+          "verdict": "ANCHORED",
+          "claim": "A corrected regression under severe weak legs: −0.043 J (99.7% −0.077 to −0.008), smaller than δ",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.validity",
+          "verdict": "ANCHORED",
+          "claim": "Shadow and disabled were identical to the baseline in 160 of 160 runs. All validity checks passed, and 12 of 12 replayed runs were byte-identical",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "25.reproduction",
+          "verdict": "ANCHORED",
+          "claim": "Claim 24's held-out runs reproduced byte for byte (96 of 96), with the same primary result",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "25.impairment-cost",
+          "verdict": "ANCHORED",
+          "claim": "Weak legs cost the baseline only 0.038 J (95% 0.006 to 0.069), below δ",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.metrology",
+          "verdict": "ANCHORED",
+          "claim": "| Embodied plasticity under weak legs, metrology bench | Inconclusive on 40 held-out subjects;",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.metrology-prose",
+          "verdict": "ANCHORED",
+          "claim": "then asked it again on 40 new research subjects in nine conditions: inconclusive",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "15.brian-reference",
+          "verdict": "ANCHORED",
+          "claim": "MN9 62.1 against 62.5 Hz",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "15.water-response",
+          "verdict": "ANCHORED",
+          "claim": "Water input drives MN9 to 30.3 Hz",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "15.water-target",
+          "verdict": "ANCHORED",
+          "claim": "Hz, not 40, and the sign-shuffle control",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.banc",
+          "verdict": "ANCHORED",
+          "claim": "4 of 10 criteria at the published weight; 9 of 10 with it scaled to BANC's density",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "16.plasticity-negative",
+          "verdict": "ANCHORED",
+          "claim": "12 of 22 criteria fail; no mechanism shown to matter for specificity",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.threats",
+          "verdict": "ANCHORED",
+          "claim": "Recall 0.625; false alarms down only 11%",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.threat-outcome",
+          "verdict": "ANCHORED",
+          "claim": "Negative (4 of 6 fail)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.relocation",
+          "verdict": "ANCHORED",
+          "claim": "Relocated in 4.5 visits",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.restores",
+          "verdict": "ANCHORED",
+          "claim": "persisted exactly through 12 restores",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.adaptive-outcome",
+          "verdict": "ANCHORED",
+          "claim": "11 of 14 criteria pass",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.closed-loop",
+          "verdict": "ANCHORED",
+          "claim": "Escapes and feeding 7/7 and 368/368; escaped 6 of 10 threats",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "16.closed-loop-outcome",
+          "verdict": "ANCHORED",
+          "claim": "5 of 6 criteria pass",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.development",
+          "verdict": "ANCHORED",
+          "claim": "sugar at 10–300 Hz and in pulses, 20 trials each",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "20.trials",
+          "verdict": "ANCHORED",
+          "claim": "248 trials each, live escapes through the body's gate",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "20.primary",
+          "verdict": "ANCHORED",
+          "claim": "live F1 0.677 against 0.739 (−0.062 [−0.217, 0.084]), then 0.825 against 0.800 (+0.025 [−0.105, 0.162])",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "20.near-miss",
+          "verdict": "ANCHORED",
+          "claim": "no near miss escaped from (0/48 against 16/48 and 20/48)",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "20.ablations",
+          "verdict": "ANCHORED",
+          "claim": "each cost 0.21–0.35 F1 with intervals above 0",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "20.lead",
+          "verdict": "ANCHORED",
+          "claim": "a 110 ms median lead against 38 ms in v2",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "20.tau",
+          "verdict": "ANCHORED",
+          "claim": "A τ rule on the deployed senses scored 0.917 and 0.824",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "22.design",
+          "verdict": "ANCHORED",
+          "claim": "8 held-out yards × 2 flies × 6 arms",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.primary",
+          "verdict": "ANCHORED",
+          "claim": "**The primary criterion failed:** +0.07 [−0.05, +0.16]",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.passed",
+          "verdict": "ANCHORED",
+          "claim": "Passed: H2 (full − heat only, +0.11 [+0.05, +0.18]), H3 (full − displaced humidity, +0.09 [+0.02, +0.17]) and H6 (median hydrated share 0.80). Failed: H4 (survival) and H5 (heat)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.alive",
+          "verdict": "ANCHORED",
+          "claim": "thirst alone kept 15 of 16 flies alive against 10 of 16 with none",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "22.summary",
+          "verdict": "ANCHORED",
+          "claim": "Primary failed; 3 of 6",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.outcome",
+          "verdict": "ANCHORED",
+          "claim": "**Passed, 3 of 3.**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.exact",
+          "verdict": "ANCHORED",
+          "claim": "109 of 110 trials exact on every kept neuron",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.trials",
+          "verdict": "ANCHORED",
+          "claim": "with new seeds, 110 trials, run once from the clean commit `404815b`",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.summary",
+          "verdict": "ANCHORED",
+          "claim": "Passed (3 of 3)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "8.preference",
+          "verdict": "ANCHORED",
+          "claim": "Preference for the fed site 0.28 [0.14, 0.45], against −0.01 [−0.05, 0.01] erased and 0 for the copy",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "8.continuity",
+          "verdict": "ANCHORED",
+          "claim": "byte-identical in 24 of 24",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "8.no-site",
+          "verdict": "ANCHORED",
+          "claim": "in 69% of probes the fly reached no site in 300 s",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "9.meals",
+          "verdict": "ANCHORED",
+          "claim": "Memory-bearing flies ate 1.2 fewer meals per life [−2.25, −0.08] (Study B)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.memory",
+          "verdict": "ANCHORED",
+          "claim": "| Memory with continuously moving food | Negative: 1.2 fewer meals per life |",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "10.returns",
+          "verdict": "ANCHORED",
+          "claim": "Three meals instead of one added +0.96 [0.88, 1] return flights with the circuit (more in 23 of 24) and −0.04 with the bookkeeping",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "10.lesion",
+          "verdict": "ANCHORED",
+          "claim": "The lesion kept flies returning (5.46 [4.71, 6.29] more)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "21.tests",
+          "verdict": "UNCHECKABLE",
+          "claim": "13 tests (`src/bethesda/ecology/ecology.test.ts`)",
+          "detail": "computed from src/bethesda/ecology/ecology.test.ts, which ATLAS does not run"
+        },
+        {
+          "id": "21.reference",
+          "verdict": "ANCHORED",
+          "claim": "a 30-day fly-less reference",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "21.books",
+          "verdict": "ANCHORED",
+          "claim": "books close to rounding over 30 days",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "19.rules",
+          "verdict": "UNCHECKABLE",
+          "claim": "asserts each of the 37 rules still fires",
+          "detail": "computed from scripts/test-evidence-validation.ts, which ATLAS does not run"
+        },
+        {
+          "id": "19.summary",
+          "verdict": "UNCHECKABLE",
+          "claim": "| 37 rules, each tested |",
+          "detail": "computed from scripts/test-evidence-validation.ts, which ATLAS does not run"
+        },
+        {
+          "id": "13.set",
+          "verdict": "ANCHORED",
+          "claim": "The 2026-11 held-out set: 16 observations from nine papers",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "13.within-spread",
+          "verdict": "ANCHORED",
+          "claim": "within the flies' spread on 4 of 6 observations with an interval",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "13.ablated",
+          "verdict": "ANCHORED",
+          "claim": "Both gains come from one paper and one mechanism; without it, 2 of 6",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "15.criteria",
+          "verdict": "ANCHORED",
+          "claim": "10 of 12 criteria pass on both seed sets",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "15.summary",
+          "verdict": "ANCHORED",
+          "claim": "| 10 of 12 criteria |",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "readme.04.connectome",
+          "verdict": "ANCHORED",
+          "claim": "| FlyWire FAFB v783 reproduction | 10 / 12 registered criteria met |",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "readme.05.connectome",
+          "verdict": "ANCHORED",
+          "claim": "contains **139,255 neurons** and **54,492,922 synapses**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "23.neurons",
+          "verdict": "ANCHORED",
+          "claim": "496 of 139,255, reproduce",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "19.structures",
+          "verdict": "UNCHECKABLE",
+          "claim": "Each of the 45 structures and the pavements",
+          "detail": "computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run"
+        },
+        {
+          "id": "19.ledger",
+          "verdict": "UNCHECKABLE",
+          "claim": "derives the ledger (101 records, 12 sources)",
+          "detail": "computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run"
+        },
+        {
+          "id": "14.commands",
+          "verdict": "ANCHORED",
+          "claim": "straight at 1, 2 and 3 cm/s",
+          "detail": "3 records verified"
+        },
+        {
+          "id": "14.walking",
+          "verdict": "ANCHORED",
+          "claim": "the 2 cm/s plan achieved 0.3791 of its forward progress with −20.46° heading drift; turning on the spot about 2°/s against 115°/s commanded",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "17.encounters",
+          "verdict": "ANCHORED",
+          "claim": "escaped from each other in 43–45% of sessions against 0% alone",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "18.noeterra",
+          "verdict": "ANCHORED",
+          "claim": "cut mean wars declared from 6.50 to 2.83 over 40 seasons",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "11.transfers",
+          "verdict": "ANCHORED",
+          "claim": "Transfers, **on the sealed test** (24 seeds): +0.42 [0.30, 0.53] against −0.04 [−0.19, 0.13]",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "11.pays",
+          "verdict": "ANCHORED",
+          "claim": "first meal −9 s [−174, 155]; an 8 h stay +0.00 J [−0.17, 0.19]",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "11.city",
+          "verdict": "ANCHORED",
+          "claim": "In the city, in development: −1.0 meals [−9.5, +6.4]",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "12.learner",
+          "verdict": "ANCHORED",
+          "claim": "The learner lost to simply always searching widely: −31.0 meals [−47.4, −16.0]",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "12.wide",
+          "verdict": "ANCHORED",
+          "claim": "The wider search itself paid (+53.8 meals [31.1, 76.8] over the default)",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.04.recomputed",
+          "verdict": "ANCHORED",
+          "claim": "**309 of the 349 quantities**",
+          "detail": "104 records verified"
+        }
+      ],
+      "counts": {
+        "RECOMPUTED": 0,
+        "ANCHORED": 115,
+        "DRIFTED": 0,
+        "BROKEN": 0,
+        "UNCHECKABLE": 5
+      }
+    },
+    {
+      "name": "nocturne",
+      "url": "https://github.com/topherchris420/nocturne",
+      "role": "applied: night-sky lighting planner for Washington, DC",
+      "commit": "7b73a4ef0a1b9bd1160b67ee1c5d6f6d4582d53f",
+      "status": "no claims file",
+      "detail": "docs/CLAIMS.md is an evidence ladder written as prose; nothing binds its sentences to records, so there is nothing to recompute yet.",
+      "counts": {
+        "RECOMPUTED": 0,
+        "ANCHORED": 0,
+        "DRIFTED": 0,
+        "BROKEN": 0,
+        "UNCHECKABLE": 0
+      }
+    },
+    {
+      "name": "dynamic-resonance-rooting",
+      "url": "https://github.com/topherchris420/dynamic-resonance-rooting",
+      "role": "research: lead-lag rooting with registered holdouts",
+      "commit": "c0d50937592be85ebd37bd0b9719160494cd6739",
+      "status": "no claims file",
+      "detail": "its README claims are guarded by its own tests (tests/test_claim_boundaries.py), which ATLAS does not run; there is no machine-readable claims file to read.",
+      "counts": {
+        "RECOMPUTED": 0,
+        "ANCHORED": 0,
+        "DRIFTED": 0,
+        "BROKEN": 0,
+        "UNCHECKABLE": 0
+      }
+    }
+  ],
+  "totals": {
+    "RECOMPUTED": 55,
+    "ANCHORED": 115,
+    "DRIFTED": 0,
+    "BROKEN": 0,
+    "UNCHECKABLE": 5
+  },
+  "failing": 0
+}

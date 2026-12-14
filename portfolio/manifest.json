@@ -1,0 +1,43 @@
+{
+  "schema": "rain-atlas-portfolio-1",
+  "purpose": "The Vers3Dynamics repositories whose published claims ATLAS rechecks. Each is pinned to a full commit; `atlas claims verify` reads only that commit. Move a pin deliberately, after running with --heads to see what the move would change.",
+  "repositories": [
+    {
+      "name": "triad",
+      "role": "core: certifies when a method may answer and when it must abstain",
+      "url": "https://github.com/topherchris420/triad",
+      "commit": "ea9667992959510f516781093f4340f4da3800db",
+      "claims": {"format": "triad-claims-ledger-1", "path": "docs/claims-ledger.json"}
+    },
+    {
+      "name": "quantum-noise-profiler",
+      "role": "core: measures qubit noise and drift on real hardware",
+      "url": "https://github.com/topherchris420/quantum-noise-profiler",
+      "commit": "54377d182d14c34385ca51c1ea10b1c3290021d7",
+      "claims": {"format": "vers3dynamics-claims-1", "atlas_file": "claims/quantum-noise-profiler.json"}
+    },
+    {
+      "name": "lop-nur-twin",
+      "role": "research platform: multiscale twin with bound research claims",
+      "url": "https://github.com/topherchris420/lop-nur-twin",
+      "commit": "71618e0e98bae28bb0ff71b34b92ba3a14b96a06",
+      "claims": {"format": "claim-bindings/v1", "path": "docs/claims/bindings.json"}
+    },
+    {
+      "name": "nocturne",
+      "role": "applied: night-sky lighting planner for Washington, DC",
+      "url": "https://github.com/topherchris420/nocturne",
+      "commit": "7b73a4ef0a1b9bd1160b67ee1c5d6f6d4582d53f",
+      "claims": null,
+      "why_no_claims": "docs/CLAIMS.md is an evidence ladder written as prose; nothing binds its sentences to records, so there is nothing to recompute yet."
+    },
+    {
+      "name": "dynamic-resonance-rooting",
+      "role": "research: lead-lag rooting with registered holdouts",
+      "url": "https://github.com/topherchris420/dynamic-resonance-rooting",
+      "commit": "c0d50937592be85ebd37bd0b9719160494cd6739",
+      "claims": null,
+      "why_no_claims": "its README claims are guarded by its own tests (tests/test_claim_boundaries.py), which ATLAS does not run; there is no machine-readable claims file to read."
+    }
+  ]
+}
