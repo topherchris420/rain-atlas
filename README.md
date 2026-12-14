@@ -261,6 +261,12 @@ The ledger also distinguishes **OBSERVED** (empirical data), **COMPUTED** (a rec
 
 [Evidence model](docs/ARCHITECTURE.md) · [Observatory and export boundaries](docs/OBSERVATORY.md) · [Security model](SECURITY.md)
 
+### Checking the rest of the lab
+
+`atlas claims verify` applies the same discipline to the other Vers3Dynamics repositories. It reads each one at a pinned commit, recomputes the numbers it can from their archived records, checks the record hashes behind the rest, and abstains, with a reason, where it cannot check. At the current pins it finds 175 claims: 55 recomputed, 115 anchored to verified records, 5 it cannot check, and none drifted or broken. Two repositories have no machine-readable claims yet.
+
+[Portfolio claims ledger](portfolio/LEDGER.md) · [How the check works and what it does not do](docs/PORTFOLIO_CLAIMS.md)
+
 ## Recorded experiments
 
 These are **executed, documented synthetic studies**, not claims of physical-world validation.
@@ -395,6 +401,7 @@ Important boundaries:
 | [Integration contracts](docs/INTEGRATION.md) | R.A.I.N. export and quarantined Luca intake |
 | [Offline ontology pilot](docs/ontology-pilot/README.md) | Index one public synthetic study with Ontology Anything, without changing the ledger |
 | [Validation](docs/VALIDATION.md) | Executed tests, failures and reproduction details |
+| [Portfolio claims](docs/PORTFOLIO_CLAIMS.md) | Rechecking other repositories' published numbers against their evidence |
 | [Architecture decisions](docs/adr/) | Recorded design tradeoffs |
 
 Before submitting a change, run:

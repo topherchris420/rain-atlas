@@ -1,0 +1,221 @@
+{
+  "schema": "vers3dynamics-claims-1",
+  "repository": "quantum-noise-profiler",
+  "purpose": "The Quantum Noise Profiler has no claims file of its own yet, so ATLAS keeps this one. Each claim recomputes a README number from the archived ibm_fez pilot record, cross-checks it against the totals the record stores, and requires the README to say it. The record is first verified against the repository's own results/MANIFEST.sha256. The 0.01 thresholds are the preregistered alphas written in the record's own criteria.",
+  "records": {
+    "pilot": {
+      "artifact": "results/runs.jsonl",
+      "select": {
+        "run_id": "V03_P_pilot-20261013T234830-220ff3"
+      },
+      "manifest": {
+        "path": "results/MANIFEST.sha256",
+        "entry": "run:V03_P_pilot-20261013T234830-220ff3"
+      }
+    }
+  },
+  "claims": [
+    {
+      "id": "pilot.probe-rejections",
+      "document": "README.md",
+      "text": "{rejected}/{series} series reject; criterion {outcome}",
+      "values": {
+        "rejected": {
+          "record": "pilot",
+          "count": "/summary/P1_probe_homogeneity",
+          "where": [
+            [
+              "p",
+              "<",
+              0.01
+            ]
+          ]
+        },
+        "series": {
+          "record": "pilot",
+          "size": "/summary/P1_probe_homogeneity"
+        },
+        "outcome": {
+          "record": "pilot",
+          "pointer": "/criteria/0/passed",
+          "map": {
+            "true": "passed",
+            "false": "failed"
+          }
+        }
+      },
+      "agree": [
+        [
+          "rejected",
+          {
+            "record": "pilot",
+            "pointer": "/summary/P1_n_rejected"
+          }
+        ],
+        [
+          "rejected",
+          {
+            "record": "pilot",
+            "pointer": "/criteria/0/observed"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "pilot.probe-rejections-summary",
+      "document": "README.md",
+      "text": "challenged the constant-rate assumption in {rejected}/{series} readout series",
+      "values": {
+        "rejected": {
+          "record": "pilot",
+          "count": "/summary/P1_probe_homogeneity",
+          "where": [
+            [
+              "p",
+              "<",
+              0.01
+            ]
+          ]
+        },
+        "series": {
+          "record": "pilot",
+          "size": "/summary/P1_probe_homogeneity"
+        }
+      }
+    },
+    {
+      "id": "pilot.reference-drift",
+      "document": "README.md",
+      "text": "{rejected}/{sweeps} sweeps reject; criterion {outcome}",
+      "values": {
+        "rejected": {
+          "record": "pilot",
+          "count": "/summary/P2_P3_sweeps",
+          "where": [
+            [
+              "reference_p",
+              "<",
+              0.01
+            ]
+          ]
+        },
+        "sweeps": {
+          "record": "pilot",
+          "size": "/summary/P2_P3_sweeps"
+        },
+        "outcome": {
+          "record": "pilot",
+          "pointer": "/criteria/1/passed",
+          "map": {
+            "true": "passed",
+            "false": "failed"
+          }
+        }
+      },
+      "agree": [
+        [
+          "rejected",
+          {
+            "record": "pilot",
+            "pointer": "/summary/P2_n_reference_rejected"
+          }
+        ],
+        [
+          "rejected",
+          {
+            "record": "pilot",
+            "pointer": "/criteria/1/observed"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "pilot.t1-withheld",
+      "document": "README.md",
+      "text": "{ok} estimates reported; {withheld} withheld",
+      "values": {
+        "ok": {
+          "record": "pilot",
+          "count": "/summary/P2_P3_sweeps",
+          "where": [
+            [
+              "status",
+              "==",
+              "ok"
+            ]
+          ]
+        },
+        "withheld": {
+          "record": "pilot",
+          "count": "/summary/P2_P3_sweeps",
+          "where": [
+            [
+              "status",
+              "!=",
+              "ok"
+            ]
+          ]
+        },
+        "fits": {
+          "record": "pilot",
+          "size": "/summary/P2_P3_sweeps"
+        }
+      },
+      "agree": [
+        [
+          "ok",
+          {
+            "record": "pilot",
+            "pointer": "/summary/P3_n_ok"
+          }
+        ],
+        [
+          "fits",
+          {
+            "record": "pilot",
+            "pointer": "/summary/P3_n_fits"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "pilot.drift-alerts",
+      "document": "README.md",
+      "text": "{alerts}, on qubit {qubit}",
+      "values": {
+        "alerts": {
+          "record": "pilot",
+          "size": "/summary/P4_engine_alerts",
+          "map": {
+            "5": "Five"
+          }
+        },
+        "qubit": {
+          "record": "pilot",
+          "unique": "/summary/P4_engine_alerts",
+          "field": "qubit"
+        }
+      }
+    },
+    {
+      "id": "pilot.jobs",
+      "document": "README.md",
+      "text": "{jobs} jobs",
+      "values": {
+        "jobs": {
+          "record": "pilot",
+          "pointer": "/summary/timing/n_jobs"
+        }
+      },
+      "agree": [
+        [
+          "jobs",
+          {
+            "record": "pilot",
+            "pointer": "/summary/timing/execution_timestamps_reported"
+          }
+        ]
+      ]
+    }
+  ]
+}

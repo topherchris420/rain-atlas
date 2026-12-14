@@ -880,6 +880,46 @@ def cmd_research_benchmark(args) -> int:
     return 0
 
 
+def cmd_claims_verify(args) -> int:
+    from .claims.verify import ledger_json, render_markdown, verify_portfolio  # noqa: PLC0415
+
+    manifest = Path(args.manifest)
+    out = Path(args.out) if args.out else manifest.parent
+    ledger = verify_portfolio(
+        manifest,
+        checkouts=Path(args.checkouts) if args.checkouts else None,
+        fetch=Path(args.fetch) if args.fetch else None,
+        heads=args.heads,
+        progress=lambda name: print(f"checking {name}", file=sys.stderr),
+    )
+    files = {out / "ledger.json": ledger_json(ledger), out / "LEDGER.md": render_markdown(ledger)}
+    stale = []
+    if args.write:
+        out.mkdir(parents=True, exist_ok=True)
+        for path, text in files.items():
+            path.write_text(text, encoding="utf-8", newline="\n")
+    elif args.check:
+        for path, text in files.items():
+            committed = path.read_text(encoding="utf-8") if path.is_file() else None
+            if path.suffix == ".json":
+                same = committed is not None and json.loads(committed) == json.loads(text)
+            else:
+                same = committed is not None and committed.replace("\r\n", "\n") == text
+            if not same:
+                stale.append(path)
+    if args.json:
+        _print_json(ledger)
+    else:
+        for row in ledger["repositories"]:
+            counts = ", ".join(f"{n} {v.lower()}" for v, n in row["counts"].items() if n)
+            print(f"{row['name']:<28} {row['commit'][:7]}  {row['status']}{': ' + counts if counts else ''}")
+        totals = ledger["totals"]
+        print(f"{sum(totals.values())} claims; {ledger['failing']} need attention")
+    for path in stale:
+        print(f"STALE: {path} differs from this run; rerun with --write and review the diff", file=sys.stderr)
+    return 1 if ledger["failing"] or stale else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="atlas",
@@ -1081,6 +1121,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", help="directory for resumable results")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_research_benchmark)
+
+    claims = sub.add_parser(
+        "claims", help="recheck other repositories' published claims against their own evidence"
+    )
+    csub = claims.add_subparsers(dest="command", required=True)
+    p = csub.add_parser("verify", help="check every repository in a portfolio manifest at its pinned commit")
+    p.add_argument("--manifest", default="portfolio/manifest.json")
+    where = p.add_mutually_exclusive_group(required=True)
+    where.add_argument("--checkouts", help="directory holding existing clones, one per repository name")
+    where.add_argument("--fetch", help="cache directory; ATLAS shallow-fetches each pinned commit into it")
+    p.add_argument("--heads", action="store_true", help="check current default branches, not the pins")
+    p.add_argument("--out", help="where LEDGER.md and ledger.json live (default: beside the manifest)")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="write LEDGER.md and ledger.json")
+    mode.add_argument("--check", action="store_true", help="fail if the committed ledger differs")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_claims_verify)
 
     ledger = sub.add_parser("ledger", help="inspect and verify evidence ledgers")
     lsub = ledger.add_subparsers(dest="command", required=True)
