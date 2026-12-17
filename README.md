@@ -400,6 +400,7 @@ Important boundaries:
 | [Observatory](docs/OBSERVATORY.md) | Offline UI, export privacy and review behavior |
 | [Integration contracts](docs/INTEGRATION.md) | R.A.I.N. export and quarantined Luca intake |
 | [Offline ontology pilot](docs/ontology-pilot/README.md) | Index one public synthetic study with Ontology Anything, without changing the ledger |
+| [Chamber CAD concept viewer](docs/chamber-cad/index.html) | Parametric, print-oriented design concept (not validated CAD) for the cymatic acoustic chamber |
 | [Validation](docs/VALIDATION.md) | Executed tests, failures and reproduction details |
 | [Portfolio claims](docs/PORTFOLIO_CLAIMS.md) | Rechecking other repositories' published numbers against their evidence |
 | [Architecture decisions](docs/adr/) | Recorded design tradeoffs |

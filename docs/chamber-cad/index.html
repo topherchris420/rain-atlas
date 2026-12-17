@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cymatic &amp; Biosignal Acoustic Chamber: CAD concept generator</title>
+<style>
+  :root {
+    --bg: #0b0e12;
+    --panel: #12171e;
+    --panel-2: #171d26;
+    --line: #253041;
+    --text: #d9e1ea;
+    --muted: #8796a8;
+    --accent: #5fd4c4;
+    --warn: #f2b84b;
+    --bad: #ff6b6b;
+    --good: #6fd08c;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+  a { color: var(--accent); }
+  header { padding: 18px 24px 12px; border-bottom: 1px solid var(--line); }
+  .brand { font: 600 11px/1 var(--mono); letter-spacing: .18em; color: var(--accent); }
+  h1 { margin: 6px 0 2px; font-size: 20px; font-weight: 600; letter-spacing: .01em; }
+  .sub { margin: 0; color: var(--muted); }
+  .concept {
+    margin-top: 12px; padding: 10px 14px; border: 1px solid #6b5420; border-left: 4px solid var(--warn);
+    background: #1d1709; border-radius: 6px; color: #f3dfb4; max-width: 1100px;
+  }
+  .concept strong { color: var(--warn); }
+  .workspace {
+    display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; padding: 16px 24px;
+  }
+  .viewport-wrap { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #07090c; }
+  #viewport { width: 100%; height: 58vh; min-height: 360px; display: block; }
+  #viewport canvas { display: block; }
+  .hud {
+    position: absolute; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px 12px;
+    font: 11px/1.3 var(--mono); color: var(--muted); background: rgba(7,9,12,.78); padding: 6px 10px; border-radius: 6px;
+    pointer-events: none; max-width: calc(100% - 20px);
+  }
+  .hud i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .hud-top { position: absolute; right: 10px; top: 10px; font: 11px/1.3 var(--mono); color: var(--muted);
+    background: rgba(7,9,12,.78); padding: 5px 9px; border-radius: 6px; pointer-events: none; }
+  .controls { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .controls h2, .export h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .ctl { padding: 10px 0; border-top: 1px solid var(--line); }
+  .ctl:first-of-type { border-top: 0; padding-top: 0; }
+  .ctl label, .ctl .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ctl output { font: 12px var(--mono); color: var(--accent); }
+  .hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+  select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; font: 13px var(--sans); }
+  .switch { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .switch input { width: 34px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .badge { font: 11px var(--mono); padding: 2px 6px; border-radius: 4px; background: #13302c; color: var(--accent); }
+  .viz-note { font-size: 12px; color: var(--warn); margin: 6px 0 0; }
+  .export { margin: 0 24px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-weight: 600; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  td.num { font-family: var(--mono); white-space: nowrap; }
+  .ok { color: var(--good); }
+  .over { color: var(--bad); font-weight: 600; }
+  button.dl {
+    background: #13302c; color: var(--accent); border: 1px solid #22564f; border-radius: 5px; padding: 6px 10px;
+    font: 600 12px var(--sans); cursor: pointer; white-space: nowrap;
+  }
+  button.dl:hover { background: #1a423c; }
+  button.dl:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .foot-notes { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+  footer { padding: 4px 24px 24px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1100px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">VERS3DYNAMICS // R.A.I.N. LAB</div>
+  <h1>Cymatic &amp; Biosignal Acoustic Chamber: CAD concept generator</h1>
+  <p class="sub">Modular parametric parts and assembly viewer for FDM printing on a 220 × 220 mm bed, designed with support-free printing in mind.</p>
+  <aside class="concept" role="note">
+    <strong>Design concept, not validated CAD.</strong> These are not manufacturing instructions.
+    Dimensions, fits, overhang figures and print times are estimates. Check every part in your slicer and with test prints before relying on it.
+    The cymatic view is a visualization, not a measurement. The page has no actuator-control or hardware-control code.
+  </aside>
+</header>
+
+<main class="workspace">
+  <section class="viewport-wrap" aria-label="3D assembly view">
+    <div id="viewport"></div>
+    <div class="hud-top" id="status">Loading three.js…</div>
+    <div class="hud" aria-hidden="true">
+      <span><i style="background:#56708c"></i>Base chassis</span>
+      <span><i style="background:#c9cfd6"></i>Vibration ring</span>
+      <span><i style="background:#c8a050"></i>Plate (preview)</span>
+      <span><i style="background:#d9774a"></i>Camera arm</span>
+      <span><i style="background:#3f9a72"></i>Board tray</span>
+      <span><i style="background:#0b0f14;border:1px solid #556"></i>Louvers (preview)</span>
+      <span>Grid: 220 mm bed, 10 mm cells</span>
+    </div>
+  </section>
+
+  <aside class="controls" aria-label="Parameters">
+    <h2>Parameters</h2>
+    <div class="ctl">
+      <label for="plate">Plate diameter <output id="plateOut" for="plate">110 mm</output></label>
+      <input id="plate" type="range" min="80" max="130" step="1" value="110">
+      <p class="hint">Ring outer diameter = plate + 10 mm.</p>
+    </div>
+    <div class="ctl">
+      <label for="wall">Chassis wall thickness <output id="wallOut" for="wall">2.4 mm</output></label>
+      <input id="wall" type="range" min="2" max="4" step="0.1" value="2.4">
+    </div>
+    <div class="ctl">
+      <label for="cutout">Transducer cutout
+        <select id="cutout">
+          <option value="27">27 mm</option>
+          <option value="40" selected>40 mm</option>
+          <option value="50">50 mm</option>
+        </select>
+      </label>
+      <p class="hint">Ring aperture inner radius = cutout / 2 + 1.5 mm.</p>
+    </div>
+    <div class="ctl">
+      <label for="explode">Exploded view <output id="explodeOut" for="explode">0%</output></label>
+      <input id="explode" type="range" min="0" max="100" step="1" value="0">
+    </div>
+    <div class="ctl">
+      <label class="switch" for="cut">Cross-section cutaway (x = 0) <input id="cut" type="checkbox"></label>
+    </div>
+    <div class="ctl">
+      <label class="switch" for="cym">Live cymatic test <input id="cym" type="checkbox"></label>
+      <div class="row">
+        <label for="freq" style="display:inline">Frequency</label>
+        <select id="freq">
+          <option value="432">432 Hz</option>
+          <option value="528" selected>528 Hz</option>
+          <option value="741">741 Hz</option>
+        </select>
+        <span class="badge" id="modeOut">(n, m) = (3, 4)</span>
+      </div>
+      <p class="viz-note">Visualization only, not a measurement: a square-plate standing-wave pattern masked to the circular plate.</p>
+    </div>
+    <div class="ctl">
+      <p class="hint" id="fontStatus">Label font: loading…</p>
+      <p class="hint">ESP32-S3 standoff positions on the tray are placeholders.</p>
+    </div>
+  </aside>
+</main>
+
+<section class="export" aria-label="Print-ready export">
+  <h2>Print-ready export (auto-oriented, binary STL)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Part</th><th>Orientation</th><th>Oriented size X × Y × Z (mm)</th><th>Bed fit (220 × 220)</th>
+        <th>Volume</th><th>Print time*</th><th>Overhang**</th><th>STL</th>
+      </tr>
+    </thead>
+    <tbody id="partsTable"></tbody>
+  </table>
+  <ul class="foot-notes">
+    <li>Orientation: six rotations are tested (identity, ±90° about X, ±90° about Z, 180° about X). Poses that fit the 220 × 220 footprint are preferred, then the smallest height. Each part is centred on the bed with its lowest point at Z = 0. STL files are Z-up.</li>
+    <li>* Print time is a rough heuristic, 6 + 0.9 × volume (cm³) minutes. It is not a slicer estimate. Volume is a signed-tetrahedron sum, and overlapping sub-shells (bosses in walls, embedded label) are counted twice, so it runs a little high.</li>
+    <li>** Overhang is the share of surface area whose normal points more than 45° below horizontal (n<sub>z</sub> &lt; −√½ in the printed pose), not counting triangles that touch the bed. Above 15% it is flagged red.</li>
+    <li>Louver slots and the resonance plate are preview overlays. They are not in any exported STL.</li>
+  </ul>
+</section>
+
+<footer>
+  Concept tool for the Vers3Dynamics / R.A.I.N. Lab chamber. Units: millimetres. No warranty of fit or function.
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+// ---------------------------------------------------------------- constants
+const BED = 220;
+const CHASSIS = { across: 140, height: 55, floor: 2.4, chamfer: 1.0 };
+const APOTHEM = CHASSIS.across / 2;
+const SEC8 = 1 / Math.cos(Math.PI / 8);
+const RING_T = 4, POST_R = 4, POST_H = 6;
+const PARTICLES = 1800;
+const FONT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json';
+
+const state = { plate: 110, wall: 2.4, cutout: 40, explode: 0, cut: false, cym: false, freq: 528 };
+let labelFont = null;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status');
+
+// ---------------------------------------------------------------- geometry helpers
+/** Triangle soup builder producing a non-indexed BufferGeometry. */
+function soup() {
+  const pos = [];
+  const tri = (a, b, c) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    if (cx * cx + cy * cy + cz * cz < 1e-12) return; // skip degenerate
+    pos.push(...a, ...b, ...c);
+  };
+  const build = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
+  };
+  return { tri, build };
+}
+
+function signedVolume(g) {
+  const p = g.attributes.position.array;
+  let v = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    const ax = p[i], ay = p[i + 1], az = p[i + 2];
+    const bx = p[i + 3], by = p[i + 4], bz = p[i + 5];
+    const cx = p[i + 6], cy = p[i + 7], cz = p[i + 8];
+    v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+  }
+  return v / 6;
+}
+
+function flipWinding(g) {
+  const p = g.attributes.position.array;
+  for (let i = 0; i < p.length; i += 9) {
+    for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; }
+  }
+  g.attributes.position.needsUpdate = true;
+}
+
+/**
+ * Normalise one closed sub-shell for merging: non-indexed, position + normal only,
+ * no groups, outward winding (positive signed volume).
+ */
+function solid(g) {
+  const ng = g.index ? g.toNonIndexed() : g;
+  if (ng !== g) g.dispose();
+  for (const name of Object.keys(ng.attributes)) if (name !== 'position') ng.deleteAttribute(name);
+  ng.clearGroups();
+  if (signedVolume(ng) < 0) flipWinding(ng);
+  ng.computeVertexNormals();
+  return ng;
+}
+
+/** Merge normalised sub-shells into one part geometry. */
+function mergeParts(list) {
+  const prepared = list.map(solid);
+  const merged = mergeGeometries(prepared, false);
+  prepared.forEach((g) => g.dispose());
+  if (!merged) throw new Error('mergeGeometries failed: attribute sets differ');
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+/** Sweep a closed octagonal profile [apothem, y] around Y (flats on x and z axes). */
+function octaRevolve(profile) {
+  const { tri, build } = soup();
+  const P = (a, y, k) => {
+    const th = Math.PI / 8 + (k * Math.PI) / 4;
+    const R = a * SEC8;
+    return [R * Math.cos(th), y, R * Math.sin(th)];
+  };
+  for (let i = 0; i < profile.length; i++) {
+    const [a0, y0] = profile[i];
+    const [a1, y1] = profile[(i + 1) % profile.length];
+    for (let k = 0; k < 8; k++) {
+      const p00 = P(a0, y0, k), p01 = P(a0, y0, k + 1), p11 = P(a1, y1, k + 1), p10 = P(a1, y1, k);
+      tri(p00, p10, p11);
+      tri(p00, p11, p01);
+    }
+  }
+  return build();
+}
+
+function boxAt(w, h, d, x, y, z) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.translate(x, y, z);
+  return g;
+}
+
+function cylAt(r, h, x, y0, z, seg = 24) {
+  const g = new THREE.CylinderGeometry(r, r, h, seg, 1, false);
+  g.translate(x, y0 + h / 2, z);
+  return g;
+}
+
+function hollowCyl(rIn, rOut, h, x, y0, z, seg = 24) {
+  const pts = [new THREE.Vector2(rIn, 0), new THREE.Vector2(rOut, 0), new THREE.Vector2(rOut, h), new THREE.Vector2(rIn, h), new THREE.Vector2(rIn, 0)];
+  const g = new THREE.LatheGeometry(pts, seg);
+  g.translate(x, y0, z);
+  return g;
+}
+
+/** Closed tube (with end caps) along a curve. */
+function sweptTube(curve, r, segs = 72, radial = 18) {
+  const frames = curve.computeFrenetFrames(segs, false);
+  const rings = [];
+  for (let i = 0; i <= segs; i++) {
+    const p = curve.getPointAt(i / segs);
+    const N = frames.normals[i], B = frames.binormals[i];
+    const ring = [];
+    for (let j = 0; j < radial; j++) {
+      const a = (j / radial) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      ring.push([p.x + r * (c * N.x + s * B.x), p.y + r * (c * N.y + s * B.y), p.z + r * (c * N.z + s * B.z)]);
+    }
+    rings.push(ring);
+  }
+  const { tri, build } = soup();
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < radial; j++) {
+      const j1 = (j + 1) % radial;
+      tri(rings[i][j], rings[i + 1][j], rings[i + 1][j1]);
+      tri(rings[i][j], rings[i + 1][j1], rings[i][j1]);
+    }
+  }
+  const p0 = curve.getPointAt(0).toArray(), p1 = curve.getPointAt(1).toArray();
+  for (let j = 0; j < radial; j++) {
+    const j1 = (j + 1) % radial;
+    tri(p0, rings[0][j1], rings[0][j]);
+    tri(p1, rings[segs][j], rings[segs][j1]);
+  }
+  return build();
+}
+
+// ---------------------------------------------------------------- part builders
+let labelCache = null; // label geometries do not depend on wall thickness (outer flat is fixed)
+function labelGeometries() {
+  if (!labelFont) return [];
+  if (!labelCache) {
+    const lines = [{ text: 'VERS3DYNAMICS', y: 39.5, max: 6 }, { text: '// R.A.I.N. LAB', y: 30.5, max: 5 }];
+    const flatLen = 2 * APOTHEM * Math.tan(Math.PI / 8);
+    const maxWidth = flatLen - 10;
+    labelCache = lines.map(({ text, y, max }) => {
+      const probe = new TextGeometry(text, { font: labelFont, size: 1, height: 0.8, curveSegments: 3, bevelEnabled: false });
+      probe.computeBoundingBox();
+      const w1 = probe.boundingBox.max.x - probe.boundingBox.min.x;
+      probe.dispose();
+      const size = Math.min(max, maxWidth / w1);
+      const g = new TextGeometry(text, { font: labelFont, size, height: 0.8, curveSegments: 3, bevelEnabled: false });
+      g.computeBoundingBox();
+      const bb = g.boundingBox;
+      g.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, 0);
+      g.rotateY(Math.PI);                       // face −Z; reads left-to-right from outside
+      g.translate(0, y, -(APOTHEM - 0.2));      // 0.2 mm embedded, 0.6 mm proud
+      return g;
+    });
+  }
+  return labelCache.map((g) => g.clone());
+}
+
+function buildChassis() {
+  const A = APOTHEM, H = CHASSIS.height, F = CHASSIS.floor, c = CHASSIS.chamfer, t = state.wall;
+  const shell = octaRevolve([[0, 0], [A, 0], [A, H - c], [A - c, H], [A - t, H], [A - t, F], [0, F]]);
+  const pieces = [shell];
+  // Four hollow M3 heat-set bosses at alternating inner vertices, slightly overlapping the walls.
+  const innerR = (A - t) * SEC8;
+  const centreR = innerR - 3.2 / Math.sin((67.5 * Math.PI) / 180) + 0.4;
+  for (const k of [0, 2, 4, 6]) {
+    const th = Math.PI / 8 + (k * Math.PI) / 4;
+    pieces.push(hollowCyl(2.0, 3.2, 50.2, centreR * Math.cos(th), F - 0.2, centreR * Math.sin(th), 24));
+  }
+  pieces.push(...labelGeometries());
+  const geometry = mergeParts(pieces);
+
+  // Louver slots: preview-only overlays on the lower perimeter (not exported).
+  const slots = [];
+  for (let j = 0; j < 8; j++) {
+    const phi = (j * Math.PI) / 4;
+    for (let s = -2; s <= 2; s++) {
+      const g = new THREE.BoxGeometry(2.2, 12, 0.3);
+      g.translate(s * 6, 12, A + 0.16);
+      g.rotateY(Math.PI / 2 - phi);
+      slots.push(g);
+    }
+  }
+  const louverGeo = mergeGeometries(slots.map((g) => { const n = g.toNonIndexed(); g.dispose(); n.deleteAttribute('uv'); return n; }));
+  const overlays = [new THREE.Mesh(louverGeo, MAT.louver)];
+  return { geometry, overlays };
+}
+
+function buildRing() {
+  const rOut = (state.plate + 10) / 2;
+  const rIn = state.cutout / 2 + 1.5;
+  const ringPts = [new THREE.Vector2(rIn, 0), new THREE.Vector2(rOut, 0), new THREE.Vector2(rOut, RING_T), new THREE.Vector2(rIn, RING_T), new THREE.Vector2(rIn, 0)];
+  const pieces = [new THREE.LatheGeometry(ringPts, 128)];
+  const postR = state.plate / 2 - 3;
+  for (const deg of [45, 135, 225, 315]) {
+    const a = (deg * Math.PI) / 180;
+    pieces.push(cylAt(POST_R, POST_H + 0.2, postR * Math.cos(a), RING_T - 0.2, postR * Math.sin(a), 32));
+  }
+  const geometry = mergeParts(pieces);
+
+  // Resonance plate: preview overlay only.
+  const plateGeo = new THREE.RingGeometry(state.cutout / 2, state.plate / 2, 128, 1);
+  plateGeo.rotateX(-Math.PI / 2);
+  const plate = new THREE.Mesh(plateGeo, MAT.plate);
+  plate.position.y = RING_T + POST_H + 0.05;
+  plate.renderOrder = 1;
+  return { geometry, overlays: [plate] };
+}
+
+function buildArm() {
+  const pieces = [boxAt(22, 14, 16, 0, 7, 0)]; // clamp block, origin at its base centre
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 11, -1),
+    new THREE.Vector3(0, 40, -2),
+    new THREE.Vector3(0, 70, -12),
+    new THREE.Vector3(0, 91, -32),
+    new THREE.Vector3(0, 99, -54),
+  ], false, 'catmullrom', 0.5);
+  pieces.push(sweptTube(curve, 3.5, 80, 18));
+  // Camera / laser cradle at the top: base plate plus two retaining lips.
+  pieces.push(boxAt(28, 5, 24, 0, 100, -56));
+  pieces.push(boxAt(2.4, 8, 24, -12.8, 106, -56));
+  pieces.push(boxAt(2.4, 8, 24, 12.8, 106, -56));
+  pieces.push(boxAt(28, 8, 2.4, 0, 106, -66.8));
+  return { geometry: mergeParts(pieces), overlays: [] };
+}
+
+function buildTray() {
+  const T = 2.4, half = 45;
+  const pieces = [boxAt(90, T, 90, 0, T / 2, 0)];
+  // ESP32-S3 standoffs: PLACEHOLDER positions (not taken from a board drawing).
+  const esp = [[-35, -11], [11, -11], [-35, 11], [11, 11]];
+  for (const [x, z] of esp) pieces.push(cylAt(2.2, 4.2, x, T - 0.2, z, 24));
+  // MAX98357A bracket: base pad plus two finger pairs holding the breakout upright.
+  pieces.push(boxAt(8, 1.2, 26, 30, T + 0.4, 0));
+  for (const z of [-11, 11]) {
+    pieces.push(boxAt(2, 10, 2.4, 30 - 1.9, T + 5, z));
+    pieces.push(boxAt(2, 10, 2.4, 30 + 1.9, T + 5, z));
+  }
+  // Four edge snap clips: cantilever arm plus a printable wedge hook on the outside.
+  const hookShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.0, 1.6), new THREE.Vector2(0, 2.4)]);
+  for (let e = 0; e < 4; e++) {
+    const arm = boxAt(1.6, 8.2, 10, half - 0.8, T - 0.2 + 4.1, 0);
+    const hook = new THREE.ExtrudeGeometry(hookShape, { depth: 10, bevelEnabled: false });
+    hook.translate(0, 0, -5);
+    hook.translate(half - 0.05, T + 5.6, 0);
+    arm.rotateY((e * Math.PI) / 2);
+    hook.rotateY((e * Math.PI) / 2);
+    pieces.push(arm, hook);
+  }
+  const geometry = mergeParts(pieces);
+  const label = makeLabelSprite('ESP32-S3 standoffs: PLACEHOLDER positions');
+  label.position.set(-12, 22, 0);
+  return { geometry, overlays: [label] };
+}
+
+function makeLabelSprite(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(29,23,9,0.9)';
+  ctx.fillRect(0, 0, 512, 64);
+  ctx.strokeStyle = '#f2b84b'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, 509, 61);
+  ctx.fillStyle = '#f2b84b'; ctx.font = '600 24px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 33);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  clipMaterials.push(mat);
+  applyClip(mat);
+  const s = new THREE.Sprite(mat);
+  s.scale.set(64, 8, 1);
+  s.renderOrder = 10;
+  return s;
+}
+
+// ---------------------------------------------------------------- scene
+const viewport = $('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+renderer.setClearColor(0x07090c);
+viewport.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07090c, 600, 1200);
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+camera.position.set(240, 200, -280);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 65, 0);
+controls.enableDamping = true;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1410, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(180, 300, -140);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fc8ff, 0.6);
+rim.position.set(-200, 120, 220);
+scene.add(rim);
+
+const grid = new THREE.GridHelper(BED, 22, 0x3b4a5e, 0x1c2430);
+scene.add(grid);
+const bedOutline = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.PlaneGeometry(BED, BED).rotateX(-Math.PI / 2)),
+  new THREE.LineBasicMaterial({ color: 0x5fd4c4, transparent: true, opacity: 0.5 }));
+bedOutline.position.y = 0.02;
+scene.add(bedOutline);
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0); // keeps x ≤ 0
+const clipMaterials = [];
+function applyClip(m) {
+  m.clippingPlanes = state.cut ? [clipPlane] : null;
+  m.clipShadows = true;
+  m.needsUpdate = true;
+}
+function stdMat(color, extra = {}) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.08, side: THREE.DoubleSide, ...extra });
+  clipMaterials.push(m);
+  return m;
+}
+const MAT = {
+  chassis: stdMat(0x56708c),
+  ring: stdMat(0xc9cfd6, { roughness: 0.45 }),
+  arm: stdMat(0xd9774a),
+  tray: stdMat(0x3f9a72),
+  louver: stdMat(0x0b0f14, { roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  plate: stdMat(0x6e5524, { metalness: 0.25, roughness: 0.55, transparent: true, opacity: 0.92 }),
+};
+
+const PARTS = {
+  chassis: { id: 'base_chassis', name: 'Base Chassis', build: buildChassis, mat: MAT.chassis },
+  ring: { id: 'top_vibration_ring', name: 'Top Vibration Ring', build: buildRing, mat: MAT.ring },
+  arm: { id: 'camera_mount_arm', name: 'Camera Mount Arm', build: buildArm, mat: MAT.arm },
+  tray: { id: 'internal_board_tray', name: 'Internal Board Tray', build: buildTray, mat: MAT.tray },
+};
+for (const p of Object.values(PARTS)) {
+  p.group = new THREE.Group();
+  p.mesh = new THREE.Mesh(new THREE.BufferGeometry(), p.mat);
+  p.overlayGroup = new THREE.Group();
+  p.group.add(p.mesh, p.overlayGroup);
+  p.analysis = null;
+  scene.add(p.group);
+}
+
+// ---------------------------------------------------------------- cymatic particles (visualization only)
+const particleGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PARTICLES * 3);
+const pU = new Float32Array(PARTICLES);
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const particleMat = new THREE.PointsMaterial({ color: 0xf4ffff, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false });
+clipMaterials.push(particleMat);
+const particles = new THREE.Points(particleGeo, particleMat);
+particles.frustumCulled = false;
+particles.renderOrder = 2;
+particles.visible = false;
+PARTS.ring.group.add(particles);
+
+const modeFor = (f) => ({ n: Math.max(1, Math.round(f / 200)), m: Math.max(1, Math.round(f / 150)) });
+
+function fieldAt(x, z, L, n, m) {
+  const xp = (x + L / 2) / L, yp = (z + L / 2) / L;
+  const a = n * Math.PI, b = m * Math.PI;
+  const cnx = Math.cos(a * xp), cmx = Math.cos(b * xp), cny = Math.cos(a * yp), cmy = Math.cos(b * yp);
+  const snx = Math.sin(a * xp), smx = Math.sin(b * xp), sny = Math.sin(a * yp), smy = Math.sin(b * yp);
+  const u = cnx * cmy - cmx * cny;
+  const gx = (-a * snx * cmy + b * smx * cny) / L;
+  const gz = (-b * cnx * smy + a * cmx * sny) / L;
+  return [u, gx, gz];
+}
+
+function particleBounds() {
+  return { rMin: state.cutout / 2 + 0.7, rMax: state.plate / 2 - 0.7 };
+}
+
+function resetParticles() {
+  const { rMin, rMax } = particleBounds();
+  for (let i = 0; i < PARTICLES; i++) {
+    const r = Math.sqrt(Math.random() * (rMax * rMax - rMin * rMin) + rMin * rMin);
+    const a = Math.random() * Math.PI * 2;
+    pPos[i * 3] = r * Math.cos(a);
+    pPos[i * 3 + 1] = RING_T + POST_H + 0.6;
+    pPos[i * 3 + 2] = r * Math.sin(a);
+  }
+  particleGeo.attributes.position.needsUpdate = true;
+}
+
+function stepParticles(time) {
+  const { n, m } = modeFor(state.freq);
+  const L = state.plate;
+  const { rMin, rMax } = particleBounds();
+  const baseY = RING_T + POST_H + 0.6;
+  for (let i = 0; i < PARTICLES; i++) {
+    let x = pPos[i * 3], z = pPos[i * 3 + 2];
+    const [u, gx, gz] = fieldAt(x, z, L, n, m);
+    // Newton-like relaxation toward u = 0 (nodal line), clamped per frame.
+    const g2 = gx * gx + gz * gz + 1e-6;
+    let dx = (-0.18 * u * gx) / g2, dz = (-0.18 * u * gz) / g2;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.7) { dx *= 0.7 / d; dz *= 0.7 / d; }
+    // Vibration "kicks" scale with local amplitude, so antinodes stay restless.
+    const kick = 0.55 * Math.abs(u) + 0.02;
+    x += dx + (Math.random() - 0.5) * kick;
+    z += dz + (Math.random() - 0.5) * kick;
+    // Mask to the circular annulus of the plate.
+    const r = Math.hypot(x, z) || 1e-6;
+    if (r > rMax) { x *= rMax / r; z *= rMax / r; } else if (r < rMin) { x *= rMin / r; z *= rMin / r; }
+    pPos[i * 3] = x;
+    pPos[i * 3 + 2] = z;
+    pU[i] = Math.abs(u);
+    pPos[i * 3 + 1] = baseY + 0.45 * Math.abs(u) * Math.sin(time * 14 + i * 1.7); // small vertical wobble
+  }
+  particleGeo.attributes.position.needsUpdate = true;
+}
+
+function cymaticStats() {
+  const { n, m } = modeFor(state.freq);
+  let s = 0;
+  for (let i = 0; i < PARTICLES; i++) s += Math.abs(fieldAt(pPos[i * 3], pPos[i * 3 + 2], state.plate, n, m)[0]);
+  return { n, m, meanAbsU: s / PARTICLES };
+}
+
+// ---------------------------------------------------------------- rebuild queue (rAF-debounced)
+const pending = new Set();
+let rafId = 0;
+function queue(...keys) {
+  keys.forEach((k) => pending.add(k));
+  if (!rafId) rafId = requestAnimationFrame(flush);
+}
+function flush() {
+  rafId = 0;
+  const keys = [...pending];
+  pending.clear();
+  for (const k of keys) rebuild(k);
+  if (keys.includes('ring')) resetParticles();
+  scheduleAnalysis(keys);
+}
+
+function disposeObject(o) {
+  o.traverse((c) => {
+    if (c.geometry) c.geometry.dispose();
+    if (c.isSprite && c.material) { c.material.map?.dispose(); c.material.dispose(); const i = clipMaterials.indexOf(c.material); if (i >= 0) clipMaterials.splice(i, 1); }
+  });
+}
+
+function rebuild(key) {
+  const p = PARTS[key];
+  const { geometry, overlays } = p.build();
+  const old = p.mesh.geometry;
+  p.mesh.geometry = geometry;
+  old.dispose();
+  for (const child of [...p.overlayGroup.children]) { p.overlayGroup.remove(child); disposeObject(child); }
+  overlays.forEach((o) => p.overlayGroup.add(o));
+  p.analysis = null;
+  updateSpriteVisibility();
+}
+
+function applyExplode() {
+  const e = state.explode / 100;
+  PARTS.chassis.group.position.set(0, 0, 0);
+  PARTS.tray.group.position.set(0, CHASSIS.floor + 30 * e, 0);
+  PARTS.ring.group.position.set(0, CHASSIS.height + 70 * e, 0);
+  PARTS.arm.group.position.set(0, CHASSIS.height - 14, APOTHEM + 8 + 50 * e);
+  updateSpriteVisibility();
+}
+
+// The placeholder label sits inside the chassis: show it only when the interior is visible.
+function updateSpriteVisibility() {
+  const show = state.explode >= 20 || state.cut;
+  scene.traverse((o) => { if (o.isSprite) o.visible = show; });
+}
+
+// ---------------------------------------------------------------- print analysis
+const ROTATIONS = [
+  { name: 'As modelled', m: new THREE.Matrix4() },
+  { name: '+90° about X', m: new THREE.Matrix4().makeRotationX(Math.PI / 2) },
+  { name: '−90° about X', m: new THREE.Matrix4().makeRotationX(-Math.PI / 2) },
+  { name: '+90° about Z', m: new THREE.Matrix4().makeRotationZ(Math.PI / 2) },
+  { name: '−90° about Z', m: new THREE.Matrix4().makeRotationZ(-Math.PI / 2) },
+  { name: '180° about X', m: new THREE.Matrix4().makeRotationX(Math.PI) },
+];
+const COS45 = Math.SQRT1_2;
+
+function analyze(geometry) {
+  const p = geometry.attributes.position.array;
+  const v = new THREE.Vector3();
+  const candidates = ROTATIONS.map((rot) => {
+    const box = new THREE.Box3();
+    for (let i = 0; i < p.length; i += 3) box.expandByPoint(v.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(rot.m));
+    const size = box.getSize(new THREE.Vector3());
+    return { rot, box, size, fits: size.x <= BED && size.z <= BED };
+  });
+  const pool = candidates.some((c) => c.fits) ? candidates.filter((c) => c.fits) : candidates;
+  let best = pool[0];
+  for (const c of pool) if (c.size.y < best.size.y - 1e-3) best = c;
+
+  const centre = best.box.getCenter(new THREE.Vector3());
+  const matrix = new THREE.Matrix4().makeTranslation(-centre.x, -best.box.min.y, -centre.z).multiply(best.rot.m);
+
+  // Overhang share in the chosen pose (Y is up while analysing).
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+  let total = 0, over = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    a.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(matrix);
+    b.set(p[i + 3], p[i + 4], p[i + 5]).applyMatrix4(matrix);
+    c.set(p[i + 6], p[i + 7], p[i + 8]).applyMatrix4(matrix);
+    n.subVectors(b, a).cross(e.subVectors(c, a));
+    const len = n.length();
+    if (len === 0) continue;
+    const area = len / 2;
+    total += area;
+    const touchesBed = Math.min(a.y, b.y, c.y) < 0.05;
+    if (!touchesBed && n.y / len < -COS45) over += area;
+  }
+  const volumeCm3 = Math.abs(signedVolume(geometry)) / 1000;
+  return {
+    orientation: best.rot.name,
+    matrix,
+    size: [best.size.x, best.size.z, best.size.y], // STL frame: X, Y (depth), Z (height)
+    fits: best.fits,
+    volumeCm3,
+    minutes: 6 + 0.9 * volumeCm3,
+    overhangPct: total > 0 ? (100 * over) / total : 0,
+  };
+}
+
+let analysisTimer = 0;
+function scheduleAnalysis() {
+  clearTimeout(analysisTimer);
+  analysisTimer = setTimeout(runAnalysis, 150);
+}
+function runAnalysis() {
+  for (const p of Object.values(PARTS)) if (!p.analysis) p.analysis = analyze(p.mesh.geometry);
+  renderTable();
+}
+
+const fmtTime = (min) => {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
+};
+
+function renderTable() {
+  const rows = Object.entries(PARTS).map(([key, p]) => {
+    const r = p.analysis;
+    if (!r) return '';
+    const [x, y, z] = r.size;
+    const cell = (v) => `<span class="${v > BED ? 'over' : ''}">${v.toFixed(1)}</span>`;
+    const fit = r.fits ? '<span class="ok">Fits</span>' : '<span class="over">Exceeds 220 mm</span>';
+    const oh = r.overhangPct > 15 ? `<span class="over">${r.overhangPct.toFixed(1)}%</span>` : `<span class="ok">${r.overhangPct.toFixed(1)}%</span>`;
+    return `<tr data-part="${key}">
+      <td>${p.name}</td>
+      <td>${r.orientation}</td>
+      <td class="num">${cell(x)} × ${cell(y)} × ${cell(z)}</td>
+      <td>${fit}</td>
+      <td class="num">${r.volumeCm3.toFixed(1)} cm³</td>
+      <td class="num">≈ ${fmtTime(r.minutes)}</td>
+      <td class="num">${oh}</td>
+      <td><button class="dl" type="button" data-export="${key}">Export STL</button></td>
+    </tr>`;
+  });
+  $('partsTable').innerHTML = rows.join('');
+}
+
+$('partsTable').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('button[data-export]');
+  if (btn) exportPart(btn.dataset.export);
+});
+
+const exporter = new STLExporter();
+const TO_Z_UP = new THREE.Matrix4().makeRotationX(Math.PI / 2); // scene Y-up → STL Z-up
+function exportPart(key) {
+  const p = PARTS[key];
+  if (pending.size) flush();
+  if (!p.analysis) p.analysis = analyze(p.mesh.geometry);
+  const g = p.mesh.geometry.clone();
+  g.applyMatrix4(p.analysis.matrix);
+  g.applyMatrix4(TO_Z_UP);
+  const mesh = new THREE.Mesh(g);
+  mesh.updateMatrixWorld(true);
+  const data = exporter.parse(mesh, { binary: true });
+  g.dispose();
+  const blob = new Blob([data], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `vers3_chamber_${p.id}.stl`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return a.download;
+}
+
+// ---------------------------------------------------------------- controls
+function bindRange(id, key, fmt, onChange) {
+  const el = $(id), out = $(id + 'Out');
+  el.addEventListener('input', () => {
+    state[key] = parseFloat(el.value);
+    out.textContent = fmt(state[key]);
+    onChange();
+  });
+}
+bindRange('plate', 'plate', (v) => `${v} mm`, () => queue('ring'));
+bindRange('wall', 'wall', (v) => `${v.toFixed(1)} mm`, () => queue('chassis'));
+bindRange('explode', 'explode', (v) => `${v}%`, applyExplode);
+$('cutout').addEventListener('change', (e) => { state.cutout = parseFloat(e.target.value); queue('ring'); });
+$('cut').addEventListener('change', (e) => { state.cut = e.target.checked; clipMaterials.forEach(applyClip); updateSpriteVisibility(); });
+$('cym').addEventListener('change', (e) => {
+  state.cym = e.target.checked;
+  particles.visible = state.cym;
+  if (state.cym) resetParticles();
+});
+function updateMode() { const { n, m } = modeFor(state.freq); $('modeOut').textContent = `(n, m) = (${n}, ${m})`; }
+$('freq').addEventListener('change', (e) => { state.freq = parseFloat(e.target.value); updateMode(); resetParticles(); });
+updateMode();
+
+// ---------------------------------------------------------------- resize and render loop
+function resize() {
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = w + 'px';
+  renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(viewport);
+resize();
+
+const clock = new THREE.Clock();
+function loop() {
+  const t = clock.getElapsedTime();
+  if (state.cym) stepParticles(t);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- boot
+queue('chassis', 'ring', 'arm', 'tray');
+applyExplode();
+resetParticles();
+statusEl.textContent = 'Drag to orbit · scroll to zoom · right-drag to pan';
+loop();
+
+new FontLoader().load(FONT_URL, (font) => {
+  labelFont = font;
+  $('fontStatus').textContent = 'Label font: helvetiker_bold loaded; label embossed on the −Z flat.';
+  queue('chassis');
+}, undefined, () => {
+  $('fontStatus').textContent = 'Label font: unavailable. The chassis is built without the embossed label.';
+});
+
+// Read-only hooks for automated checks.
+window.__chamber = { state, parts: PARTS, camera, controls, cymaticStats, exportPart, runAnalysis, flush: () => { if (pending.size) flush(); } };
+</script>
+</body>
+</html>
