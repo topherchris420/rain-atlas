@@ -107,3 +107,11 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
           npm run test:browser
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Replay the recorded release with real browser controls
+        run: |
+          uv sync --locked
+          uv run atlas observatory release-board docs/demonstration/release-board/pr-30.json --out atlas-data/release-replay
+          node tests/web/release-board-check.cjs atlas-data/release-replay/index.html
