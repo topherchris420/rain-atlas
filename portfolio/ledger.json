@@ -1,7 +1,7 @@
 {
   "schema": "rain-atlas-portfolio-ledger-1",
   "manifest": "manifest.json",
-  "manifest_sha256": "sha256:69479143dadf8398a06b17fd1cd08855b6f4434fe60101d98987ef8862d5fbb5",
+  "manifest_sha256": "sha256:4996284d1678d32dcfd2585f2276e596b7bd1c3178dcc73876e2114f9752f4f9",
   "atlas_claims_sha256": {
     "claims/quantum-noise-profiler.json": "sha256:4b648e0c5a879fd99f98aa0fe31d1fa780cbedeba3b02c373452bd86db01705a"
   },
@@ -377,7 +377,7 @@
       "name": "lop-nur-twin",
       "url": "https://github.com/topherchris420/lop-nur-twin",
       "role": "research platform: multiscale twin with bound research claims",
-      "commit": "71618e0e98bae28bb0ff71b34b92ba3a14b96a06",
+      "commit": "14ed92a9cacfc7936327b453f2f96af2042c9822",
       "claims_source": "repository",
       "claims_path": "docs/claims/bindings.json",
       "status": "checked",
@@ -477,6 +477,30 @@
           "verdict": "ANCHORED",
           "claim": "3 of the 144 repaired fly-days held no meal",
           "detail": "36 records verified"
+        },
+        {
+          "id": "2.continuations",
+          "verdict": "ANCHORED",
+          "claim": "v3 (checkpoint 270), the organism (checkpoint 421, 2026-10-28) and the repaired physics (checkpoint 2,555, 2026-11-04)",
+          "detail": "3 records verified"
+        },
+        {
+          "id": "4.exit",
+          "verdict": "ANCHORED",
+          "claim": "at tick 7,664,060 (checkpoint 2,563), 2,143 simulated seconds after the repair; first meal at about 19:27 UTC, about 8 hours later",
+          "detail": "5 records verified"
+        },
+        {
+          "id": "4.summary",
+          "verdict": "ANCHORED",
+          "claim": "Left; first meal 8 h later",
+          "detail": "5 records verified"
+        },
+        {
+          "id": "readme.03.exit",
+          "verdict": "ANCHORED",
+          "claim": "It flew out 36 simulated minutes later.",
+          "detail": "1 record verified"
         },
         {
           "id": "1.historical-negative",
@@ -1097,18 +1121,66 @@
           "detail": "1 record verified"
         },
         {
+          "id": "readme.01.extent",
+          "verdict": "UNCHECKABLE",
+          "claim": "The reconstruction covers 6.8 km × 6.8 km of procedural terrain",
+          "detail": "computed from src/lib/siteData.ts, which ATLAS does not run"
+        },
+        {
+          "id": "readme.02.short",
+          "verdict": "ANCHORED",
+          "claim": "· 22-second short",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.07.node",
+          "verdict": "ANCHORED",
+          "claim": "Use **Node.js 22.18+**",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.10.license",
+          "verdict": "ANCHORED",
+          "claim": "use the [Apache License 2.0",
+          "detail": "1 record verified"
+        },
+        {
+          "id": "readme.03.all-seeds",
+          "verdict": "ANCHORED",
+          "claim": "**With all seeds** selects hours 87–90. The fly under the old physics spent **2,744 seconds** inside a solid. Its counterpart stayed outside.",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "readme.03.held-out",
+          "verdict": "ANCHORED",
+          "claim": "**Without 308** selects hours 78–81. Both flies were still outside.",
+          "detail": "48 records verified"
+        },
+        {
+          "id": "readme.04.ablation",
+          "verdict": "ANCHORED",
+          "claim": "accepted fewer than 25% of the scheduled windows in every condition with a pulse",
+          "detail": "2 records verified"
+        },
+        {
+          "id": "readme.04.finite-clock",
+          "verdict": "ANCHORED",
+          "claim": "the ideal positive-outcome probabilities are 0.853553 for reporting noise and 0.5 for phase noise. Classify the mechanism as reporting noise if at least 13 of 18 independent measurements are positive. The exact false-positive rate is 4.8126% and the false-negative rate is 3.7766%.",
+          "detail": "1 record verified"
+        },
+        {
           "id": "readme.04.recomputed",
           "verdict": "ANCHORED",
-          "claim": "**309 of the 349 quantities**",
-          "detail": "104 records verified"
+          "claim": "**317 of the 349 quantities**",
+          "detail": "115 records verified"
         }
       ],
       "counts": {
         "RECOMPUTED": 0,
-        "ANCHORED": 115,
+        "ANCHORED": 126,
         "DRIFTED": 0,
         "BROKEN": 0,
-        "UNCHECKABLE": 5
+        "UNCHECKABLE": 6
       }
     },
     {
@@ -1144,10 +1216,10 @@
   ],
   "totals": {
     "RECOMPUTED": 55,
-    "ANCHORED": 115,
+    "ANCHORED": 126,
     "DRIFTED": 0,
     "BROKEN": 0,
-    "UNCHECKABLE": 5
+    "UNCHECKABLE": 6
   },
   "failing": 0
 }

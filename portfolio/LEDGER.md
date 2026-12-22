@@ -8,11 +8,11 @@ Mode: **pinned commits**. Every repository is read at the commit shown, never fr
 |---|---|--:|--:|--:|--:|--:|--:|
 | triad | [`ea96679`](https://github.com/topherchris420/triad/tree/ea9667992959510f516781093f4340f4da3800db) | 49 | 49 | 0 | 0 | 0 | 0 |
 | quantum-noise-profiler (claims kept by ATLAS) | [`54377d1`](https://github.com/topherchris420/quantum-noise-profiler/tree/54377d182d14c34385ca51c1ea10b1c3290021d7) | 6 | 6 | 0 | 0 | 0 | 0 |
-| lop-nur-twin | [`71618e0`](https://github.com/topherchris420/lop-nur-twin/tree/71618e0e98bae28bb0ff71b34b92ba3a14b96a06) | 120 | 0 | 115 | 0 | 0 | 5 |
+| lop-nur-twin | [`14ed92a`](https://github.com/topherchris420/lop-nur-twin/tree/14ed92a9cacfc7936327b453f2f96af2042c9822) | 132 | 0 | 126 | 0 | 0 | 6 |
 | nocturne | [`7b73a4e`](https://github.com/topherchris420/nocturne/tree/7b73a4ef0a1b9bd1160b67ee1c5d6f6d4582d53f) | no claims file | | | | | |
 | dynamic-resonance-rooting | [`c0d5093`](https://github.com/topherchris420/dynamic-resonance-rooting/tree/c0d50937592be85ebd37bd0b9719160494cd6739) | no claims file | | | | | |
 
-**175 claims:** 55 recomputed, 115 anchored, 0 drifted, 0 broken, 5 uncheckable.
+**187 claims:** 55 recomputed, 126 anchored, 0 drifted, 0 broken, 6 uncheckable.
 
 ## What the verdicts mean
 
@@ -33,6 +33,7 @@ Nothing at these commits.
 - **lop-nur-twin `19.summary`:** computed from scripts/test-evidence-validation.ts, which ATLAS does not run
 - **lop-nur-twin `19.structures`:** computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run
 - **lop-nur-twin `19.ledger`:** computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run
+- **lop-nur-twin `readme.01.extent`:** computed from src/lib/siteData.ts, which ATLAS does not run
 - **nocturne:** docs/CLAIMS.md is an evidence ladder written as prose; nothing binds its sentences to records, so there is nothing to recompute yet.
 - **dynamic-resonance-rooting:** its README claims are guarded by its own tests (tests/test_claim_boundaries.py), which ATLAS does not run; there is no machine-readable claims file to read.
 
