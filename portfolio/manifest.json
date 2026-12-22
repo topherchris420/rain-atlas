@@ -20,7 +20,7 @@
       "name": "lop-nur-twin",
       "role": "research platform: multiscale twin with bound research claims",
       "url": "https://github.com/topherchris420/lop-nur-twin",
-      "commit": "71618e0e98bae28bb0ff71b34b92ba3a14b96a06",
+      "commit": "14ed92a9cacfc7936327b453f2f96af2042c9822",
       "claims": {"format": "claim-bindings/v1", "path": "docs/claims/bindings.json"}
     },
     {
