@@ -17,6 +17,9 @@ def test_real_pr_replay():
     assert next(c for c in before["checks"] if c["name"] == "portfolio-claims")["state"] == "failed"
     assert all(c["state"] == "passed" for c in after["checks"])
     assert len(after["checks"]) == 9
+    assert len(after["changes"]) == 6
+    assert {"name": "acceptance", "before": "unknown", "after": "passed"} in after["changes"]
+    assert "regenerate" in result["lesson"]
     assert len(result["portfolio"]["uncheckable"]) == 6
     assert result["portfolio"]["source_url"].endswith("/portfolio/LEDGER.md")
 
@@ -105,3 +108,36 @@ def test_release_can_be_attached_to_a_research_export(tmp_path):
     assert payload["records"]
     assert "initial_view" not in payload
     assert payload["release_board"]["snapshots"][-1]["verdict"] == "ready"
+
+
+def test_passed_downstream_job_cannot_substitute_for_missing_prerequisite(tmp_path):
+    sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    run = sample["snapshots"][1]["run"]
+    missing = sample["dependencies"]["acceptance"][0]
+    run["jobs"] = [job for job in run["jobs"] if job["name"] != missing]
+    source = tmp_path / "record.json"
+    source.write_text(json.dumps(sample), encoding="utf-8")
+    result = release_board(source)
+    check = next(c for c in result["snapshots"][-1]["checks"] if c["name"] == "acceptance")
+    assert check["state"] == "unknown"
+    assert missing in check["reason"]
+    assert result["authorization"] == "not evaluated"
+
+
+@pytest.mark.parametrize("invalid", ["self", "cycle", "undeclared", "duplicate"])
+def test_rejects_invalid_dependency_policy(tmp_path, invalid):
+    sample = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    if invalid == "self":
+        sample["dependencies"]["acceptance"] = ["acceptance"]
+    elif invalid == "cycle":
+        name = sample["dependencies"]["acceptance"][0]
+        sample["dependencies"][name] = ["acceptance"]
+    elif invalid == "undeclared":
+        sample["dependencies"]["acceptance"] = ["absent"]
+    else:
+        name = sample["dependencies"]["acceptance"][0]
+        sample["dependencies"]["acceptance"] = [name, name]
+    source = tmp_path / "record.json"
+    source.write_text(json.dumps(sample), encoding="utf-8")
+    with pytest.raises(ValueError, match="dependency|dependencies"):
+        release_board(source)

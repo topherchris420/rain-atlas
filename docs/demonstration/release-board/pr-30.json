@@ -15,6 +15,14 @@
     "test (windows-2022, 3.11)",
     "test (windows-2022, 3.12)"
   ],
+  "dependencies": {
+    "acceptance": [
+      "test (ubuntu-24.04, 3.11)",
+      "test (ubuntu-24.04, 3.12)",
+      "test (windows-2022, 3.11)",
+      "test (windows-2022, 3.12)"
+    ]
+  },
   "snapshots": [
     {
       "label": "01 \u00b7 Pin updated",
@@ -183,5 +191,6 @@
         "detail": "computed from src/lib/siteData.ts, which ATLAS does not run"
       }
     ]
-  }
+  },
+  "lesson": "When a source pin moves, regenerate the outputs derived from it in the same change. Verify the generated files against the new pin before relying on them."
 }

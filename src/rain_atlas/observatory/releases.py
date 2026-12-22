@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from .release_planner import dependency_order
 
 INPUT_SCHEMA = "atlas.release-evidence/v1"
 OUTPUT_SCHEMA = "atlas.release-board/v1"
@@ -42,7 +45,25 @@ def _id(value: Any) -> int:
     return value
 
 
-def _snapshot(record: dict, required: list[str], root: str) -> dict:
+@dataclass(frozen=True)
+class CheckRule:
+    name: str
+    needs: tuple[str, ...]
+
+
+def _policy(evidence: dict) -> tuple[CheckRule, ...]:
+    names = [_str(name) for name in _list(evidence.get("required_checks"), 100)]
+    name_set = set(names)
+    if not names or len(name_set) != len(names):
+        raise ValueError("declare a nonempty list of unique required checks")
+    declarations = _obj(evidence.get("dependencies", {}))
+    if declarations.keys() - name_set:
+        raise ValueError("dependencies contain an undeclared check")
+    needs = {name: tuple(_str(dep) for dep in _list(declarations.get(name, []), 100)) for name in names}
+    return tuple(CheckRule(name, needs[name]) for name in dependency_order(needs))
+
+
+def _snapshot(record: dict, required: tuple[CheckRule, ...], root: str) -> dict:
     head, base = _sha(record.get("head")), _sha(record.get("base"))
     run = _obj(record.get("run"))
     run_id = _id(run.get("id"))
@@ -58,8 +79,9 @@ def _snapshot(record: dict, required: list[str], root: str) -> dict:
         jobs.setdefault(_str(job.get("name")), []).append(job)
 
     checks = []
+    state_by_name: dict[str, str] = {}
     for gate in required:
-        candidates = jobs.get(gate, [])
+        candidates = jobs.get(gate.name, [])
         state, reason, url = "unknown", "No matching check in this snapshot.", None
         if not current:
             reason = "The run does not match both release revisions and the PR workflow."
@@ -77,7 +99,14 @@ def _snapshot(record: dict, required: list[str], root: str) -> dict:
                 state, reason = "failed", f"GitHub reported {conclusion.replace('_', ' ')}."
             else:
                 reason = "This result does not establish a pass."
-        checks.append({"name": gate, "state": state, "reason": reason, "url": url})
+        unfinished = [name for name in gate.needs if state_by_name[name] != "passed"]
+        if unfinished and state != "failed":
+            state = "unknown"
+            reason += " Prerequisites not confirmed: " + ", ".join(unfinished) + "."
+        state_by_name[gate.name] = state
+        checks.append(
+            {"name": gate.name, "state": state, "reason": reason, "url": url, "needs": list(gate.needs)}
+        )
 
     # Known failures outrank missing evidence; missing or stale evidence can never pass.
     states = {check["state"] for check in checks}
@@ -104,12 +133,16 @@ def release_board(path: Path) -> dict:
         raise ValueError("invalid GitHub repository")
     number = _id(evidence.get("pull_request"))
     root = f"https://github.com/{repo}"
-    gates = [_str(gate) for gate in _list(evidence.get("required_checks"), 100)]
-    if not gates or len(set(gates)) != len(gates):
-        raise ValueError("declare a nonempty list of unique required checks")
+    gates = _policy(evidence)
     snapshots = [_snapshot(_obj(row), gates, root) for row in _list(evidence.get("snapshots"), 20)]
     if not snapshots:
         raise ValueError("no release snapshots supplied")
+    for previous, current in zip(snapshots, snapshots[1:], strict=False):
+        current["changes"] = [
+            {"name": new["name"], "before": old["state"], "after": new["state"]}
+            for old, new in zip(previous["checks"], current["checks"], strict=True)
+            if old["state"] != new["state"]
+        ]
     portfolio = _obj(evidence.get("portfolio"))
     source = _sha(portfolio.get("atlas_commit"))
     limits = []
@@ -126,6 +159,8 @@ def release_board(path: Path) -> dict:
             "after": _sha(evidence.get("pin_after")),
         },
         "snapshots": snapshots,
+        "authorization": "not evaluated",
+        "lesson": _str(evidence["lesson"], 600) if "lesson" in evidence else None,
         "portfolio": {
             "uncheckable": limits,
             "source_url": f"{root}/blob/{source}/portfolio/LEDGER.md",

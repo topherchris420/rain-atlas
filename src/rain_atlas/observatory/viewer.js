@@ -186,6 +186,17 @@ function releaseView(view) {
     add(checks, row);
   });
   const limits = panel("What CI didn't establish");
+  if (release.lesson) {
+    const handoff = panel("Carry into the next release");
+    add(handoff, el("p", release.lesson));
+    if (selected.changes?.length) {
+      const status = {passed: "Passed", failed: "Failed", unknown: "Not verified"};
+      const list = el("ul");
+      selected.changes.forEach(c => add(list, el("li", c.name + ": " + status[c.before] + " → " + status[c.after])));
+      add(handoff, el("p", "What changed since the prior recorded revision:"), list);
+    }
+    add(limits, handoff);
+  }
   add(limits, el("p", "Release readiness is not scientific validation. This board does not check live branch protection, reviews, or merge permission."),
     el("p", "Lop Nur pin: " + release.pin.before.slice(0, 7) + " → " + release.pin.after.slice(0, 7), "hash"),
     el("p", release.portfolio.uncheckable.length + " Lop Nur claims remain uncheckable by ATLAS in the final portfolio snapshot."),
