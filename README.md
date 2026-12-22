@@ -17,6 +17,8 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 *This is a screenshot of the actual offline observatory, not a product mockup. The [recorded demonstration](docs/demonstration/) is a standalone HTML review snapshot: clone or download the repository, then open `docs/demonstration/index.html` locally.*
 
+[Replay a release decision](docs/demonstration/release-board/): see how ATLAS PR #30 went from a stale-ledger failure to nine passing checks, without treating CI as scientific validation.
+
 
 **Run the integrated demonstrations:**
 

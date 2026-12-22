@@ -326,9 +326,13 @@ def cmd_env(args) -> int:
 
 
 def cmd_observatory(args) -> int:
-    from .observatory.export import export
+    from .observatory.export import export, export_release
 
-    print(export(Path(args.ledger), Path(args.out), registry=_registry(args)))
+    if args.command == "release-board":
+        print(export_release(Path(args.evidence), Path(args.out)))
+        return 0
+    evidence = Path(args.release_evidence) if args.release_evidence else None
+    print(export(Path(args.ledger), Path(args.out), registry=_registry(args), release_evidence=evidence))
     return 0
 
 
@@ -967,6 +971,11 @@ def build_parser() -> argparse.ArgumentParser:
     osub = obs.add_subparsers(dest="command", required=True)
     p = osub.add_parser("export")
     p.add_argument("ledger", help="explicit source ledger directory")
+    p.add_argument("--out", required=True, help="new output directory; never overwrites")
+    p.add_argument("--release-evidence", help="attach a saved release replay to the research view")
+    p.set_defaults(func=cmd_observatory)
+    p = osub.add_parser("release-board", help="replay saved release checks in a local browser")
+    p.add_argument("evidence", help="versioned JSON snapshot of pull request checks")
     p.add_argument("--out", required=True, help="new output directory; never overwrites")
     p.set_defaults(func=cmd_observatory)
 

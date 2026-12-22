@@ -1,0 +1,187 @@
+{
+  "schema": "atlas.release-evidence/v1",
+  "repository": "topherchris420/rain-atlas",
+  "pull_request": 30,
+  "pin_before": "71618e0e98bae28bb0ff71b34b92ba3a14b96a06",
+  "pin_after": "14ed92a9cacfc7936327b453f2f96af2042c9822",
+  "required_checks": [
+    "acceptance",
+    "offline-viewer",
+    "package (ubuntu-24.04)",
+    "package (windows-2022)",
+    "portfolio-claims",
+    "test (ubuntu-24.04, 3.11)",
+    "test (ubuntu-24.04, 3.12)",
+    "test (windows-2022, 3.11)",
+    "test (windows-2022, 3.12)"
+  ],
+  "snapshots": [
+    {
+      "label": "01 \u00b7 Pin updated",
+      "head": "a8ff86f3cbd2659221c24f6836907db5b0ff9b46",
+      "base": "67b65d02735c79d9e71d29b9e134e583d893504d",
+      "note": "The Lop Nur pin moved, but the two generated portfolio ledgers still described the previous pin. The portfolio check and the ledger regression test caught the mismatch.",
+      "run": {
+        "id": 51097935335,
+        "head": "a8ff86f3cbd2659221c24f6836907db5b0ff9b46",
+        "base": "67b65d02735c79d9e71d29b9e134e583d893504d",
+        "event": "pull_request",
+        "workflow": "ci",
+        "jobs": [
+          {
+            "name": "offline-viewer",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157785000861
+          },
+          {
+            "name": "test (ubuntu-24.04, 3.12)",
+            "conclusion": "failure",
+            "status": "completed",
+            "id": 157785001338
+          },
+          {
+            "name": "test (ubuntu-24.04, 3.11)",
+            "conclusion": "failure",
+            "status": "completed",
+            "id": 157785001349
+          },
+          {
+            "name": "portfolio-claims",
+            "conclusion": "failure",
+            "status": "completed",
+            "id": 157785001402
+          },
+          {
+            "name": "package (ubuntu-24.04)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157785001440
+          },
+          {
+            "name": "test (windows-2022, 3.12)",
+            "conclusion": "failure",
+            "status": "completed",
+            "id": 157785001551
+          },
+          {
+            "name": "package (windows-2022)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157785001559
+          },
+          {
+            "name": "test (windows-2022, 3.11)",
+            "conclusion": "failure",
+            "status": "completed",
+            "id": 157785001570
+          },
+          {
+            "name": "acceptance",
+            "conclusion": "skipped",
+            "status": "completed",
+            "id": 157795202229
+          }
+        ]
+      }
+    },
+    {
+      "label": "02 \u00b7 Ledgers rebuilt",
+      "head": "387f2157dcad0cae0b504cab902c1a004e648ace",
+      "base": "67b65d02735c79d9e71d29b9e134e583d893504d",
+      "note": "ATLAS regenerated both ledgers from pinned evidence. The portfolio check confirmed they matched, and all nine recorded CI jobs passed. Source simulations were not rerun.",
+      "run": {
+        "id": 51100883634,
+        "head": "387f2157dcad0cae0b504cab902c1a004e648ace",
+        "base": "67b65d02735c79d9e71d29b9e134e583d893504d",
+        "event": "pull_request",
+        "workflow": "ci",
+        "jobs": [
+          {
+            "name": "offline-viewer",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431383
+          },
+          {
+            "name": "package (ubuntu-24.04)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431776
+          },
+          {
+            "name": "package (windows-2022)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431850
+          },
+          {
+            "name": "test (ubuntu-24.04, 3.11)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431896
+          },
+          {
+            "name": "test (ubuntu-24.04, 3.12)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431958
+          },
+          {
+            "name": "portfolio-claims",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795431969
+          },
+          {
+            "name": "test (windows-2022, 3.11)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795432082
+          },
+          {
+            "name": "test (windows-2022, 3.12)",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157795432155
+          },
+          {
+            "name": "acceptance",
+            "conclusion": "success",
+            "status": "completed",
+            "id": 157806063711
+          }
+        ]
+      }
+    }
+  ],
+  "portfolio": {
+    "atlas_commit": "847c616878bd8f125f896a89a27875300bbce9e4",
+    "uncheckable": [
+      {
+        "id": "21.tests",
+        "detail": "computed from src/bethesda/ecology/ecology.test.ts, which ATLAS does not run"
+      },
+      {
+        "id": "19.rules",
+        "detail": "computed from scripts/test-evidence-validation.ts, which ATLAS does not run"
+      },
+      {
+        "id": "19.summary",
+        "detail": "computed from scripts/test-evidence-validation.ts, which ATLAS does not run"
+      },
+      {
+        "id": "19.structures",
+        "detail": "computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run"
+      },
+      {
+        "id": "19.ledger",
+        "detail": "computed from src/lib/layout.ts, src/lib/evidence.ts and src/lib/siteData.ts, which ATLAS does not run"
+      },
+      {
+        "id": "readme.01.extent",
+        "detail": "computed from src/lib/siteData.ts, which ATLAS does not run"
+      }
+    ]
+  }
+}
