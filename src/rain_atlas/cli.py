@@ -690,6 +690,14 @@ def cmd_rain_central(args) -> int:
     return 0 if result.ledger_verified else 1
 
 
+def cmd_rain_consolidation(args) -> int:
+    from .rain.consolidation import run
+
+    result = run(Path(args.root), programs=args.programs, seed=args.seed)
+    _print_json(result)
+    return 0 if result["ledger_verified"] else 1
+
+
 # -- autonomous research ----------------------------------------------------------
 
 
@@ -1066,6 +1074,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--missions", type=int, help="missions per program (v2 default 4, v1 default 3)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_rain_central)
+    p = nsub.add_parser("consolidation", help="run the exploratory complementary-memory comparison")
+    p.add_argument("--root", default="atlas-data/rain-consolidation")
+    p.add_argument("--programs", type=int, default=60)
+    p.add_argument("--seed", type=int, default=20261223)
+    p.set_defaults(func=cmd_rain_consolidation)
 
     research = sub.add_parser(
         "research", help="autonomous, evidence-driven research within an approved charter"
