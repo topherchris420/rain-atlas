@@ -48,6 +48,17 @@ guaranteed; it remains reproducible with `--protocol v1`. See
 [docs/CENTRAL_EXPERIMENT.md](docs/CENTRAL_EXPERIMENT.md) for the design, the
 full results and why v1 was superseded.
 
+## Complementary scientific memory
+
+An opt-in pilot inspired by complementary learning systems compares rapid
+context-specific evidence storage with a gradual cross-context replay predictor.
+The slow learner never sees simulator truth and remembered predictions must
+earn fresh confirmation. The original archived central experiment is unchanged.
+
+`uv run atlas rain consolidation --root atlas-data/consolidation`
+
+[Protocol, controls, and limitations](docs/COMPLEMENTARY_MEMORY.md)
+
 ## Autonomous research
 
 **Give ATLAS a question and an approved scope; it decides what to test next because of what it has seen.**
