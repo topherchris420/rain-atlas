@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Access</h1><p>Manage workspace membership and short-lived machine credentials.</p></div></div>
+{% if raw %}<div class="card pad secret" role="status"><h2>Copy this credential now</h2>
+<p>It will only be shown on this response. Store it in your secret manager and close this view. Reloading cannot recover the secret.</p>
+{% include "pin.html" with value=raw label="credential" %}<p><a href="{% url 'team' ws.slug %}">I’ve saved it. Close this view {% icon 'arrow' %}</a></p></div>{% endif %}
+<div class="columns"><section class="card">
+<div class="card-head"><h2>Workspace members</h2></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Memberships">
+<table><thead><tr><th>Account</th><th>Role</th><th>Access</th></tr></thead>
+<tbody>{% for person in people %}<tr><td><strong>{{ person.user.username }}</strong> {% if user.id == person.user_id %}(you){% endif %}<small>user:{{ person.user_id }}</small></td>
+<td>{{ person.get_role_display }}</td><td>{% if person.user.is_active %}<span class="pill APPROVED">Active</span>{% else %}<span class="pill">Disabled</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="pad roles"><h3>Permissions</h3><p><strong>Owner</strong> manages the workspace, registers trusted inputs, submits builds and can revoke approvals.</p>
+<p><strong>Engineer</strong> submits builds and proposals and sees aggregate results.</p><p><strong>Reviewer</strong> inspects private evidence and decides on other people’s submissions.</p>
+<p><strong>Auditor</strong> reads summaries, signed history and metered usage.</p></div></section>
+<section class="card pad"><h2>Change membership</h2><p>Ask the operator to provision accounts first. Removing or changing an owner revokes their credentials.</p>
+<form method="post" class="fields">{% csrf_token %}<input type="hidden" name="operation" value="member">
+<label>Account username<input name="username" maxlength="64" required autocomplete="off"></label>
+<label>Workspace role<select name="role" required><option value="">Choose a role</option>{% for k,v in roles %}<option value="{{ k }}">{{ v }}</option>{% endfor %}<option value="remove">Remove access</option></select></label>
+<button class="primary">Update membership</button></form>
+<p class="small">An operator can add an account on the host.</p><pre>atlas-audit account add --username NAME</pre>
+</section></div>
+<section class="card"><div class="card-head"><h2>Machine credentials</h2><a href="{% url 'connect' ws.slug %}">Integration guide {% icon 'arrow' %}</a></div>
+{% if listing %}<div class="table-wrap" tabindex="0" role="region" aria-label="API credentials"><table><thead><tr><th>Name</th><th>Scope</th><th>Sponsor</th><th>Expires</th><th>State</th></tr></thead>
+<tbody>{% for key in listing %}<tr><td>{{ key.name }}<small><code>{{ key.pk|brief }}</code></small></td><td>{{ key.get_scope_display }}</td><td>{{ key.sponsor.username }}</td><td>{{ key.expires_at|date:"M j, Y H:i" }}</td>
+<td>{% if key.revoked_at %}Revoked{% elif key.expires_at <= now %}Expired{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="key" value="{{ key.pk }}"><button class="danger compact" name="operation" value="revoke">Revoke</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% include "pages.html" %}{% else %}<div class="empty">No API credentials issued yet.</div>{% endif %}
+<div class="pad"><h3>Issue a credential</h3><p>Use one scope per workload. You’ll be recorded as the sponsor.</p>
+<form class="filters flat" method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="operation" value="issue">
+<input type="hidden" name="intent" value="{{ intent }}">
+<label class="grow">Credential label<input required name="name" maxlength="64" placeholder="pipeline-prod"></label>
+<label>Scope<select required name="scope">{% for k,v in scopes %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>Days valid<input type="number" name="days" min="1" max="90" value="30" required></label>
+<button class="primary">{% icon 'key' %} Issue credential</button></form></div></section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Release overview</h1><p>Review proposed agent actions before a build ships.</p></div>
+{% if can_submit and has_suite %}<a class="button primary" href="{% url 'submit' ws.slug %}">{% icon "plus" %} Check a build</a>
+{% elif is_owner %}<a class="button primary" href="{% url 'suites' ws.slug %}#new">{% icon "plus" %} Register a suite</a>{% endif %}</div>
+{% if not has_suite %}
+<section class="card start"><div class="card-head"><h2>Set up release reviews</h2><a href="{% url 'connect' ws.slug %}">Read integration guide {% icon 'arrow' %}</a></div>
+<div class="steps"><div><span>01</span><h3>Define expected actions</h3><p>An owner registers a reference CSV and an optional comparison build.</p><a href="{% url 'suites' ws.slug %}">Test suites {% icon 'arrow' %}</a></div>
+<div><span>02</span><h3>Assign a reviewer</h3><p>Choose someone who won't submit the build or sponsor its credential.</p>{% if is_owner %}<a href="{% url 'team' ws.slug %}">Manage access {% icon 'arrow' %}</a>{% endif %}</div>
+<div><span>03</span><h3>Connect your builds</h3><p>Send just case IDs, proposed actions and evidence IDs. Pin the artifact to the run.</p><a href="{% url 'connect' ws.slug %}">View commands {% icon 'arrow' %}</a></div></div>
+</section>
+{% elif not has_reviewers and is_owner %}<div class="notice">{% icon "info" %}<span>Assign an independent reviewer to make decisions on passing builds. <a href="{% url 'team' ws.slug %}">Manage access</a></span></div>{% endif %}
+<div class="stats">
+<a href="{% url 'builds' ws.slug %}"><span>Active builds</span><strong>{{ total|pretty }}</strong><span class="stat-icon">{% icon 'builds' %}</span></a>
+<a href="{% url 'builds' ws.slug %}?state=PENDING"><span>In review</span><strong>{{ pending|pretty }}</strong><span class="stat-icon PENDING">{% icon 'clock' %}</span></a>
+<a href="{% url 'builds' ws.slug %}?state=HOLD"><span>On hold</span><strong>{{ hold|pretty }}</strong><span class="stat-icon HOLD">{% icon 'pause' %}</span></a>
+<a href="{% url 'builds' ws.slug %}?state=APPROVED"><span>Approved</span><strong>{{ approved|pretty }}</strong><span class="stat-icon APPROVED">{% icon 'yes' %}</span></a>
+</div>
+{% if closed %}<p class="small">Active builds include {{ closed }} rejected, expired or revoked submission{{ closed|pluralize }}.</p>{% endif %}
+<section class="card">
+<div class="card-head"><h2>Recent builds</h2><a href="{% url 'builds' ws.slug %}">All builds {% icon 'arrow' %}</a></div>
+{% include "runs.html" %}</section>
+<div class="two">
+<section class="card queue">
+<div class="card-head"><h2>Review queue</h2><a href="{% url 'builds' ws.slug %}?state=PENDING">View builds {% icon 'arrow' %}</a></div>
+{% for r in queue %}<a class="rowlink" href="{% url 'build' ws.slug r.id %}"><span class="boxicon">{% icon 'builds' %}</span><span class="grow"><strong>{{ r.build }}</strong><small>{{ r.metrics.cases }} cases · Awaiting decision</small></span>{% icon 'right' %}</a>{% endfor %}
+{% if batch %}<a class="rowlink" href="{% url 'screening' ws.slug batch.id %}"><span class="boxicon">{% icon 'support' %}</span><span class="grow"><strong>Support batch #{{ batch.event.number }}</strong><small>{{ batch.event.receipt.body.data.result.requests }} proposals · Eligibility checked</small></span>{% icon 'right' %}</a>{% endif %}
+{% if not batch and not queue %}<div class="empty">No builds or support batches are waiting for a decision.</div>{% endif %}
+</section>
+<section class="card"><div class="card-head"><h2>Latest activity</h2><a href="{% url 'log' ws.slug %}">Event log {% icon 'arrow' %}</a></div>
+<div class="timeline">{% for e in latest %}<div><span class="step-dot"></span><span>{{ e.kind|title_event }}</span><span class="muted">{{ e.by|brief }}</span><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"M j, H:i" }}</time></div>{% endfor %}</div></section>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ suite.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'suites' ws.slug %}">{% icon 'left' %} Test suites</a>
+<div class="heading"><div><div class="title-line"><h1>{{ suite.name }}</h1>{% if suite.retired_id %}<span class="pill">Retired</span>{% else %}<span class="pill APPROVED">Active</span>{% endif %}</div><p>Registered {{ suite.event.at|date:"M j, Y H:i" }} UTC · {{ spec.cases|pretty }} cases</p></div>
+{% if can_submit and not suite.retired_id %}<a href="{% url 'submit' ws.slug %}?suite={{ suite.id }}" class="button primary">{% icon 'plus' %} Check a build</a>{% endif %}</div>
+<section class="card pad"><h2>Integration values</h2><p>Keep the suite ID and signed pin together in your protected pipeline configuration.</p><dl class="specs">
+<dt>Suite ID</dt><dd>{% include "pin.html" with value=suite.id label="suite ID" %}</dd>
+<dt>Suite pin</dt><dd>{% include "pin.html" with value=suite.event.digest label="suite pin" %}</dd>
+<dt>Reference</dt><dd><code>{{ spec.reference_sha256 }}</code></dd><dt>Baseline</dt><dd><code>{{ spec.baseline_sha256|default:"None" }}</code></dd>
+<dt>Limits</dt><dd>{{ spec.max_excess_escalations }} unnecessary escalations, {{ spec.max_regressions }} new errors</dd>
+</dl><a href="{% url 'connect' ws.slug %}">View integration guide {% icon 'arrow' %}</a></section>
+<section class="card"><div class="card-head"><h2>Recent builds</h2><a href="{% url 'builds' ws.slug %}?q={{ suite.name|urlencode }}">Search builds {% icon 'arrow' %}</a></div>{% include "runs.html" %}</section>
+{% if is_owner and not suite.retired_id %}<section class="card pad"><details><summary>Retire this suite</summary><p>Retirement permanently closes every gate for this revision, including approved builds.</p><form method="post" class="actions">{% csrf_token %}<input name="pin" type="hidden" value="{{ suite.event.digest }}">
+<label><span class="sr">Retirement reason</span><select name="reason" required><option value="">Choose reason</option>{% for k,v in reasons %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<button class="danger">Permanently retire suite</button></form></details></section>{% endif %}
+{% endblock %}

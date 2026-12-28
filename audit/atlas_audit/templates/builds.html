@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Build reviews</h1><p>Compare action quality and release decisions across submissions.</p></div>
+{% if can_submit %}<a class="button primary" href="{% url 'submit' ws.slug %}">{% icon "plus" %} Check a build</a>{% endif %}</div>
+<section class="card">
+<form class="filters" role="search"><label class="grow"><span class="sr">Search builds</span><input type="search" name="q" maxlength="64" value="{{ search }}" placeholder="Search build, model or suite"></label>
+<label><span class="sr">Filter by status</span><select name="state"><option value="">All statuses</option>{% for k,v in choices %}<option value="{{ k }}"{% if state == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<button>{% icon 'search' %} Filter</button>{% if state or search %}<a href="{% url 'builds' ws.slug %}">Clear</a>{% endif %}</form>
+{% include "runs.html" %}{% include "pages.html" %}
+</section>
+{% endblock %}

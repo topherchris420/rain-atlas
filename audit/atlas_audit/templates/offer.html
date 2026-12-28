@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Service offer{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'usage' ws.slug %}?period={{ period }}">{% icon 'left' %} Usage</a>
+<div class="heading"><div><h1>Service offer</h1><p>The signature matches the seller key your operator pinned.</p></div>
+{% if not terms.live %}<span class="pill PENDING">Stripe test mode</span>{% endif %}</div>
+<section class="card pad">
+<div class="title-line"><h2>USD ${{ usd }}</h2><span class="pill APPROVED">Fixed monthly fee</span></div>
+<dl class="specs">
+<dt>Requested month</dt><dd>{{ period }}</dd><dt>Workspace</dt><dd>{{ ws.name }}</dd>
+<dt>Purchase order</dt><dd>{{ terms.purchase_order }}</dd>
+<dt>Customer account</dt><dd>{{ terms.customer }}</dd>
+<dt>Order term</dt><dd>{{ terms.start }} to {{ terms.end }}</dd>
+<dt>Seller key</dt><dd><code>{{ seller_key }}</code></dd>
+<dt>Order digest</dt><dd><code>{{ order_pin }}</code></dd>
+</dl>
+{% if not terms.live %}<div class="notice">{% icon 'info' %}<span>Test order only. No real payment will be collected.</span></div>{% endif %}
+<p>Confirm the fee, seller and purchase order against your agreement. Downloading records this request for {{ period }} and locks its terms for the month. It creates no charge or automatic renewal.</p>
+<p>Share the request directly with the seller to ask for an invoice. The file identifies this workspace, month, order digest, seller key and payment mode. It contains no usage totals or case data.</p>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="operation" value="request"><input type="hidden" name="period" value="{{ period }}">
+<input type="hidden" name="intent" value="{{ intent }}">
+<button class="primary">{% icon 'download' %} Download signed request</button>
+</form></section>
+{% endblock %}

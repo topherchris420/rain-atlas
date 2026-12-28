@@ -1,0 +1,10 @@
+{
+  "name": "atlas-audit-local-checks",
+  "private": true,
+  "version": "0.2.0-rc.1",
+  "description": "Browser acceptance checks for a disposable ATLAS Audit installation",
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.62.1"
+  }
+}

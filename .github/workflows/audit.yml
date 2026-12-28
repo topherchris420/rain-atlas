@@ -1,0 +1,167 @@
+name: ATLAS Audit
+
+on:
+  pull_request:
+    paths:
+      - "audit/**"
+      - "src/rain_atlas/canonical.py"
+      - "src/rain_atlas/review/**"
+      - "src/rain_atlas/guard/**"
+      - ".github/workflows/audit.yml"
+  push:
+    branches: [main]
+    paths: ["audit/**", "src/rain_atlas/**", ".github/workflows/audit.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: audit
+
+jobs:
+  service:
+    name: Service and signed evidence (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+      fail-fast: false
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: isolated-ci-service-${{ github.run_id }}
+        ports:
+          - 5432/tcp
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          uv sync --locked --no-editable --reinstall-package atlas-audit
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: |
+          ruff format --check atlas_audit tests deploy hatch_build.py
+          ruff check atlas_audit tests deploy hatch_build.py
+          python -I tests/run.py
+          python -I tests/concurrency.py
+          python -I tests/https_sso.py
+      - name: PostgreSQL transactions and role boundaries
+        env:
+          ATLAS_TEST_PGPORT: ${{ job.services.postgres.ports[5432] }}
+          ATLAS_TEST_PGPASSWORD: isolated-ci-service-${{ github.run_id }}
+        run: |
+          python -I tests/run.py
+          python -I tests/concurrency.py
+      - name: Rebuild the standalone wheel from its source distribution
+        run: |
+          uv build --python "$PWD/.venv/bin/python" --no-build-isolation
+          uv venv --python "${{ matrix.python }}" "$RUNNER_TEMP/customer"
+          uv pip install --python "$RUNNER_TEMP/customer/bin/python" dist/*.whl
+          cd "$RUNNER_TEMP"
+          export ATLAS_AUDIT_HOME="$RUNNER_TEMP/audit-home"
+          openssl rand -hex 32 | customer/bin/atlas-audit init --username operator --password-file - --example
+          customer/bin/atlas-audit doctor
+
+  console:
+    name: Console, private intake and accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Playwright v1.62.1-noble includes all browser libraries. Keep this digest
+    # in sync with tests/package-lock.json to avoid runner-wide apt upgrades.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - name: Install the locked service and browser tests
+        run: |
+          uv sync --locked --no-editable --reinstall-package atlas-audit
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          npm ci --prefix tests --ignore-scripts --no-audit
+          echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+      - name: Check role-specific journeys, downloads and accessibility in three engines
+        run: |
+          # Firefox requires the process user to own HOME. The runner's
+          # mounted GitHub home belongs to a different user inside the image.
+          export HOME="$(mktemp -d)"
+          for browser in chromium firefox webkit; do
+            ATLAS_QA_BROWSER="$browser" node tests/browser.cjs
+          done
+
+  delivery:
+    name: Offline installers, access and encrypted recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: audit/tests/package-lock.json
+      - name: Prepare the host for the Chromium installation test
+        run: |
+          uv sync --locked --no-editable --reinstall-package atlas-audit
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          npm ci --prefix tests --ignore-scripts --no-audit
+          echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+          tests/node_modules/.bin/playwright install --only-shell chromium
+      - name: Build and verify the two customer packages
+        run: |
+          ATLAS_WHEELHOUSE_OUT="$RUNNER_TEMP/wheels" ./deploy/atlas build
+          python -I deploy/package.py --wheelhouse "$RUNNER_TEMP/wheels" --out "$RUNNER_TEMP/delivery"
+          cd "$RUNNER_TEMP/delivery"
+          sha256sum -c SHA256SUMS
+          unzip -q '*-client.zip'
+          unzip -q '*-docker-linux-amd64.zip'
+          cd ATLAS-Audit-*-client
+          sha256sum -c SHA256SUMS
+          cmp ATLAS-Orders.html "$GITHUB_WORKSPACE/audit/ATLAS-Orders.html"
+          python -m venv .venv
+          source .venv/bin/activate
+          (cd wheels && python -m pip install --no-index --find-links=. --require-hashes -r locked.txt)
+          python -m pip check
+          atlas-audit --version
+          prep="$(mktemp -d)"
+          atlas-audit intake-key --out "$prep/sample.key"
+          sample=integrations/intake
+          args=(--key-file "$prep/sample.key" --profile "$sample/profile.json")
+          atlas-audit prepare "${args[@]}" --kind reference --source "$sample/reference.csv" --out "$prep/ref.csv"
+          atlas-audit prepare "${args[@]}" --kind answers --source "$sample/candidate.jsonl" \
+            --out "$prep/actions.csv" --against "$prep/ref.csv" > "$prep/preview.json"
+          python -c 'import json, sys; p=json.load(open(sys.argv[1]))["preview"]; assert (p["cases"],p["correct"],p["missing_answers"]) == (6,3,1)' "$prep/preview.json"
+          atlas-audit schema --out "$RUNNER_TEMP/openapi.json"
+          atlas-audit verifier --out "$RUNNER_TEMP/ATLAS-Verify.html"
+          cmp openapi.json "$RUNNER_TEMP/openapi.json"
+          cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
+          echo "ATLAS_QA_CLIENT=$PWD" >> "$GITHUB_ENV"
+          cd ../ATLAS-Audit-*-docker-linux-amd64
+          ./atlas load
+          cmp ATLAS-Orders.html "$GITHUB_WORKSPACE/audit/ATLAS-Orders.html"
+          cmp openapi.json "$RUNNER_TEMP/openapi.json"
+          cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
+          echo "ATLAS_CHECK_WRAPPER=$PWD/atlas" >> "$GITHUB_ENV"
+      - name: Install, use, migrate, back up and restore the packaged PostgreSQL stack
+        run: |
+          python -I tests/stack_check.py

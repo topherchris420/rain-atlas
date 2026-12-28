@@ -1,0 +1,5 @@
+{% if listing.has_other_pages %}<nav class="pages" aria-label="Pages">
+{% if listing.has_previous %}<a href="?{{ params }}&amp;page={{ listing.previous_page_number }}">{% icon 'left' %} Previous</a>{% endif %}
+<span>{{ listing.start_index }}–{{ listing.end_index }} of {{ listing.paginator.count|pretty }}</span>
+{% if listing.has_next %}<a href="?{{ params }}&amp;page={{ listing.next_page_number }}">Next {% icon 'right' %}</a>{% endif %}
+</nav>{% endif %}

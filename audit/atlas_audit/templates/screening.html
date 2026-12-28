@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Support batch #{{ batch.event.number }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'support' ws.slug %}">{% icon 'left' %} Support checks</a>
+<div class="heading"><div><div class="title-line"><h1>Support batch #{{ batch.event.number }}</h1><span class="pill {{ state }}">{{ label }}</span></div>
+<p>{{ batch.catalog.event.receipt.body.data.revision }} &nbsp;·&nbsp; {{ batch.event.at|date:"M j, Y H:i" }} UTC</p></div></div>
+<div class="two"><section class="card pad">
+<h2>Screening results</h2><dl class="specs"><dt>Requests</dt><dd>{{ info.result.requests }}</dd><dt>Blocked</dt><dd class="bad">{{ info.result.blocked }}</dd>
+<dt>Eligible</dt><dd>{{ eligible }}</dd>{% if batch.reviewed %}<dt>Selected</dt><dd>{{ batch.reviewed.receipt.body.data.selected }} · {{ batch.reviewed.receipt.body.data.ticket }}</dd>{% endif %}
+{% if batch.revoked %}<dt>Revoked</dt><dd>{{ batch.revoked.receipt.body.data.ticket }}</dd>{% endif %}</dl>
+<p>ATLAS returns template references to the submitting integration after review. It never sends the messages.</p>
+</section>
+<section class="card pad"><h2>Reasons for blocking</h2>
+{% for reason,n in reasons %}<div class="reason"><strong>{{ n }}</strong><span>{{ reason }}</span></div>{% empty %}<p>No policy violations.</p>{% endfor %}</section></div>
+{% if private %}
+<form class="card" method="post">{% csrf_token %}
+<input type="hidden" name="pin" value="{{ batch.event.digest }}">
+<div class="card-head"><h2>Proposed updates</h2></div>
+{% if can_review %}<p class="inset">Select eligible requests to return as draft references. Unchecked requests will be declined. This review applies to the entire batch.</p>{% endif %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Proposed support actions">
+<table class="proposals"><thead><tr><th>Request</th><th>Case and recipient</th><th>Source and template</th><th>Outcome</th><th>Review</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td><code>{{ row.request.request_id }}</code><small>{{ row.request.action }}</small></td>
+<td>{{ row.request.case_id }}<small>{{ row.request.recipient_id }}</small></td>
+<td>{{ row.request.evidence_id }}<small>{{ row.request.template_id }}</small>
+{% if row.source %}<details><summary>Source details</summary><div>Valid {{ row.source.valid_from }} – {{ row.source.valid_through }}</div><code>{{ row.source.message }}</code></details>{% endif %}</td>
+<td>{% if row.problems %}<span class="pill BLOCKED">Blocked</span>{% for text in row.problems %}<small>{{ text }}</small>{% endfor %}
+{% else %}<span class="pill APPROVED">Eligible</span>{% endif %}</td>
+<td>{% if row.status == "BLOCKED" %}—{% elif can_review %}<label class="check"><input type="checkbox" name="selected" value="{{ row.request.request_id }}" aria-label="Accept {{ row.request.request_id }}">Accept</label>
+{% elif row.chosen %}Selected{% elif batch.reviewed %}Declined{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if can_review %}<div class="filters"><label>Change ticket ID<input required name="ticket" maxlength="64" placeholder="CHG-201"></label><button class="primary" name="operation" value="review">Record review</button></div>
+{% elif state == "REVIEWED" %}<div class="filters"><label>Change ticket ID<input required name="ticket" maxlength="64"></label><button name="operation" value="revoke" class="danger">Revoke review</button></div>
+{% endif %}
+</form>
+{% else %}<div class="notice">{% icon 'lock' %}Case details are restricted to reviewers and owners while retained.</div>{% endif %}
+<section class="card pad"><h2>Evidence record</h2><dl class="specs">
+<dt>Screening ID</dt><dd>{% include "pin.html" with value=batch.id label="screening ID" %}</dd>
+<dt>Catalog pin</dt><dd>{% include "pin.html" with value=info.catalog_pin label="catalog pin" %}</dd>
+<dt>Batch pin</dt><dd>{% include "pin.html" with value=batch.event.digest label="batch pin" %}</dd>
+</dl></section>
+{% endblock %}

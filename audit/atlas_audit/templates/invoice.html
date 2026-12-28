@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Invoice review{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'usage' ws.slug %}?period={{ invoice.period }}">{% icon 'left' %} Usage</a>
+<div class="heading"><div><h1>Invoice review</h1><p>Matched with your order and signed billing evidence.</p></div>
+{% if not invoice.live %}<span class="pill PENDING">Stripe test mode</span>{% endif %}</div>
+<section class="card pad">
+<div class="title-line"><h2>USD ${{ usd }}</h2><span class="pill {% if invoice.status == 'paid' %}APPROVED{% else %}PENDING{% endif %}">{{ invoice.status|title }}</span></div>
+<dl class="specs"><dt>Service period</dt><dd>{{ invoice.period }}</dd><dt>Workspace</dt><dd>{{ ws.name }}</dd>
+<dt>Purchase order</dt><dd>{{ invoice.purchase_order }}</dd><dt>Stripe invoice</dt><dd>{{ invoice.invoice_id }}</dd>
+<dt>Checked by seller</dt><dd>{{ checked_at|date:"M j, Y H:i" }} UTC</dd><dt>Billing evidence</dt><dd><code>{{ invoice.statement }}</code></dd></dl>
+{% if not invoice.live %}<div class="notice">{% icon 'info' %}<span>Test data only. No real payment will be collected.</span></div>{% endif %}
+{% if invoice.status == "open" %}<p>Confirm the seller, amount and current payment status on Stripe. This invoice link is private. Opening it takes you outside this installation.</p>
+<a class="button primary" href="{{ invoice.url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{% if invoice.live %}Review and pay on Stripe{% else %}Open Stripe test invoice{% endif %} {% icon 'external' %}</a>
+{% else %}<p>The seller reported this invoice as paid. Keep the signed notice with your records.</p>{% endif %}
+</section>
+{% endblock %}

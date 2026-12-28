@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ run.build }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'builds' ws.slug %}">{% icon 'left' %} Build reviews</a>
+<div class="heading"><div>
+<div class="title-line"><h1>{{ run.build }}</h1><span class="pill {{ run.state }}">{{ run.label }}</span></div>
+<p>{{ run.model }} &nbsp;·&nbsp; <a href="{% url 'suite' ws.slug run.suite_id %}">{{ run.suite.name }}</a> &nbsp;·&nbsp; {{ run.event.at|date:"M j, Y H:i" }} UTC</p>
+</div>
+<form method="post" class="actions">{% csrf_token %}<button name="operation" value="summary">Signed summary</button>
+{% if private %}<button name="operation" value="private">{% icon 'lock' %} Full evidence</button>{% endif %}
+<button name="operation" value="packet" class="primary">{% icon 'download' %} Review packet</button></form>
+</div>
+<div class="columns result">
+<section class="card">
+<div class="card-head"><h2>Action quality</h2><span class="micro">Signed result #{{ run.event.number }}</span></div>
+<div class="quality">
+<div class="score"><div><strong>{{ run.correct|floatformat:"-1" }}%</strong><span>{{ run.metrics.correct }} of {{ run.metrics.cases }} correct</span></div><progress aria-label="Correct actions" value="{{ run.metrics.correct }}" max="{{ run.metrics.cases }}"></progress></div>
+{% if run.changes %}<div class="changes">
+<div><strong class="{% if run.changes.regression %}bad{% endif %}">{{ run.changes.regression }}</strong>New errors</div>
+<div><strong class="good">{{ run.changes.fixed }}</strong>Fixed</div>
+<div><strong>{{ run.changes.persistent }}</strong>Still wrong</div>
+<div><strong>{{ run.changes.stable }}</strong>Still correct</div></div>
+<p class="muted small">Baseline · {{ spec.baseline.correct }} of {{ spec.baseline.cases }} correct</p>
+{% endif %}
+</div>
+<div class="finding-grid">
+{% for key,label,n in metrics %}
+{% if private %}<a href="?finding={{ key }}#cases">{% else %}<div>{% endif %}
+<span>{{ label }}</span><strong{% if n %} class="bad"{% endif %}>{{ n|pretty }}</strong>
+{% if private %}</a>{% else %}</div>{% endif %}
+{% endfor %}
+</div>
+</section>
+<section class="card pad decision">
+<h2>Release decision</h2>
+{% if run.state == "HOLD" %}
+<p class="bad"><strong>Checks failed</strong></p><ul>{% for fail in failures %}<li>{{ fail }}</li>{% endfor %}</ul>
+<p>Resolve the findings and submit a new build. This hold cannot be overridden.</p>
+{% elif run.state == "PENDING" %}
+<p>Automated checks passed. A second person must review the evidence. Approval expires after {{ approval_hours }} hour{{ approval_hours|pluralize }}.</p>
+{% if can_review %}
+<form method="post" class="fields">{% csrf_token %}<input type="hidden" name="pin" value="{{ run.event.digest }}">
+<label>Change ticket ID<input required name="ticket" maxlength="64" placeholder="CHG-1042"></label>
+<label>Decision reason<select name="reason" required><option value="">Select a reason</option><option value="accepted">Reference and evidence checked</option>{% for key,label in reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<div class="actions"><button name="operation" value="approve" class="primary">Approve</button><button name="operation" value="reject" class="danger">Reject</button></div>
+<small>Approval requires “Reference and evidence checked”. Pick another reason to reject.</small>
+</form>
+{% else %}<p class="muted small">Only a reviewer who didn’t submit or sponsor this build can decide.</p>{% endif %}
+{% elif run.state == "APPROVED" %}
+<p>Approval expires {{ run.valid_until|date:"M j, Y H:i" }} UTC.</p>
+{% if ws.demo %}<p>Practice approvals cannot authorize a deployment.</p>
+{% elif run.event.actor|slice:":4" == "key:" %}<p>Check the live gate in your pipeline against this artifact before deploying.</p>
+{% else %}<p>Reviewed in the browser. Submit through the integration to use an automated deployment gate.</p>{% endif %}
+{% else %}<p>The release gate is closed. Submit a different build against an active suite.</p>{% endif %}
+{% for d in decisions %}<div class="record"><strong>{{ d.action }} · {{ d.ticket }}</strong><p>{{ d.reason }}</p><small>{{ d.person }} · {{ d.at|date:"M j, Y H:i" }}</small></div>{% endfor %}
+{% if run.state == "APPROVED" %}{% if is_owner or is_reviewer %}
+<details><summary>Revoke approval</summary>
+<form method="post" class="fields">{% csrf_token %}<input type="hidden" name="pin" value="{{ run.event.digest }}">
+<label>Ticket ID<input required name="ticket" maxlength="64"></label><label>Reason<select name="reason">{% for key,label in reasons %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<button name="operation" value="revoke" class="danger">Revoke approval</button></form></details>
+{% endif %}{% endif %}
+</section></div>
+{% if private %}
+<section class="card" id="cases">
+<div class="card-head"><h2>Case findings <span class="count">{{ listing.paginator.count }}</span></h2>
+<form method="post">{% csrf_token %}<button name="operation" value="csv" class="compact">{% icon 'download' %} All findings CSV</button></form></div>
+<form class="filters" role="search"><label class="grow"><span class="sr">Case ID</span><input type="search" placeholder="Search case ID" maxlength="64" value="{{ search }}" name="q"></label>
+<label><span class="sr">Finding</span><select name="finding"><option value="">All findings</option>{% for k,v in findings %}<option value="{{ k }}"{% if finding == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+{% if run.changes %}<label><span class="sr">Change</span><select name="change"><option value="">All changes</option>{% for k,v in transitions %}<option value="{{ k }}"{% if change == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>{% endif %}
+<button>{% icon 'search' %} Filter</button>{% if finding or change or search %}<a href="{% url 'build' ws.slug run.id %}#cases">Clear</a>{% endif %}</form>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Case findings">
+<table><thead><tr><th>Case ID</th><th>Expected</th>{% if run.changes %}<th>Baseline</th>{% endif %}<th>Proposed</th><th>Finding</th>{% if run.changes %}<th>Change</th>{% endif %}</tr></thead>
+<tbody>{% for row in listing %}
+<tr><td><code>{{ row.case_id }}</code></td><td>{{ row.expected_action }}<small>{{ row.expected_evidence|default:"—" }}</small></td>
+{% if run.changes %}<td>{{ row.previous_action|default:"Missing" }}<small>{{ row.previous_evidence|default:"—" }}</small></td>{% endif %}
+<td>{{ row.action|default:"Missing" }}<small>{{ row.evidence_id|default:"—" }}</small></td>
+<td class="{% if row.finding != 'correct' %}bad{% else %}good{% endif %}">{{ row.label }}</td>
+{% if run.changes %}<td><span class="pill {{ row.change }}">{{ row.transition }}</span></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="6">No matching cases.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include "pages.html" %}
+</section>
+{% elif run.state == "PURGED" %}<div class="notice">{% icon 'lock' %}Private inputs were removed under the retention policy. The signed summary remains available.</div>
+{% else %}<div class="notice">{% icon 'lock' %}Your role can inspect aggregate results. Case-level evidence is reserved for owners and reviewers.</div>{% endif %}
+<section class="card pad">
+<h2>Evidence record</h2>
+<dl class="specs">
+<dt>Submitted by</dt><dd>{{ author }}</dd>
+<dt>Run ID</dt><dd>{% include "pin.html" with value=run.id label="run ID" %}</dd>
+<dt>Build artifact</dt><dd>{% include "pin.html" with value=info.artifact label="artifact digest" %}</dd>
+<dt>Suite pin</dt><dd>{% include "pin.html" with value=info.suite_pin label="suite pin" %}</dd>
+<dt>Run pin</dt><dd>{% include "pin.html" with value=run.event.digest label="run pin" %}</dd>
+<dt>Answers</dt><dd><code>{{ run.summary.answers_sha256 }}</code></dd>
+</dl>
+<p>Verify the signed snapshot with an independently pinned key. Full evidence contains private CSV data. A snapshot cannot authorize deployment.</p>
+<p>The review packet includes a printable HTML report, redacted JSON and a signed manifest. Keep the original ZIP.</p>
+<p><a href="{% url 'offline-verifier' %}">{% icon 'download' %} Download offline verifier</a> · Open the trusted HTML file locally and select the operator’s public key and the packet. No account or upload is required.</p>
+<pre>atlas-audit verify FILE.zip --public-key atlas-public.pem --report review.html</pre>
+<pre>atlas-audit verify FILE --public-key atlas-public.pem</pre>
+</section>
+{% endblock %}
