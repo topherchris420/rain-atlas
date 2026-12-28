@@ -27,6 +27,8 @@ start_database() {
     stack up --wait --wait-timeout 120 db
 }
 start_server() {
+    start_database
+    stack run --rm -T --no-deps web doctor --quick --for-start >/dev/null
     stack up --wait --wait-timeout 120 web
     stack exec -T web atlas-audit doctor --quick
     printf 'ATLAS Audit is ready at %s\n' "$ATLAS_AUDIT_ORIGIN"
@@ -102,6 +104,18 @@ case "$command" in
     key_file="${1:?Choose a new private age identity path}"
     (set -o noclobber; recovery generate </dev/null 2>&1 > "$key_file")
     ;;
+  recovery-check)
+    stack run --rm -T --no-deps web doctor
+    ;;
+  production-check)
+    stack run --rm -T --no-deps web production-check
+    ;;
+  lock-production|accept-restore)
+    operator "$command" "$@"
+    ;;
+  checkpoint)
+    stack exec -T web atlas-audit checkpoint
+    ;;
   backup)
     dest="${1:?Choose a new backup directory on encrypted storage}"
     recipient="${2:?Provide an age public recipient}"
@@ -111,8 +125,20 @@ case "$command" in
     fi
     mkdir -m 0700 -- "$dest"
     stack exec -T web atlas-audit doctor | service_tool encrypt "$recipient" > "$dest/before.json.age"
-    stack exec -T db pg_dump --no-owner --no-acl -U atlas_owner -d atlas -Fc \
+    # Keep pg_export_snapshot() alive in a separate session for the entire dump.
+    point="${3:-$dest/restore-point.json}"
+    coproc EXPORTER { stack exec -T web atlas-audit checkpoint --snapshot; }
+    exporter_pid="$EXPORTER_PID"
+    reader="${EXPORTER[0]}"
+    writer="${EXPORTER[1]}"
+    read -r -u "$reader" snapshot
+    [[ "$snapshot" =~ ^[A-Fa-f0-9]+-[A-Fa-f0-9]+-[A-Fa-f0-9]+$ ]]
+    read -r -u "$reader" checkpoint
+    stack exec -T db pg_dump --snapshot="$snapshot" --no-owner --no-acl -U atlas_owner -d atlas -Fc \
         | service_tool encrypt "$recipient" > "$dest/atlas.dump.age"
+    printf 'done\n' >&"$writer"
+    wait "$exporter_pid"
+    (set -o noclobber; printf '%s\n' "$checkpoint" > "$point")
     operator backup-keys "$recipient" </dev/null > "$dest/private.json.age"
     stack exec -T web atlas-audit doctor | service_tool encrypt "$recipient" > "$dest/after.json.age"
     (cd "$dest" && manifest atlas.dump.age private.json.age before.json.age after.json.age > SHA256SUMS)
@@ -130,6 +156,11 @@ case "$command" in
         echo "Use a protected regular file for the age identity." >&2
         exit 2
     fi
+    permissions="$(stat -c '%a' -- "$identity" 2>/dev/null || stat -f '%Lp' "$identity")"
+    if [[ "$permissions" != 400 && "$permissions" != 600 ]]; then
+        echo "Restrict the private recovery identity to mode 0400 or 0600." >&2
+        exit 2
+    fi
     existing="$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}')"
     if [[ -n "$existing" ]]; then
         echo "Restore requires a new ATLAS_STACK with no existing volumes." >&2
@@ -144,7 +175,7 @@ case "$command" in
         | stack exec -T db pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U atlas_owner -d atlas
     decrypt_file "$identity" "$src/private.json.age" | operator restore-keys
     stack run --rm -T --no-deps web doctor
-    printf 'Restored into %s with web stopped. Check the event heads, credentials and approvals before starting.\n' "$project"
+    printf 'Restored into %s under quarantine. Reconcile the backup and run accept-restore before starting.\n' "$project"
     ;;
   *)
     cat <<'HELP'
@@ -161,8 +192,13 @@ ATLAS Audit operator commands
   trust-seller --fingerprint ID     Pin independently verified seller public key from stdin
   doctor [--quick]                  Verify data integrity and readiness
   public-key                        Print the PEM verification key
+  recovery-check                    Verify restored data while the web service is stopped
   recovery-key NEW_FILE             Write a private age identity and display its public recipient
-  backup NEW_DIRECTORY RECIPIENT    Create a signed and encrypted recovery set
+  production-check                  Inspect runtime settings and emit a signed readiness report
+  lock-production --ticket ID [--replace DIGEST]  Pin settings from a signed report on stdin
+  checkpoint                        Print the current signed installation checkpoint
+  backup NEW_DIRECTORY RECIPIENT [CHECKPOINT_FILE]  Create an encrypted backup and matching checkpoint
+  accept-restore --ticket ID        Require independent checkpoint on stdin, revoke keys and pause releases
   verify-backup DIRECTORY KEY_PEM   Verify the signature against the pinned installation key
   restore DIRECTORY IDENTITY KEY_PEM  Restore to a new stack only, with the web stopped
   prune --workspace SLUG [--apply]  Preview or remove expired private inputs

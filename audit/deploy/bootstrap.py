@@ -47,7 +47,7 @@ def grant():
           REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM atlas_app;
           GRANT CONNECT ON DATABASE atlas TO atlas_app;
           GRANT USAGE ON SCHEMA public TO atlas_app;
-          GRANT SELECT ON django_migrations, django_content_type, auth_user, atlas_audit_identity TO atlas_app;
+          GRANT SELECT ON django_migrations, django_content_type, auth_user, atlas_audit_identity, atlas_audit_installation TO atlas_app;
           GRANT UPDATE (last_login, password) ON auth_user TO atlas_app;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO atlas_app;
           GRANT SELECT, INSERT, UPDATE, DELETE ON django_session, atlas_audit_member, atlas_audit_throttle TO atlas_app;
@@ -92,6 +92,8 @@ def private_restore():
         sslmode="disable",
         password=config.secret_file(OWNER_PASSWORD).decode(),
     ) as db:
+        if db.execute("UPDATE atlas_audit_installation SET recovering=true WHERE id=1").rowcount != 1:
+            raise ValueError("Missing installation. Restore with the matching release.")
         db.execute("DELETE FROM django_session")
     grant()
 
@@ -130,7 +132,18 @@ def main():
         temp = ROOT / ("oidc-" + secrets.token_hex(12))
         config.store_secret(temp, value.strip() + (b"\n" if is_ca else b""))
         temp.replace(ROOT / ("oidc-ca.pem" if is_ca else "oidc.secret"))
-    elif command in ("init", "migrate", "account", "prune", "cleanup", "trust-seller"):
+    elif command in (
+        "init",
+        "migrate",
+        "account",
+        "prune",
+        "cleanup",
+        "trust-seller",
+        "lock-production",
+        "accept-restore",
+        "checkpoint",
+        "doctor",
+    ):
         status = subprocess.run(["atlas-audit", command, *args], check=False).returncode
         if status:
             return status

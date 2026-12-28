@@ -1,7 +1,7 @@
 # Operate a team installation
 
 This recipe runs one customer's ATLAS Audit service and PostgreSQL 17 on a
-single Docker host. Use Bash, Docker Engine with BuildKit, Docker Compose v2
+single Docker host. Use Bash 4 or later, Docker Engine with BuildKit, Docker Compose v2
 with `up --wait` and a host with an accurate clock. Protect the Docker socket
 and use dedicated encrypted host storage. A single host is a single failure
 domain. Set recovery objectives, test your restore and evaluate load before
@@ -169,6 +169,54 @@ A machine credential has one workspace, one owner sponsor, one scope and a
 role revokes that owner's credentials. Store independent operator, runner and
 reviewer secrets.
 
+## Lock production settings
+
+Do this before accepting real submissions. Configure HTTPS, OIDC-only login
+and `ATLAS_AUDIT_OIDC_ACR` with a value your provider enforces for MFA. Test
+sign-in through the actual proxy. Provision at least one bound active operator
+and an active owner and separate reviewer for every non-practice workspace.
+Bind all active owners and reviewers to this issuer. Have a second operator
+and a recovery procedure for provider outages. During a maintenance window,
+isolate client traffic, then run the following with the approved environment.
+
+```bash
+./atlas production-check > checks.json
+atlas-audit verify checks.json --public-key atlas-public.pem
+./atlas lock-production --ticket CHG-55 < checks.json > policy.json
+./atlas start
+./atlas production-check > applied.json
+./atlas doctor
+```
+
+Use the client kit for offline signature verification. Read the signed report
+before locking. The check replays evidence and tests the proposed runtime
+configuration, database permissions, identity bindings and role coverage.
+A failed check exits nonzero. A signature authenticates the report even when
+`eligible` or `settings_match` is false. Verify both fields and compare the
+applied `current_policy` with the saved policy's `sha256`. The command cannot
+test the external proxy, identity provider, MFA semantics, network isolation,
+backups or capacity. Test these independently and repeat checks after staffing
+changes. Monitor readiness through the actual customer endpoint.
+
+Locking requires an eligible report at most ten minutes old. It ends browser
+sessions and records a signed event in each workspace. Startup and requests
+then reject changes to the approved origin, proxy, login and issuer settings,
+private issuer trust, approval and session lifetimes, retention and API limit.
+The runtime role must remain restricted. Liveness stays available for diagnosis.
+Keep the report, signed policy and change ticket outside the installation.
+
+There is no switch back to password login. For an approved settings change,
+drain traffic, set the new environment, and run
+`./atlas production-check > proposed.json` again. Expect a nonzero exit if `settings_match` is false. Verify the new report,
+require `eligible: true`, and compare its `current_policy` to the previous
+independently held policy digest. Use a new ticket and the exact prior digest.
+
+```bash
+./atlas lock-production --ticket CHG-56 --replace "$PRIOR_DIGEST" < proposed.json > next-policy.json
+./atlas start
+./atlas production-check > applied.json
+```
+
 ## Configure and monitor
 
 | Variable | Default | Effect |
@@ -211,11 +259,18 @@ verification PEM and signed event checkpoints separately. Losing the age
 identity makes the encrypted backup unusable.
 
 ```bash
-./atlas backup /vault/snapshot-001 "$AGE_RECIPIENT"
+./atlas backup /vault/snapshot-001 "$AGE_RECIPIENT" /independent/snapshot-001.json
 ./atlas verify-backup /vault/snapshot-001 /protected/atlas-public.pem
 ```
 
-Use a new destination each time. A successful backup includes encrypted
+Use a new directory and checkpoint filename each time. The signed checkpoint
+and database dump share the same PostgreSQL snapshot. Keep the checkpoint
+independently in protected storage. If the filename was omitted, move
+`restore-point.json` out of the backup immediately. This checkpoint is required
+to bring a restored database online. Do not substitute a later checkpoint.
+Keep the private recovery identity in a regular file with mode 0400 or 0600.
+
+A successful backup includes encrypted
 `atlas.dump.age`, `private.json.age`, `before.json.age` and `after.json.age`,
 plus checksums and the installation-signed manifest. Encryption uses the age
 format. Database and private key contents stay confidential in transit to
@@ -239,15 +294,29 @@ export ATLAS_AUDIT_LOGIN=local
 
 The restore checks the signed manifest before touching the database, rotates
 the database passwords and session key, clears browser sessions, runs a full
-check and leaves the web service stopped. Compare the resulting event heads
-with independent checkpoints. The dump can fall between the before and after
-snapshots if writers were active. Quiesce writers for an exact recovery point.
-Reconcile later revocations, approvals, disabled accounts and deletions.
-A restored database can revive a credential that was revoked later. Reapply
-access changes on an isolated network before permitting release checks.
+check and leaves the web service stopped under quarantine. Check the heads
+against independent archives and record any data loss since the backup.
+Fence the previous primary before proceeding. If the checkpoint is missing or
+does not match, keep the stack offline and investigate.
+
+```bash
+./atlas recovery-check
+./atlas accept-restore --ticket DR-101 < /independent/snapshot-001.json
+./atlas recovery-check
+```
+
+Acceptance verifies the signed checkpoint against the workspace histories,
+account and identity state and policy. It replays evidence, revokes existing
+machine credentials, ends sessions and pauses releases in every real workspace.
+Verify `recovery_pending` is now false. Before allowing access, reapply account
+and identity changes since the backup. Keep the service isolated while
+reconciling later approvals, revocations, holds and deletions. Issue fresh
+credentials only after checking sponsors. Clear the recovery pause in
+**Controls** with a separate owner request and reviewer confirmation.
 
 Re-provision the OIDC secret, private CA trust bundle and trusted seller key separately if used.
-Restore the intended HTTPS, proxy and OIDC settings. Run `./atlas start` behind
+Restore the intended HTTPS, proxy and OIDC settings. A production lock survives
+recovery. Restore its exact settings or use the approved replacement procedure. Run `./atlas start` behind
 access controls, verify `./atlas public-key` against the retained PEM and run
 `./atlas doctor` before reconnecting clients. Never allow two restored copies
 of the same signing identity to accept production writes.

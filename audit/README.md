@@ -84,6 +84,27 @@ accounts one role per workspace.
 | Reviewer | Inspect case details, decide on someone else's submissions and revoke approvals |
 | Auditor | Check signed summaries, event history and usage without access to case rows |
 
+### Stop releases or preserve evidence
+
+Every member can see **Controls**. An owner or reviewer can pause releases
+for an incident. This immediately denies new deployment checks and withholds
+reviewed support drafts for the workspace. Testing and review can continue.
+Stop work already in flight separately. Revoke unsafe approvals before lifting
+the last pause, since otherwise unexpired approvals can become usable again.
+
+An owner or auditor can place an evidence hold. While any hold remains,
+`prune --apply` refuses to delete evidence. A hold leaves releases unchanged
+and covers only the workspace's retained private inputs. Protect exports,
+backups and external archives separately.
+
+Use an opaque incident or case ID for each matter. Controls never time out.
+To lift one, an owner requests removal with a change ticket. A different
+reviewer checks the request and confirms. The owner must still have the role
+and an active account. An owner can cancel an outstanding request. Each
+change has a signed event, and all other matters remain in effect.
+
+### Register reference data
+
 An owner registers a versioned test suite with a trusted reference CSV and an
 optional baseline. Use the same three columns for each file. For example,
 
