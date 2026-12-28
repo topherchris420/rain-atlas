@@ -188,6 +188,24 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("out of range", result.stderr)
             self.assertFalse(bad_output.exists())
+            xml = pathlib.Path(tmp) / "pytest.xml"
+            xml.write_bytes(b'<testsuites><testsuite><testcase name="&lt;script&gt;"><failure>secret</failure></testcase></testsuite></testsuites>')
+            self.assertNotIn("Pytest XML inventory", original)
+            xml_out = pathlib.Path(tmp) / "with-xml.html"
+            result = subprocess.run(cmd[:-1] + ["--pytest-xml", str(xml), str(xml_out)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            page = xml_out.read_text(encoding="utf-8")
+            self.assertIn("Pytest XML inventory / unverified", page)
+            self.assertIn("&lt;script&gt;", page)
+            self.assertNotIn("<script>", page)
+            self.assertNotIn("secret", page)
+            invalid_xml_out = pathlib.Path(tmp) / "invalid-xml.html"
+            for raw in (b"<!DOCTYPE testsuites><testsuites/>", b"<testsuites>"):
+                xml.write_bytes(raw)
+                result = subprocess.run(cmd[:-1] + ["--pytest-xml", str(xml), str(invalid_xml_out)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(invalid_xml_out.exists())
+
 
 class DemoTests(unittest.TestCase):
     def test_bundled_demo_no_overwrite(self):

@@ -6,6 +6,7 @@ import json
 import sys
 import unicodedata
 import workshop
+import pytest_inventory
 
 def esc(value):
     return html.escape(str(value), quote=True)
@@ -127,13 +128,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 """
 
 
-def render(report, synthetic_demo=False, queue_page=1):
+def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
     witness = report["witness"]
     counts = witness["atlas_counts"]
     eaiv = witness["eaiv"]
     parts = [HEAD]
     if synthetic_demo:
-        parts.append('<div class="notice"><strong>Synthetic demo label.</strong> The caller labeled both inputs synthetic; this is not verified. The label does not establish a shared build or hardware validation.</div>')
+        parts.append('<div class="notice"><strong>Synthetic demo label.</strong> The caller labeled ATLAS and EAIV inputs synthetic; this is not verified. The label does not establish a shared build or hardware validation.</div>')
 
     parts.append('<div class="notice"><strong>Review only.</strong> No approval, gate change or release decision.<br>')
     parts.append('Build relationship unverified. Hashes identify bytes, not authenticity. Questions are fixed prompts, not agents.</div>')
@@ -149,7 +150,10 @@ def render(report, synthetic_demo=False, queue_page=1):
         parts.append('<details><summary>' + esc(name) + '</summary><pre>')
         parts.append(esc(json.dumps(value, indent=2)))
         parts.append('</pre></details>')
-    parts.append('<h2>Input hashes / SHA-256</h2>')
+    if pytest_data is not None:
+        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Child content is omitted; inspect the original.</p>')
+        parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
+    parts.append('<h2>ATLAS and EAIV input hashes / SHA-256</h2>')
     parts.append(items(f"{k}: {v}" for k, v in report["sha256"].items()))
     parts.append('</main></body></html>')
     return "".join(parts)
@@ -159,17 +163,22 @@ def main(argv=None):
     parser.add_argument("paired", help="ATLAS paired CSV")
     parser.add_argument("comparison", help="EAIV comparison JSON")
     parser.add_argument("output", help="New HTML file; must not exist")
-    parser.add_argument("--synthetic-demo", action="store_true", help="label both inputs as simulated")
+    parser.add_argument("--synthetic-demo", action="store_true", help="label ATLAS and EAIV inputs as simulated")
 
     parser.add_argument("--queue-page", type=int, default=1, help="queue page, 10 per source")
+    parser.add_argument("--pytest-xml", help="Optional pytest-style XML inventory")
     args = parser.parse_args(argv)
     try:
         atlas = workshop.read_bounded(args.paired)
         eaiv = workshop.read_bounded(args.comparison)
-        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page)
+        pytest_data = None
+        if args.pytest_xml is not None:
+            with open(args.pytest_xml, "rb") as stream:
+                pytest_data = pytest_inventory.inventory(stream.read(pytest_inventory.MAX_BYTES + 1))
+        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data)
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)
-    except (OSError, ValueError, csv.Error, RecursionError) as exc:
+    except (OSError, ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
         print(f"preview: {exc}", file=sys.stderr)
         return 2
     return 0
