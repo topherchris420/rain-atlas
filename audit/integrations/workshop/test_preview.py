@@ -30,7 +30,12 @@ class PreviewTests(unittest.TestCase):
         rows[0]["case_id"] = "<img>"
         rows[0].update({"expected_action": "expected", "expected_evidence": "<script>", "previous_action": "before", "previous_evidence": "old", "candidate_action": "after", "candidate_evidence": "new", "omitted": "private"})
         changes = [{"status": "regressed", "metric": "<script>", "baseline": 10, "current": 12}, None, {"status": "improved"}]
+        changes[0].update({"absolute_change": 2, "change_pct": None, "percentage_defined": False, "direction": -1})
         queue = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": changes}})
+        self.assertIn("&quot;percentage_defined&quot;: false", queue)
+        self.assertIn("&quot;change_pct&quot;: null", queue)
+        self.assertIn("&quot;absolute_change&quot;: 2", queue)
+        self.assertIn("&quot;direction&quot;: -1", queue)
         self.assertIn("Showing 10 of 12", queue)
         self.assertNotIn("case-10", queue)
         self.assertIn("2 other EAIV entries", queue)

@@ -41,7 +41,7 @@ def review_queue(witness):
     changes = witness["eaiv"].get("changes", [])
     eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
     out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. First 10 per source, in source order. Omitted fields and other records remain in the source streams below.</p>']
-    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "change_pct", "provenance"))):
+    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
         out.append('<section><h3>' + name + '</h3><p>Showing ' + str(min(10, len(rows))) + ' of ' + str(len(rows)) + ' reported regressions</p>')
         for row in rows[:10]:
             if name == "ATLAS cases":
