@@ -7,7 +7,6 @@ This is a coached orientation, not a usability test or evidence of customer valu
 From the repository root in Windows cmd, with Python available:
 
 ```cmd
-set PYTHONPATH=src
 python audit\integrations\workshop\demo.py "%TEMP%\review-demo.html"
 ```
 

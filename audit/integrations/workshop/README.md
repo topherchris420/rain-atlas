@@ -80,7 +80,7 @@ EAIV JSON decimal and exponent numbers are parsed as binary floats. The parser r
 
 
 
-Quick demo from the repository root, with the ATLAS package on Python's path:
+Quick demo from the repository root with Python and the bundled fixtures; no PYTHONPATH setup is needed for this demo:
 
 `python audit/integrations/workshop/demo.py preview.html`
 

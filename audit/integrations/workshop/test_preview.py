@@ -240,10 +240,10 @@ class DemoTests(unittest.TestCase):
     def test_bundled_demo_no_overwrite(self):
         import os, pathlib, subprocess, sys, tempfile
         root = pathlib.Path(__file__).resolve().parent
-        env = dict(os.environ, PYTHONPATH=str(root.parents[2] / "src"))
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "demo.html"
-            cmd = [sys.executable, str(root / "demo.py"), str(out)]
+            cmd = [sys.executable, "-S", str(root / "demo.py"), str(out)]
             first = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
             self.assertEqual(first.returncode, 0, first.stderr)
             page = out.read_text(encoding="utf-8")
