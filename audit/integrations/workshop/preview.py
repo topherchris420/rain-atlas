@@ -12,6 +12,21 @@ def esc(value):
 def items(values):
     return "<ul>" + "".join("<li>" + esc(v) + "</li>" for v in values) + "</ul>"
 
+def case_comparison(row):
+    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field</caption><thead><tr><th scope="col">Field</th>']
+    for col in ("Expected", "Previous", "Candidate"):
+        out.append('<th scope="col">' + col + '</th>')
+    out.append('</tr></thead><tbody>')
+    for field in ("action", "evidence", "finding"):
+        out.append('<tr><th scope="row">' + field.title() + '</th>')
+        for prefix in ("expected", "previous", "candidate"):
+            key = prefix + "_" + field
+            value = json.dumps(row[key], ensure_ascii=False) if key in row else "(not present)"
+            out.append('<td>' + esc(value) + '</td>')
+        out.append('</tr>')
+    out.append('</tbody></table></div></article>')
+    return "".join(out)
+
 def review_queue(witness):
     atlas = [r for r in witness["atlas_cases"] if r.get("change") == "regression"]
     changes = witness["eaiv"].get("changes", [])
@@ -20,8 +35,13 @@ def review_queue(witness):
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "change_pct", "provenance"))):
         out.append('<section><h3>' + name + '</h3><p>Showing ' + str(min(10, len(rows))) + ' of ' + str(len(rows)) + ' reported regressions</p>')
         for row in rows[:10]:
+            if name == "ATLAS cases":
+                out.append(case_comparison(row))
             summary = {k: row[k] for k in fields if k in row}
-            out.append('<pre>' + esc(json.dumps(summary, indent=2)) + '</pre>')
+            if name == "ATLAS cases":
+                out.append('<details><summary>Selected source fields</summary><pre>' + esc(json.dumps(summary, indent=2)) + '</pre></details>')
+            else:
+                out.append('<pre>' + esc(json.dumps(summary, indent=2)) + '</pre>')
         out.append('</section>')
     out.append('<p>' + str(len(changes) - len(eaiv)) + ' other EAIV entries are not included in this queue.</p>')
     return "".join(out)
@@ -46,6 +66,16 @@ h1{font-size:clamp(2.4rem,4.5vw,3.8rem);line-height:1.05;letter-spacing:-.045em;
 main>h2{margin:48px 0 16px;padding-top:18px;border-top:1px solid var(--line);font-size:1.1rem}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:16px 0;font-weight:700}summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;font: 1rem/1.5 ui-monospace,monospace}
+.case{border:1px solid var(--line);background:#fff;padding:16px;margin:16px 0 0}
+.case h4{margin:0 0 8px;font-size:1.05rem}
+.case table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.95rem}
+.case caption{text-align:left;color:var(--muted);font-size:.82rem;margin-bottom:8px}
+.case th,.case td{border-top:1px solid var(--line);padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.case th{font-weight:700}
+.table-scroll{overflow-x:auto}.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.scroll-hint{display:none;color:var(--muted);font-size:.82rem}
+@media(max-width:720px){.scroll-hint{display:block}.case table{min-width:36rem}}
+@media(max-width:720px){.case th:first-child{position:sticky;left:0;background:#fff;z-index:1;width:6rem}}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>

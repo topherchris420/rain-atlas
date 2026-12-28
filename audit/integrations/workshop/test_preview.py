@@ -43,6 +43,18 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("&quot;candidate_action&quot;: &quot;after&quot;", queue)
         self.assertNotIn("private", queue)
 
+    def test_case_comparison_preserves_missing_empty_and_escapes(self):
+        row = {"case_id": "<case>", "expected_action": "review", "previous_action": "", "candidate_action": None, "expected_evidence": "<script>"}
+        view = preview.case_comparison(row)
+        self.assertIn("Case &lt;case&gt;", view)
+        self.assertIn('<th scope="col">Expected</th><th scope="col">Previous</th><th scope="col">Candidate</th>', view)
+        self.assertIn('<th scope="row">Action</th><td>&quot;review&quot;</td><td>&quot;&quot;</td><td>null</td>', view)
+        self.assertIn('&quot;&lt;script&gt;&quot;', view)
+        self.assertNotIn("<script>", view)
+        self.assertIn('<th scope="row">Finding</th><td>(not present)</td><td>(not present)</td><td>(not present)</td>', view)
+
+        self.assertIn('role="region" aria-label="Case comparison" tabindex="0"', view)
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile
