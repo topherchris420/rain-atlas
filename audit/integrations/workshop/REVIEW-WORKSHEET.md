@@ -13,6 +13,16 @@ This is a review aid, not an approval or release gate. Hashes identify bytes, no
 - Queue pages and source records reviewed:
 - Records not reviewed and reason:
 
+## Relationship check (copy for each)
+
+- Endpoint A (type, identifier and version):
+- Endpoint B (type, identifier and version):
+- Claimed relationship and source location:
+- Evidence inspected, conflicts and unknowns:
+- Human assessment (unassessed / supported / contradicted / inconclusive) and rationale:
+- If a required link is absent, where was it sought?
+- Follow-up owner and date:
+
 ## Finding (copy this section for each)
 
 - Finding ID and question:
