@@ -419,3 +419,31 @@ class NumericPrecisionTests(unittest.TestCase):
 			self.assertLess(page.index(warning), page.index('id="reported-issues"'))
 			self.assertIn("&quot;numeric_marker&quot;: 1.0", page)
 			self.assertNotIn("1.0000000000000000001", page)
+class PreviewIOPrivacyTests(unittest.TestCase):
+	def test_io_errors_omit_paths(self):
+		import pathlib, subprocess, sys, tempfile
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = root / "fixtures" / "eaiv-synthetic-comparison.json"
+		with tempfile.TemporaryDirectory(prefix="SYNTHETIC_CANARY_") as tmp:
+			directory = pathlib.Path(tmp)
+			missing = directory / "SYNTHETIC_CANARY_missing.csv"
+			output = directory / "out.html"
+			existing = directory / "existing.html"
+			existing.write_text("sentinel", encoding="utf-8")
+			cases = [
+				(missing, output, []),
+				(paired, output, ["--pytest-xml", str(missing)]),
+				(paired, directory / "missing-parent" / "out.html", []),
+				(paired, existing, []),
+			]
+			for index, (atlas, dest, extra) in enumerate(cases):
+				with self.subTest(case=index):
+					cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo", str(atlas), str(eaiv), str(dest)] + extra
+					result = subprocess.run(cmd, capture_output=True, text=True)
+					self.assertEqual(result.returncode, 2)
+					self.assertRegex(result.stderr, r"preview: I/O error \((FileNotFoundError|FileExistsError), errno \d+\)")
+					self.assertNotIn(str(directory), result.stdout + result.stderr)
+					self.assertNotIn("SYNTHETIC_CANARY", result.stdout + result.stderr)
+			self.assertFalse(output.exists())
+			self.assertEqual(existing.read_text(encoding="utf-8"), "sentinel")

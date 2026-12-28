@@ -248,7 +248,10 @@ def main(argv=None):
         document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data, matched)
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)
-    except (OSError, ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
+    except OSError as exc:
+        print(f"preview: I/O error ({type(exc).__name__}, errno {exc.errno})", file=sys.stderr)
+        return 2
+    except (ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
         print(f"preview: {exc}", file=sys.stderr)
         return 2
     return 0
