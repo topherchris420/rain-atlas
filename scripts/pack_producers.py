@@ -37,6 +37,7 @@ EVIDENCE = (
     "scripts/ts-hooks.mjs",
     "scripts/evidence-challenge.ts",
     "scripts/challenge/bench.ts",
+    "scripts/challenge/read.ts",
     "scripts/challenge/report.ts",
     "scripts/challenge/report.html",
     "scripts/challenge/screen.ts",
