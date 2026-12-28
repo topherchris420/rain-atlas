@@ -25,6 +25,19 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("Synthetic demo label.", preview.render(report, True))
         self.assertIn("this is not verified", preview.render(report, True))
 
+    def test_review_queue(self):
+        rows = [{"case_id": f"case-{i}", "change": "regression"} for i in range(12)]
+        rows[0]["case_id"] = "<img>"
+        changes = [{"status": "regressed", "metric": "<script>", "baseline": 10, "current": 12}, None, {"status": "improved"}]
+        queue = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": changes}})
+        self.assertIn("Showing 10 of 12", queue)
+        self.assertNotIn("case-10", queue)
+        self.assertIn("2 other EAIV entries", queue)
+        self.assertIn("&lt;img&gt;", queue)
+        self.assertIn("&lt;script&gt;", queue)
+        self.assertNotIn("<script>", queue)
+        self.assertIn("&quot;current&quot;: 12", queue)
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile
@@ -40,6 +53,7 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(first.returncode, 0, first.stderr)
             original = output.read_text(encoding="utf-8")
             self.assertIn("Synthetic demo label.", original)
+            self.assertIn("Reported regressions / review queue", original)
             second = subprocess.run(cmd, capture_output=True, text=True)
             self.assertNotEqual(second.returncode, 0)
             self.assertEqual(output.read_text(encoding="utf-8"), original)

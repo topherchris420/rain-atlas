@@ -12,6 +12,20 @@ def esc(value):
 def items(values):
     return "<ul>" + "".join("<li>" + esc(v) + "</li>" for v in values) + "</ul>"
 
+def review_queue(witness):
+    atlas = [r for r in witness["atlas_cases"] if r.get("change") == "regression"]
+    changes = witness["eaiv"].get("changes", [])
+    eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
+    out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. First 10 per source, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "change_pct", "provenance"))):
+        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(min(10, len(rows))) + ' of ' + str(len(rows)) + ' reported regressions</p>')
+        for row in rows[:10]:
+            summary = {k: row[k] for k in fields if k in row}
+            out.append('<pre>' + esc(json.dumps(summary, indent=2)) + '</pre>')
+        out.append('</section>')
+    out.append('<p>' + str(len(changes) - len(eaiv)) + ' other EAIV entries are not included in this queue.</p>')
+    return "".join(out)
+
 HEAD = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,6 +70,7 @@ def render(report, synthetic_demo=False):
     parts.append('<p>EAIV reported pass: ' + esc(eaiv["passed"]) + '</p></section>')
     parts.append('<section class="card"><h2>02 / Skeptic</h2>' + items(report["skeptic"]) + '</section>')
     parts.append('<section class="card"><h2>03 / Inventor</h2>' + items(report["inventor"]) + '</section></div>')
+    parts.append(review_queue(witness))
     parts.append('<h2>Source streams / kept separate</h2>')
     for name, value in (("ATLAS paired cases", witness["atlas_cases"]), ("EAIV comparison", eaiv)):
         parts.append('<details><summary>' + esc(name) + '</summary><pre>')
