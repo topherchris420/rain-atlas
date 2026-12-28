@@ -163,7 +163,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
         parts.append(esc(json.dumps(value, indent=2)))
         parts.append('</pre></details>')
     if pytest_data is not None:
-        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Child content is omitted; inspect the original.</p>')
+        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Child bodies and nested details are omitted; attributes may be sensitive; inspect the original.</p>')
         parts.append(pytest_child_summary(pytest_data))
         parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
     parts.append('<h2>ATLAS and EAIV input hashes / SHA-256</h2>')

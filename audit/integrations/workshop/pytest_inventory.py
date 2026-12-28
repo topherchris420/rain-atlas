@@ -24,10 +24,10 @@ def inventory(raw):
 			suites.append({"attributes": attrs, "other_children": []})
 		elif stack == ["testsuites", "testsuite"] and tag == "testcase":
 			if len(cases) >= MAX_CASES: raise ValueError("too many cases")
-			cases.append({"suite_index": len(suites) - 1, "attributes": attrs, "children": []})
+			cases.append({"suite_index": len(suites) - 1, "attributes": attrs, "children": [], "child_details": []})
 		elif stack and tag in ("testsuites", "testsuite", "testcase"): raise ValueError("unexpected nesting")
 		elif stack == ["testsuites", "testsuite"]: suites[-1]["other_children"].append(tag)
-		elif stack == ["testsuites", "testsuite", "testcase"]: cases[-1]["children"].append(tag)
+		elif stack == ["testsuites", "testsuite", "testcase"]: cases[-1]["children"].append(tag); cases[-1]["child_details"].append({"name": tag, "attributes": attrs})
 		stack.append(tag)
 	def end(tag): stack.pop()
 	parser = expat.ParserCreate(namespace_separator="}")
@@ -49,7 +49,7 @@ def main(argv=None):
 	try:
 		with open(args.input, "rb") as source: raw = source.read(MAX_BYTES + 1)
 		result = inventory(raw)
-		result["notice"] = "Unverified inventory only; no outcome or provenance is established. Child content is omitted."
+		result["notice"] = "Unverified inventory only; no outcome or provenance is established. Child bodies and nested details are omitted; attributes may be sensitive."
 		document = json.dumps(result, indent=2, ensure_ascii=True) + "\n"
 		with open(args.output, "x", encoding="utf-8") as output: output.write(document)
 	except (OSError, ValueError, expat.ExpatError) as exc:

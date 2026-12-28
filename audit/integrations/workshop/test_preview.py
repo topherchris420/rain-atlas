@@ -200,7 +200,7 @@ class PreviewCLITests(unittest.TestCase):
             self.assertIn("out of range", result.stderr)
             self.assertFalse(bad_output.exists())
             xml = pathlib.Path(tmp) / "pytest.xml"
-            xml.write_bytes(b'<testsuites><testsuite><testcase name="&lt;script&gt;"><failure>secret</failure></testcase></testsuite></testsuites>')
+            xml.write_bytes(b'<testsuites><testsuite><testcase name="&lt;script&gt;"><failure message="&lt;img&gt;">secret</failure></testcase></testsuite></testsuites>')
             self.assertNotIn("Pytest XML inventory", original)
             xml_out = pathlib.Path(tmp) / "with-xml.html"
             result = subprocess.run(cmd[:-1] + ["--pytest-xml", str(xml), str(xml_out)], capture_output=True, text=True)
@@ -211,6 +211,9 @@ class PreviewCLITests(unittest.TestCase):
             self.assertIn("failure: 1", page)
 
             self.assertIn("&lt;script&gt;", page)
+            self.assertIn("&lt;img&gt;", page)
+            self.assertNotIn("<img>", page)
+
             self.assertNotIn("<script>", page)
             self.assertNotIn("secret", page)
             invalid_xml_out = pathlib.Path(tmp) / "invalid-xml.html"

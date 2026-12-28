@@ -18,7 +18,7 @@ class InventoryTests(unittest.TestCase):
 		self.assertEqual(data["cases"][0]["children"], ["failure"])
 		self.assertEqual([c["suite_index"] for c in data["cases"]], [0, 1])
 		self.assertNotIn("private", json.dumps(data))
-		self.assertNotIn("secret", json.dumps(data))
+		self.assertEqual(data["cases"][0]["child_details"][0]["attributes"], {"message": "secret"})
 
 	def test_rejections(self):
 		bad = [
@@ -73,3 +73,18 @@ class InventoryTests(unittest.TestCase):
 		self.assertEqual([c["children"] for c in data["cases"]], [[], ["failure"], ["skipped"]])
 		self.assertNotIn("reason", json.dumps(data))
 		self.assertNotIn("private", json.dumps(data))
+
+	def test_direct_child_details(self):
+		raw = (b'<testsuites><testsuite><testcase name="x">'
+		       b'<failure message="bad &lt;tag&gt;" type="AssertionError">private<nested hidden="x"/></failure>'
+		       b'<failure message="again"/><skipped/></testcase><testcase/></testsuite></testsuites>')
+		data = inv.inventory(raw)
+		first, second = data["cases"]
+		self.assertEqual(first["children"], ["failure", "failure", "skipped"])
+		details = first["child_details"]
+		self.assertEqual([item["name"] for item in details], first["children"])
+		self.assertEqual(details[0]["attributes"], {"message": "bad <tag>", "type": "AssertionError"})
+		self.assertEqual([d["attributes"] for d in details[1:]], [{"message": "again"}, {}])
+		self.assertEqual(second["child_details"], [])
+		self.assertNotIn("private", json.dumps(data))
+		self.assertNotIn("hidden", json.dumps(data))

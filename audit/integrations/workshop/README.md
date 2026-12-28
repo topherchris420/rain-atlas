@@ -118,7 +118,7 @@ The optional [review worksheet](REVIEW-WORKSHEET.md) records coverage, source re
 
 This separate offline tool inventories a narrow, namespaceless pytest-style document. The preview can optionally include it with `--pytest-xml input.xml`. Neither tool validates a JUnit schema or establishes outcomes, authenticity, common build binding, or release readiness.
 
-It records the raw input SHA-256, suite and testcase attributes as strings, and immediate child names. Child content and nested details are omitted; inspect the original. Attributes may contain sensitive data: protect the output like the input.
+It records the raw input SHA-256, suite and testcase attributes as strings, immediate child names, and direct testcase child attributes. Child bodies and nested details are omitted; inspect the original. Attributes may contain sensitive data: protect the output like the input.
 
 It requires a `testsuites` root with at least one direct `testsuite`; testcases must be direct suite children. DTDs, namespaces, malformed XML and misplaced suites or cases are rejected. Limits: 1 MiB, 1,000 suites, 10,000 cases and depth 64.
 
