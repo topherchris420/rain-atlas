@@ -223,8 +223,11 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     try:
+        io_role = "ATLAS paired input"
         atlas = workshop.read_bounded(args.paired)
+        io_role = "EAIV comparison input"
         eaiv = workshop.read_bounded(args.comparison)
+        io_role = "other operation"
         matched = []
         for raw, expected, label in (
             (atlas, args.expect_paired_sha256, "ATLAS paired"),
@@ -239,17 +242,21 @@ def main(argv=None):
 
         pytest_data = None
         if args.pytest_xml is not None:
+            io_role = "pytest XML input"
             with open(args.pytest_xml, "rb") as stream:
                 pytest_raw = stream.read(pytest_inventory.MAX_BYTES + 1)
-                check_expected_digest(pytest_raw, args.expect_pytest_sha256, "pytest XML")
-                if args.expect_pytest_sha256 is not None:
-                    matched.append("pytest XML")
-                pytest_data = pytest_inventory.inventory(pytest_raw, include_child_attributes=args.include_pytest_child_attributes)
+            io_role = "other operation"
+            check_expected_digest(pytest_raw, args.expect_pytest_sha256, "pytest XML")
+            if args.expect_pytest_sha256 is not None:
+                matched.append("pytest XML")
+            pytest_data = pytest_inventory.inventory(pytest_raw, include_child_attributes=args.include_pytest_child_attributes)
+
         document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data, matched)
+        io_role = "HTML output"
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)
     except OSError as exc:
-        print(f"preview: I/O error ({type(exc).__name__}, errno {exc.errno})", file=sys.stderr)
+        print(f"preview: I/O error ({type(exc).__name__}, errno {exc.errno}) during {io_role}", file=sys.stderr)
         return 2
     except (ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
         print(f"preview: {exc}", file=sys.stderr)

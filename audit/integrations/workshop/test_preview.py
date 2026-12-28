@@ -432,18 +432,37 @@ class PreviewIOPrivacyTests(unittest.TestCase):
 			existing = directory / "existing.html"
 			existing.write_text("sentinel", encoding="utf-8")
 			cases = [
-				(missing, output, []),
-				(paired, output, ["--pytest-xml", str(missing)]),
-				(paired, directory / "missing-parent" / "out.html", []),
-				(paired, existing, []),
+				(missing, eaiv, output, [], "ATLAS paired input"),
+				(paired, missing, output, [], "EAIV comparison input"),
+				(paired, eaiv, output, ["--pytest-xml", str(missing)], "pytest XML input"),
+				(paired, eaiv, directory / "missing-parent" / "out.html", [], "HTML output"),
+				(paired, eaiv, existing, [], "HTML output"),
 			]
-			for index, (atlas, dest, extra) in enumerate(cases):
+			for index, (atlas, comparison, dest, extra, role) in enumerate(cases):
 				with self.subTest(case=index):
-					cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo", str(atlas), str(eaiv), str(dest)] + extra
+					cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo", str(atlas), str(comparison), str(dest)] + extra
 					result = subprocess.run(cmd, capture_output=True, text=True)
 					self.assertEqual(result.returncode, 2)
 					self.assertRegex(result.stderr, r"preview: I/O error \((FileNotFoundError|FileExistsError), errno \d+\)")
+					self.assertIn(role, result.stderr)
 					self.assertNotIn(str(directory), result.stdout + result.stderr)
 					self.assertNotIn("SYNTHETIC_CANARY", result.stdout + result.stderr)
 			self.assertFalse(output.exists())
 			self.assertEqual(existing.read_text(encoding="utf-8"), "sentinel")
+	def test_unrelated_oserror_uses_fallback(self):
+		import contextlib, io, pathlib, tempfile
+		from unittest.mock import patch
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = root / "fixtures" / "eaiv-synthetic-comparison.json"
+		with tempfile.TemporaryDirectory() as tmp:
+			xml = pathlib.Path(tmp) / "tests.xml"
+			xml.write_text("<testsuites><testsuite><testcase/></testsuite></testsuites>", encoding="utf-8")
+			for extra in ([], ["--pytest-xml", str(xml)]):
+				stderr = io.StringIO()
+				args = [str(paired), str(eaiv), str(pathlib.Path(tmp) / "unused.html")] + extra
+				with patch.object(preview.workshop, "workshop", side_effect=OSError(5, "SYNTHETIC_CANARY")), contextlib.redirect_stderr(stderr):
+					status = preview.main(args)
+				self.assertEqual(status, 2)
+				self.assertIn("during other operation", stderr.getvalue())
+				self.assertNotIn("SYNTHETIC_CANARY", stderr.getvalue())
