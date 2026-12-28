@@ -149,8 +149,13 @@ def eaiv_issues(data):
     if not isinstance(issues, list):
         return notice + '<p>Issues missing or not a list; count unavailable.</p>'
     shown = issues[:10]
+    def excerpt(issue):
+        serialized = json.dumps(issue, indent=2)
+        marker = '<p>Excerpt truncated at 2,048 serialized characters; inspect the full source.</p>' if len(serialized) > 2048 else ''
+        return '<pre>' + esc(serialized[:2048]) + '</pre>' + marker
+
     return (notice + f'<p>Showing {len(shown)} of {len(issues)} source-reported entries.</p>'
-            + ''.join('<pre>' + esc(json.dumps(issue, indent=2)) + '</pre>' for issue in shown))
+            + ''.join(excerpt(issue) for issue in shown))
 
 
 def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched=()):

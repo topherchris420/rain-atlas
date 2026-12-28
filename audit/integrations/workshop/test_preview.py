@@ -370,3 +370,24 @@ class NavigationTests(unittest.TestCase):
 			self.assertTrue(all('<h2 id="' + x[1:] + '" tabindex="-1">' in page for x in links))
 			self.assertEqual('id="pytest-inventory"' in page, data is not None)
 			self.assertLess(page.index("Build relationship unverified"), page.index("<nav "))
+
+class IssueExcerptTests(unittest.TestCase):
+	def test_length_boundary_and_escaping(self):
+		import html, json
+		exact = "x" * 2046
+		short = preview.eaiv_issues({"issues": [exact]})
+		self.assertIn(html.escape(json.dumps(exact), quote=True), short)
+		self.assertNotIn("Excerpt truncated", short)
+		long = "<tag>" + "x" * 2048 + "tail-sentinel"
+		clipped = preview.eaiv_issues({"issues": [long]})
+		prefix = html.escape(json.dumps(long)[:2048], quote=True)
+		self.assertIn("<pre>" + prefix + "</pre>", clipped)
+		self.assertIn("Excerpt truncated", clipped)
+		self.assertNotIn("tail-sentinel", clipped)
+		self.assertIn("&lt;tag&gt;", clipped)
+		over = preview.eaiv_issues({"issues": ["x" * 2047]})
+		self.assertIn("Excerpt truncated", over)
+		report = {"witness": {"atlas_counts": {}, "atlas_cases": [], "eaiv": {"compatibility": {"level": "comparable"}, "passed": False, "changes": [], "issues": [long]}}, "skeptic": [], "inventor": [], "sha256": {}}
+		page = preview.render(report)
+		self.assertNotIn("tail-sentinel", page.split('id="reported-issues"', 1)[1].split('id="review-queue"', 1)[0])
+		self.assertIn("tail-sentinel", page.split('id="source-streams"', 1)[1])

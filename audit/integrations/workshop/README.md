@@ -145,6 +145,6 @@ Baseline metrics: `mean_ms=10`, `fps=100`, `attempts=1`, `gone_ms=1`, `stable_ms
 
 This one snapshot and selected checks do not establish compatibility with all EAIV versions or real exports, provenance, hardware validity or customer value. Run all workshop tests from the repository root with `python -m unittest discover -s audit\integrations\workshop -p "test_*.py" -v` after putting `src` on Python's path.
 
-The preview shows up to the first 10 EAIV-reported issue entries in source order with a total count, before the regression queue. The entries may be sensitive and are unverified, not a release verdict or a complete summary. Inspect the full EAIV source for context and any remaining entries. The entry count is bounded, not the size of each entry.
+The preview shows up to the first 10 EAIV-reported issue entries in source order with a total count, before the regression queue. The entries may be sensitive and are unverified, not a release verdict or a complete summary. Inspect the full EAIV source for context and any remaining entries. Each shown entry is JSON-serialized and clipped at 2,048 serialized characters before HTML escaping; truncated excerpts are labeled. The full EAIV source remains in the report, so the excerpt cap does not bound the full report size.
 
 The preview has local section links after the notices. They target focusable headings; the pytest inventory link appears only when XML is supplied. These links navigate the same file and do not verify inputs or establish relationships.
