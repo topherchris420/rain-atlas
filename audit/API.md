@@ -187,6 +187,14 @@ detection. This archive excludes private inputs and cannot replace a backup.
 
 ## Machine API v1
 
+Download `openapi.json` from **Integration** or use the copy in the installer.
+The command `atlas-audit schema --out openapi.json` produces the same OpenAPI
+3.1 file locally, even without a database. Import it into your tooling and
+set the trusted server origin separately. A generated client checks the wire
+format. For deployment, use the SDK or CLI for signature, challenge, binding
+and freshness checks. Keep bearer tokens and customer data out of online
+schema viewers.
+
 Send `Authorization: Bearer TOKEN` and uncompressed UTF-8 `application/json`
 objects. Browser origins, query parameters, duplicate JSON keys and extra fields
 are refused. Supply `Idempotency-Key` on the two creation endpoints. It is scoped

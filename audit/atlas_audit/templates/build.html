@@ -94,6 +94,7 @@
 </dl>
 <p>Verify the signed snapshot with an independently pinned key. Full evidence contains private CSV data. A snapshot cannot authorize deployment.</p>
 <p>The review packet includes a printable HTML report, redacted JSON and a signed manifest. Keep the original ZIP.</p>
+<p><a href="{% url 'offline-verifier' %}">{% icon 'download' %} Download offline verifier</a> · Open the trusted HTML file locally and select the operator’s public key and the packet. No account or upload is required.</p>
 <pre>atlas-audit verify FILE.zip --public-key atlas-public.pem --report review.html</pre>
 <pre>atlas-audit verify FILE --public-key atlas-public.pem</pre>
 </section>

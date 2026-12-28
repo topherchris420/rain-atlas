@@ -108,8 +108,14 @@ jobs:
           (cd wheels && python -m pip install --no-index --find-links=. --require-hashes -r locked.txt)
           python -m pip check
           atlas-audit --version
+          atlas-audit schema --out "$RUNNER_TEMP/openapi.json"
+          atlas-audit verifier --out "$RUNNER_TEMP/ATLAS-Verify.html"
+          cmp openapi.json "$RUNNER_TEMP/openapi.json"
+          cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
           cd ../ATLAS-Audit-*-docker-linux-amd64
           ./atlas load
+          cmp openapi.json "$RUNNER_TEMP/openapi.json"
+          cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
           echo "ATLAS_CHECK_WRAPPER=$PWD/atlas" >> "$GITHUB_ENV"
       - name: Install, use, migrate, back up and restore the packaged PostgreSQL stack
         run: |

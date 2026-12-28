@@ -25,7 +25,12 @@ Source = "https://github.com/topherchris420/rain-atlas/tree/main/audit"
 backup = [
     "pyrage>=1.4,<2",
 ]
-dev = ["ruff>=0.17,<1", "hatchling>=1.27,<2", "coverage>=7.12,<8"]
+dev = [
+    "ruff>=0.17,<1",
+    "hatchling>=1.27,<2",
+    "coverage>=7.12,<8",
+    "jsonschema>=4.25,<5",
+]
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]

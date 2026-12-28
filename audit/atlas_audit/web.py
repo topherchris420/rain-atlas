@@ -288,6 +288,22 @@ def public_key(request):
     return download(proofs.public_pem(settings.PUBLIC_KEY), "atlas-public.pem", "application/x-pem-file")
 
 
+@login_required
+@require_GET
+def verifier(request):
+    from .portable import verifier as html
+
+    return download(html(), "ATLAS-Verify.html")
+
+
+@login_required
+@require_GET
+def api_schema(request):
+    from .openapi import export
+
+    return download(export(), "openapi.json", "application/json")
+
+
 @workspace("connect")
 def example(request, ws, name):
     if not ws.demo:

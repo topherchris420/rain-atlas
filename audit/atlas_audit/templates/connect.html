@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="heading"><div><h1>Integration</h1><p>Connect an existing build pipeline or support application to this installation.</p></div>
-<a class="button" href="{% url 'public-key' %}">{% icon 'download' %} Verification key</a></div>
+<div class="actions"><a class="button" href="{% url 'api-schema' %}">{% icon 'download' %} OpenAPI 3.1</a>
+<a class="button" href="{% url 'public-key' %}">{% icon 'download' %} Verification key</a></div></div>
 {% if ws.demo %}<div class="notice">{% icon 'info' %}Practice never opens deployment gates or returns draft references. Use a separate workspace with your own test data to exercise those steps.</div>{% endif %}
 <section class="card pad"><h2>1. Establish trust</h2><p>Install the ATLAS Audit wheel on the runner. Have the operator confirm the key fingerprint through a separate trusted channel. Keep that public key and the suite pin in protected configuration.</p>
 <dl class="specs"><dt>Server</dt><dd>{% include "pin.html" with value=origin label="server address" %}</dd>

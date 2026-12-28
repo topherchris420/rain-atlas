@@ -211,6 +211,8 @@ def verify_export(payload, trusted):
             check(summary["status_at_export"] == "APPROVED" and summary["valid_until"] <= receipt["at"])
         else:
             check(data["state"] in (summary["status_at_export"], "RETIRED", "PURGED"))
+            if data["state"] == "APPROVED":
+                check(summary["valid_until"] > receipt["at"])
         return {**summary, "status_at_export": data["state"], "exported_at": receipt["at"]}
     except (ValueError, KeyError, TypeError, IndexError, RecursionError) as exc:
         raise IntegrityError("Invalid evidence export.") from exc

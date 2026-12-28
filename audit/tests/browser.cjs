@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const net = require("node:net");
 const crypto = require("node:crypto");
+const {pathToFileURL} = require("node:url");
 const {spawn, spawnSync} = require("node:child_process");
 const playwright = require("playwright");
 
@@ -85,6 +86,48 @@ async function health(p){
     const issues=await p.evaluate(async()=> (await axe.run()).violations.map(v=>[v.id,v.nodes[0].target]));
     if(issues.length)failures.push([p.url(),issues]);
   }
+}
+async function offlineViewer(br, session, packet, summary, full) {
+  const viewer=path.join(temp,"verifier.html");
+  const response=await session.request.get(base+"/offline-verifier.html");
+  assert.equal(response.status(),200);
+  assert.match(response.headers()["content-disposition"],/attachment/);
+  fs.writeFileSync(viewer,await response.body());
+  if(local){
+    const fromCLI=path.join(temp,"export.html");
+    cli(["verifier","--out",fromCLI]);
+    assert(fs.readFileSync(viewer).equals(fs.readFileSync(fromCLI)));
+  }
+  const page=await br.newPage({viewport:{width:390,height:844}});
+  page.on("pageerror",err=>failures.push(err.message));
+  page.on("request",r=>{if(!r.url().startsWith("file:"))failures.push("Verifier accessed the network");});
+  await page.goto(pathToFileURL(viewer).href);
+  await page.setInputFiles("#pem",pin);
+  async function inspect(file,state){
+    await page.setInputFiles("#evidence",file);
+    assert(!await page.isVisible("#review"));
+    await action(page,"Verify evidence");
+    await page.waitForFunction(()=>document.querySelector("#status").textContent && !document.querySelector("#check").disabled);
+    assert.equal(await page.isVisible("#review"),Boolean(state),await page.innerText("#status"));
+    if(state)assert.equal(await page.innerText("#decision"),state);
+    else assert.equal(await page.locator("#status.bad").count(),1);
+  }
+  await inspect(packet,"On hold");
+  await health(page);
+  await inspect(summary,"On hold");
+  await inspect(full,null);
+  const file=fs.readFileSync(packet);
+  file[Math.floor(file.length/2)]^=1;
+  await inspect({name:"changed.zip",mimeType:"application/zip",buffer:file},null);
+  const modified=JSON.parse(fs.readFileSync(summary,"utf8"));
+  modified.receipt.body.data.state="APPROVED";
+  await inspect({name:"changed.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(modified)+"\n")},null);
+  const unknown=crypto.generateKeyPairSync("ed25519").publicKey.export({format:"pem",type:"spki"});
+  await page.setInputFiles("#pem",{name:"other.pem",mimeType:"application/x-pem-file",buffer:Buffer.from(unknown)});
+  await inspect(packet,null);
+  await page.setInputFiles("#pem",pin);
+  console.log("Offline reviewer verified original files and refused changed, private or untrusted input");
+  return inspect;
 }
 async function run(br){
   const root=base+"/w/"+slug+"/";
@@ -171,6 +214,7 @@ async function run(br){
   const report=path.join(temp,"review.html");
   assert(JSON.parse(cli(["verify",packet,"--public-key",pin,"--report",report])).report_verified);
   assert(!fs.readFileSync(report,"utf8").includes("ticket-01"));
+  const inspect = await offlineViewer(br,auditor,packet,summary,bundle);
   assert.equal((await auditor.request.get(root+"access/")).status(),403);
   console.log("Phone upload, local hashing, regression filter, evidence replay and redaction OK");
 
@@ -204,6 +248,7 @@ async function run(br){
   await action(reviewer,"Approve");
   await reviewer.locator(".pill.APPROVED").first().waitFor();
   assert(JSON.parse(cli(gate,0,token)).body.allowed);
+  await inspect(await save(reviewer,"Review packet","approved.zip"),"Approved");
   assert.equal((await js.requireRelease(jsGate)).artifact,artifact);
   const untrusted = new AtlasAudit({origin:base,token,publicKey:crypto.generateKeyPairSync("ed25519").publicKey.export({format:"pem",type:"spki"})});
   await assert.rejects(untrusted.requireRelease(jsGate),/Invalid ATLAS evidence/);
@@ -215,6 +260,7 @@ async function run(br){
   await field(reviewer,"ticket").fill("CHG-56");
   await action(reviewer,"Revoke approval");
   await reviewer.locator(".pill.REVOKED").first().waitFor();
+  await inspect(await save(reviewer,"Signed summary","revoked.json"),"Revoked");
   assert.equal(JSON.parse(cli(gate,1,token)).body.status,"REVOKED");
   await assert.rejects(js.requireRelease(jsGate),/no active release approval/);
   console.log("Python and Node submission, retry, approval, key pin, changed artifact and revocation OK");

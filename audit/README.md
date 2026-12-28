@@ -48,7 +48,15 @@ Ctrl+C and restart with `atlas-audit serve`. Initialize only once.
 atlas-audit verify review.zip --public-key atlas-public.pem --report review.html
 ```
 
-Pass the actual download filename. The report destination must be new. A packet
+Pass the actual download filename. The report destination must be new. For an
+offline browser check, open `ATLAS-Verify.html` from the trusted installer on a
+current browser. Select the independently pinned public PEM and either the
+original packet or a signed summary JSON. The verifier checks signatures and
+file digests locally. It never runs the packet's HTML. You can also generate
+it with `atlas-audit verifier --out ATLAS-Verify.html` or download it from the
+build's evidence record.
+
+A packet
 contains a printable HTML report, a signed summary and a signed manifest. The
 optional **Full evidence** download also contains the private reference and
 answers. The verifier can rerun the scorer on that JSON file. Restrict those

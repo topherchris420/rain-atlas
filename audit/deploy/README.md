@@ -23,6 +23,22 @@ image build itself installs from a hash-checked wheelhouse with networking
 disabled. Audit dependencies with `uv export --locked --no-dev --group backup
 --no-emit-project --no-header` in `audit/`.
 
+To reproduce both download packages from a reviewed checkout on a Linux
+amd64 build host, use a new output directory. Start at the repository root.
+
+```bash
+cd audit
+out="$(mktemp -d)"
+ATLAS_WHEELHOUSE_OUT="$out/wheels" ./deploy/atlas build
+.venv/bin/python -I deploy/package.py --wheelhouse "$out/wheels" --out "$out/downloads"
+(cd "$out/downloads" && sha256sum -c SHA256SUMS)
+printf '%s\n' "$out/downloads"
+```
+
+Give the recipient a verified copy of `SHA256SUMS` through a separate trusted
+channel. Only distribute the two ZIPs and digests. Keep installation keys,
+credentials, databases, backups and customer evidence off the build host.
+
 For either installation, use a private terminal on the host. Use a new stack
 name for a separate customer, together with a distinct loopback port. Persist
 nonsecret environment settings in your service manager and apply the same

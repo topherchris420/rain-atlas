@@ -65,6 +65,10 @@ def parser():
     )
     tool("cleanup", "Remove expired sessions and request counters.")
     tool("public-key", "Print the installation verification key in PEM format.")
+    offline = tool("verifier", "Write the standalone offline packet verifier to a new HTML file.")
+    offline.add_argument("--out", type=Path, required=True)
+    schema = tool("schema", "Write the machine API as an OpenAPI 3.1 document without starting a server.")
+    schema.add_argument("--out", type=Path, required=True)
     art = tool("digest", "Calculate a build artifact digest.")
     art.add_argument("path", type=Path)
 
@@ -360,7 +364,13 @@ def main():
     args = parser().parse_args()
     os.umask(0o077)
     try:
-        if args.command == "digest":
+        if args.command in ("verifier", "schema"):
+            from .openapi import export
+            from .portable import verifier
+
+            config.store_secret(args.out, verifier() if args.command == "verifier" else export())
+            result, code = {"saved": str(args.out)}, 0
+        elif args.command == "digest":
             result, code = client.artifact_digest(args.path), 0
         elif args.command == "seller-init":
             result, code = config.seller_keys(args.directory), 0

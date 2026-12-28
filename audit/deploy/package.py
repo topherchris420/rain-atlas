@@ -12,6 +12,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tomllib
 import zipfile
 from pathlib import Path
@@ -51,8 +52,10 @@ your private home directory separate from any team installation.
 ## Contents
 
 - [First review and evidence](README.md)
+- [Offline packet verifier](ATLAS-Verify.html)
 - [Team installation, HTTPS, OIDC and recovery](deploy/README.md)
 - [Python, Node, CLI and event archiving](API.md)
+- [OpenAPI 3.1 machine interface](openapi.json)
 - [Service orders, invoicing and Stripe](BILLING.md)
 - [Python dependency inventory](python.cdx.json) and [release record](release.json)
 
@@ -189,6 +192,20 @@ def zip_release(stage, out, first, record):
     return f"{digest(out)}  {out.name}\n"
 
 
+def portable_files(stage, project):
+    # Load the two generators and their assets directly from the wheel shipped to customers.
+    sys.path.insert(0, str(project.resolve()))
+    try:
+        from atlas_audit import openapi, portable
+
+        if any(Path(m.__file__).parents[1] != project.resolve() for m in (openapi, portable)):
+            raise ValueError("Could not load the portable tools from the release wheel.")
+        (stage / "ATLAS-Verify.html").write_bytes(portable.verifier())
+        (stage / "openapi.json").write_bytes(openapi.export())
+    finally:
+        sys.path.pop(0)
+
+
 def release(stage, wheels, target):
     for name in (
         "README.md",
@@ -219,6 +236,7 @@ def release(stage, wheels, target):
     wheel_hash = digest(project)
     if locked.read_text().strip() != f"{expected}\n./{project.name} --hash=sha256:{wheel_hash}":
         raise ValueError("The wheelhouse does not match the current lock and application.")
+    portable_files(stage, project)
     copy(locked, stage / "wheels/locked.txt")
     for wheel in sorted(wheels.glob("*.whl")):
         if "--hash=sha256:" + digest(wheel) not in locked.read_text():
