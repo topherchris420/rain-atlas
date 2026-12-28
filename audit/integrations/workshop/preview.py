@@ -177,6 +177,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
     parts.append('<div class="grid"><section class="card"><h2 id="overview" tabindex="-1">01 / Witness</h2><p>Reported ATLAS movements</p>')
     parts.append(items(f"{k}: {v}" for k, v in counts.items()))
     parts.append('<p>EAIV reported compatibility: ' + esc(eaiv["compatibility"]["level"]) + '</p>')
+    parts.append('<p>EAIV pass, source counts and change labels are not reconciled here.</p>')
     parts.append('<p>EAIV reported pass: ' + esc(eaiv["passed"]) + '</p></section>')
     parts.append('<section class="card"><h2>02 / Skeptic</h2>' + items(report["skeptic"]) + '</section>')
     parts.append('<section class="card"><h2>03 / Inventor</h2>' + items(report["inventor"]) + '</section></div>')

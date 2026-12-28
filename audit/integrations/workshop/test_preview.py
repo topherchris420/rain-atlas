@@ -517,3 +517,25 @@ class PreviewIOPrivacyTests(unittest.TestCase):
 		self.assertIn("If output creation began, it may be incomplete", stderr.getvalue())
 		self.assertNotIn("SYNTHETIC_CANARY", stderr.getvalue())
 		self.assertNotIn("unused.html", stderr.getvalue())
+
+class ReconciliationNoticeTests(unittest.TestCase):
+	def test_source_fields_remain_separate(self):
+		import pathlib, subprocess, sys, tempfile
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = json.loads((root / "fixtures" / "eaiv-synthetic-comparison.json").read_text(encoding="utf-8"))
+		eaiv["passed"] = True
+		eaiv["counts"]["regressed"] = 0
+		with tempfile.TemporaryDirectory() as tmp:
+			source = pathlib.Path(tmp) / "synthetic.json"
+			out = pathlib.Path(tmp) / "result.html"
+			source.write_text(json.dumps(eaiv), encoding="utf-8")
+			result = subprocess.run([sys.executable, str(root / "preview.py"), str(paired), str(source), str(out)], capture_output=True, text=True)
+			self.assertEqual(result.returncode, 0, result.stderr)
+			page = out.read_text(encoding="utf-8")
+			self.assertIn("EAIV reported pass: True", page)
+			self.assertIn("regressed: 1", page)
+			self.assertIn("&quot;regressed&quot;: 0", page)
+			self.assertIn("Hold the release", page)
+			self.assertIn("Source labels only, not verified or linked", page)
+			self.assertIn("EAIV pass, source counts and change labels are not reconciled here", page)
