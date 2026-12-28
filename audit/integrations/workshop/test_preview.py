@@ -306,3 +306,28 @@ class DigestTests(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertEqual(bad.returncode, 2, bad.stderr)
             self.assertFalse(out.exists())
+class EmittedEAIVTests(unittest.TestCase):
+	def test_mixed_synthetic_export(self):
+		import pathlib, subprocess, sys, tempfile
+		root = pathlib.Path(__file__).parent
+		temp = tempfile.TemporaryDirectory()
+		self.addCleanup(temp.cleanup)
+		out = pathlib.Path(temp.name) / "preview.html"
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		comparison = root / "fixtures" / "eaiv-emitted-mixed-synthetic.json"
+		cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo", str(paired), str(comparison), str(out)]
+		result = subprocess.run(cmd, capture_output=True, text=True)
+		self.assertEqual(result.returncode, 0, result.stderr)
+		page = out.read_text(encoding="utf-8")
+		for label in ("improved", "regressed", "unchanged", "informational", "added", "removed"):
+			self.assertIn(f"{label}: 1", page)
+		self.assertIn("Showing 1 of 1 selected records", page)
+		data = json.loads(comparison.read_text(encoding="utf-8"))
+		queue = preview.review_queue({"atlas_cases": [], "eaiv": data})
+		self.assertIn("&quot;fps&quot;", queue)
+		self.assertNotIn("&quot;new_ms&quot;", queue)
+		self.assertIn("&quot;new_ms&quot;", page)
+		self.assertIn("&quot;gone_ms&quot;", page)
+		self.assertIn("<td>100.0</td>", queue)
+		self.assertIn("<td>50.0</td>", queue)
+		self.assertIn("<td>-50.0</td>", queue)
