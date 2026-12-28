@@ -290,7 +290,13 @@ class DigestTests(unittest.TestCase):
             out.unlink()
             plain = subprocess.run(base, capture_output=True, text=True)
             self.assertEqual(plain.returncode, 0, plain.stderr)
-            self.assertIn("matched: none", out.read_text(encoding="utf-8"))
+            self.assertIn("No SHA-256 expectations were supplied", out.read_text(encoding="utf-8"))
+            out.unlink()
+            partial = subprocess.run(base + ["--expect-paired-sha256", digest(paired)], capture_output=True, text=True)
+            self.assertEqual(partial.returncode, 0, partial.stderr)
+            partial_page = out.read_text(encoding="utf-8")
+            self.assertIn("matched: ATLAS paired", partial_page)
+            self.assertIn("Inputs not listed had no expected hash", partial_page)
             out.unlink()
             for flag in ("--expect-paired-sha256", "--expect-comparison-sha256",
                          "--expect-pytest-sha256"):
