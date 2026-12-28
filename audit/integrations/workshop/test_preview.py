@@ -147,6 +147,16 @@ class PreviewTests(unittest.TestCase):
             self.assertNotIn(code, encoded)
         self.assertEqual(json.loads(encoded), source)
 
+    def test_unicode_in_rendered_sources(self):
+        value = "a\u202eb"
+        row = {"case_id": value, "change": "regression", "candidate_action": value}
+        eaiv = {"passed": False, "compatibility": {"level": "comparable"}, "changes": [{"status": "regressed", "metric": value}]}
+        witness = {"atlas_counts": {}, "atlas_cases": [row], "eaiv": eaiv}
+        report = {"witness": witness, "skeptic": [], "inventor": [], "sha256": {"atlas_paired": "a", "eaiv_comparison": "b"}}
+        doc = preview.render(report)
+        self.assertNotIn("\u202e", doc)
+        self.assertEqual(doc.count(r"\u202e"), 9)
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile
