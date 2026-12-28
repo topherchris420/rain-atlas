@@ -102,6 +102,19 @@ class PreviewTests(unittest.TestCase):
         row = {"expected_action": True, "candidate_action": 1}
         self.assertEqual(preview.exact_comparison(row, "action", "expected"), "different")
 
+    def test_queue_includes_persistent_not_fixed(self):
+        rows = [{"case_id": "new", "change": "regression"}, {"case_id": "ongoing", "change": "persistent"}, {"case_id": "fixed", "change": "fixed"}, {"case_id": "stable", "change": "stable"}]
+        view = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}})
+        self.assertIn("Case new", view)
+        self.assertIn("Source change: regression", view)
+        self.assertIn("Case ongoing", view)
+        self.assertIn("Source change: persistent", view)
+        self.assertNotIn("Case fixed", view)
+        self.assertNotIn("Case stable", view)
+        self.assertIn("Showing 2 of 2", view)
+        self.assertIn("ATLAS: regression or persistent; EAIV: regressed", view)
+        self.assertIn("Source change: &lt;script&gt;", preview.case_comparison({"change": "<script>"}))
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile
@@ -117,7 +130,7 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(first.returncode, 0, first.stderr)
             original = output.read_text(encoding="utf-8")
             self.assertIn("Synthetic demo label.", original)
-            self.assertIn("Reported regressions / review queue", original)
+            self.assertIn("Reported issues / review queue", original)
             second = subprocess.run(cmd, capture_output=True, text=True)
             self.assertNotEqual(second.returncode, 0)
             self.assertEqual(output.read_text(encoding="utf-8"), original)

@@ -86,9 +86,9 @@ The ATLAS fixture comes from its `review pair --demo` at commit 520ead3. It and 
 
 Run all focused tests: `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v`
 
-## Regression queue
+## Review queue
 
-The preview selects up to 10 per page among ATLAS cases labeled regression and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
+The preview selects up to 10 per page among ATLAS cases labeled regression or persistent and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
 
 
 ATLAS case tables compare serialized candidate values with expected and previous values, with sorted object keys. Missing fields are not comparable; empty strings and null are distinct values. These exact comparisons are not review verdicts.

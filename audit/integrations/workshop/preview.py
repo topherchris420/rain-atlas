@@ -19,7 +19,7 @@ def exact_comparison(row, field, baseline):
     return "same" if json.dumps(row[left], sort_keys=True) == json.dumps(row[right], sort_keys=True) else "different"
 
 def case_comparison(row):
-    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field. Exact comparisons use serialized values with sorted object keys, not review verdicts</caption><thead><tr><th scope="col">Field</th>']
+    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p>Source change: ' + esc(row.get("change", "(not present)")) + '</p><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field. Exact comparisons use serialized values with sorted object keys, not review verdicts</caption><thead><tr><th scope="col">Field</th>']
     for col in ("Expected", "Previous", "Candidate"):
         out.append('<th scope="col">' + col + '</th>')
     out.append('</tr></thead><tbody>')
@@ -45,17 +45,17 @@ def metric_comparison(row):
     return "".join(out) + "</tbody></table></article>"
 
 def review_queue(witness, page=1):
-    atlas = [r for r in witness["atlas_cases"] if r.get("change") == "regression"]
+    atlas = [r for r in witness["atlas_cases"] if r.get("change") in ("regression", "persistent")]
     changes = witness["eaiv"].get("changes", [])
     eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
     pages = max(1, (max(len(atlas), len(eaiv)) + 9) // 10)
     if not isinstance(page, int) or isinstance(page, bool) or not 1 <= page <= pages:
         raise ValueError(f"queue page must be between 1 and {pages}")
     start = (page - 1) * 10
-    out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    out = ['<h2>Reported issues / review queue</h2>', '<p>ATLAS: regression or persistent; EAIV: regressed. Source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
-    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
-        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' reported regressions</p>')
+    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
+        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')
         for row in rows[start:start + 10]:
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
