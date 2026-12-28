@@ -49,6 +49,27 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("&quot;candidate_action&quot;: &quot;after&quot;", queue)
         self.assertNotIn("private", queue)
 
+    def test_queue_pages(self):
+        rows = [{"case_id": f"case-{i:02}", "change": "regression"} for i in range(21)]
+        changes = [{"status": "regressed", "metric": f"m-{i:02}"} for i in range(12)]
+        witness = {"atlas_cases": rows, "eaiv": {"changes": changes}}
+        first = preview.review_queue(witness)
+        second = preview.review_queue(witness, 2)
+        third = preview.review_queue(witness, 3)
+        self.assertIn("Queue page 2 of 3", second)
+        self.assertIn("Showing 10 of 21", second)
+        self.assertIn("Showing 2 of 12", second)
+        for token in ("case-10", "case-19", "m-10", "m-11"):
+            self.assertIn(token, second)
+        for token in ("case-09", "case-20", "m-09"):
+            self.assertNotIn(token, second)
+        self.assertIn("case-09", first)
+        self.assertIn("case-20", third)
+        self.assertIn("Showing 0 of 12", third)
+        for page in (0, -1, 4, True, 1.5, "2"):
+            with self.assertRaises(ValueError):
+                preview.review_queue(witness, page)
+
     def test_case_comparison_preserves_missing_empty_and_escapes(self):
         row = {"case_id": "<case>", "expected_action": "review", "previous_action": "", "candidate_action": None, "expected_evidence": "<script>"}
         view = preview.case_comparison(row)
@@ -100,3 +121,8 @@ class PreviewCLITests(unittest.TestCase):
             second = subprocess.run(cmd, capture_output=True, text=True)
             self.assertNotEqual(second.returncode, 0)
             self.assertEqual(output.read_text(encoding="utf-8"), original)
+            invalid = output.with_name("invalid.html")
+            result = subprocess.run(cmd[:-1] + [str(invalid), "--queue-page", "2"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("queue page must be between", result.stderr)
+            self.assertFalse(invalid.exists())

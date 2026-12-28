@@ -44,14 +44,19 @@ def metric_comparison(row):
         out.append('<tr><th scope="row">' + label + '</th><td>' + esc(value) + '</td></tr>')
     return "".join(out) + "</tbody></table></article>"
 
-def review_queue(witness):
+def review_queue(witness, page=1):
     atlas = [r for r in witness["atlas_cases"] if r.get("change") == "regression"]
     changes = witness["eaiv"].get("changes", [])
     eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
-    out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. First 10 per source, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    pages = max(1, (max(len(atlas), len(eaiv)) + 9) // 10)
+    if not isinstance(page, int) or isinstance(page, bool) or not 1 <= page <= pages:
+        raise ValueError(f"queue page must be between 1 and {pages}")
+    start = (page - 1) * 10
+    out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
-        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(min(10, len(rows))) + ' of ' + str(len(rows)) + ' reported regressions</p>')
-        for row in rows[:10]:
+        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' reported regressions</p>')
+        for row in rows[start:start + 10]:
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
             summary = {k: row[k] for k in fields if k in row}
@@ -102,7 +107,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 """
 
 
-def render(report, synthetic_demo=False):
+def render(report, synthetic_demo=False, queue_page=1):
     witness = report["witness"]
     counts = witness["atlas_counts"]
     eaiv = witness["eaiv"]
@@ -118,7 +123,7 @@ def render(report, synthetic_demo=False):
     parts.append('<p>EAIV reported pass: ' + esc(eaiv["passed"]) + '</p></section>')
     parts.append('<section class="card"><h2>02 / Skeptic</h2>' + items(report["skeptic"]) + '</section>')
     parts.append('<section class="card"><h2>03 / Inventor</h2>' + items(report["inventor"]) + '</section></div>')
-    parts.append(review_queue(witness))
+    parts.append(review_queue(witness, queue_page))
     parts.append('<h2>Source streams / kept separate</h2>')
     for name, value in (("ATLAS paired cases", witness["atlas_cases"]), ("EAIV comparison", eaiv)):
         parts.append('<details><summary>' + esc(name) + '</summary><pre>')
@@ -136,11 +141,12 @@ def main():
     parser.add_argument("output", help="New HTML file; must not exist")
     parser.add_argument("--synthetic-demo", action="store_true", help="label both inputs as simulated")
 
+    parser.add_argument("--queue-page", type=int, default=1, help="queue page, 10 per source")
     args = parser.parse_args()
     try:
         atlas = workshop.read_bounded(args.paired)
         eaiv = workshop.read_bounded(args.comparison)
-        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo)
+        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page)
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)
     except (OSError, ValueError, csv.Error, RecursionError) as exc:
