@@ -9,7 +9,7 @@ from django.contrib.sessions.models import Session
 from django.db.models import Q
 from django.utils import timezone
 
-from . import access, billing, config, guarding, journal, proofs, reviews
+from . import access, billing, config, controls, guarding, journal, proofs, reviews
 from .engine.canonical import sha256_json
 from .models import Catalog, Event, Run, Screening, Suite, Throttle, Vault
 from .proofs import check
@@ -279,6 +279,8 @@ def prune(workspace_id, *, apply=False):
     count = Counter()
     with journal.locked(workspace_id) as ws:
         journal.verify(ws)
+        held = controls.counts(ws)["preserve"]
+        require(not (apply and held), "Evidence hold active. Pruning is disabled for this workspace.")
         runs = (
             _private_keys(ws, Run, reviews.RUN_JOINS)
             .filter(event__at__lt=before)
@@ -322,7 +324,7 @@ def prune(workspace_id, *, apply=False):
                 guarding.checked_catalog(ws, catalog)
                 if apply:
                     _remove(ws, catalog, "catalog", catalog.event)
-    return {"workspace": ws.slug, "applied": apply, "private_records": dict(count)}
+    return {"workspace": ws.slug, "applied": apply, "private_records": dict(count), "evidence_holds": held}
 
 
 def clear_expired():
@@ -338,6 +340,7 @@ def inspect_workspace(workspace_id):
     with journal.locked(workspace_id) as ws:
         events = journal.verify(ws)
         access.inspect_access(ws)
+        controls.active(ws)
         n = 0
 
         def check_index(model, kind):

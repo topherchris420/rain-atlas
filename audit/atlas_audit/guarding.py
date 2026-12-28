@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
-from . import access, journal, proofs, reviews, rules
+from . import access, controls, journal, proofs, reviews, rules
 from .access import Conflict, Gone, Role, Scope, authorize
 from .engine.canonical import sha256_json
 from .engine.guard import calls, policy
@@ -313,6 +313,8 @@ def drafts(workspace_id, key, *, screening_id, catalog_pin, nonce):
         require_current(ws, row.catalog, catalog_pin)
         state = status(row)
         refs = []
+        if state == "REVIEWED" and controls.counts(ws)["pause"]:
+            state = "PAUSED"
         if state == "REVIEWED" and not ws.demo:
             items, selected = replay(ws, row)
             for item in items:

@@ -1,6 +1,6 @@
 # ATLAS Audit
 
-**Self-hosted release reviews for AI agents** · Vers3Dynamics · 0.2.0rc1
+**Self-hosted release reviews for AI agents** · Vers3Dynamics · 0.2.0rc2
 
 Find out which support tickets an agent mishandled, who reviewed the build and
 whether those exact bytes can ship right now. The scorer runs locally. It needs

@@ -10,7 +10,7 @@ if [[ ! "$project" =~ ^[a-z0-9][a-z0-9-]{1,51}$ ]]; then
   echo "Use 2 to 52 lowercase letters, numbers or hyphens for ATLAS_STACK." >&2
   exit 2
 fi
-export ATLAS_AUDIT_IMAGE="${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc1}"
+export ATLAS_AUDIT_IMAGE="${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc2}"
 if [[ -f "$here/images.lock" ]]; then
   export ATLAS_POSTGRES_IMAGE ATLAS_DB_PULL_POLICY=never
   { read -r ATLAS_AUDIT_IMAGE audit_id; read -r ATLAS_POSTGRES_IMAGE postgres_id; } < "$here/images.lock"

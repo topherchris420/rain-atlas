@@ -10,6 +10,7 @@ PATHS = {
     "builds": "M8 4H5v17h14V4h-3 M9 3h6v4H9z M8 14l3 3 5-6",
     "suites": "M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4",
     "support": "M3 4h18v13H9l-5 4V4 M8 10l3 3 5-5",
+    "controls": "M12 2l8 3v6q0 7-8 11Q4 18 4 11V5z M10 9v6 M14 9v6",
     "log": "M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
     "usage": "M4 20V10 M11 20V4 M18 20v-7",
     "team": "M11 8a4 4 0 1 0 0 .1 M1 20v-1a6 5 0 0 1 12 0v1 M15 4a4 4 0 0 1 0 8 M17 15q5 0 5 5",

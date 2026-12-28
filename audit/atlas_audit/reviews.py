@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Case, Count, F, Value, When
 from django.utils import timezone
 
-from . import access, journal, proofs, rules
+from . import access, controls, journal, proofs, rules
 from .access import Conflict, Gone, Role, Scope, authorize
 from .engine.canonical import sha256_bytes, sha256_json
 from .models import AccessKey, Event, Run, Suite
@@ -302,6 +302,8 @@ def gate(workspace_id, key, *, run_id, artifact, suite_pin, build, nonce):
         if state == "APPROVED":
             private_replay(ws, run)
             state = effective(run)
+        if state == "APPROVED" and controls.counts(ws)["pause"]:
+            state = "PAUSED"
         allowed = state == "APPROVED" and not ws.demo
         issued = journal.record(
             ws,
