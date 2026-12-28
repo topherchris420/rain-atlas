@@ -16,20 +16,29 @@ HEAD = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Review Workshop</title><style>
-body{margin:0;background:#101b1c;color:#eaf0eb;font:16px/1.5 system-ui,sans-serif}
-main{max-width:1100px;margin:auto;padding:36px 24px}
-h1{font-size:clamp(2.4rem,5vw,4rem);line-height:1.05;margin:.2em 0}
-.eyebrow{letter-spacing:.12em;text-transform:uppercase;color:#8dd5bd}
-.notice{border-left:4px solid #f4bd78;background:#293431;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.card{background:#1b2029;border:1px solid #39414d;border-radius:14px;padding:20px}
-h2{font-size:1.15rem;color:#f4d78b} pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#10151c;padding:14px;border-radius:8px}
-code{overflow-wrap:anywhere} details{margin-top:16px} summary{cursor:pointer} li{margin:.5em 0}
+<title>Review workshop</title><style>
+:root{color-scheme:light;--ink:#1b292d;--muted:#536469;--line:#c8d0cd;--paper:#f5f5f0;--accent:#264db6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:40px clamp(24px,5vw,72px) 88px}
+.eyebrow{border-top:3px solid var(--ink);padding-top:14px;margin:0 0 44px;color:var(--muted);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(2.4rem,4.5vw,3.8rem);line-height:1.05;letter-spacing:-.045em;margin:0 0 14px}
+.lede{font-size:1.05rem;max-width:62ch;color:var(--muted);margin:0 0 34px}
+.notice{border-left:3px solid var(--accent);padding:12px 18px;background:#e9eceb;font-size:.92rem;line-height:1.5}
+.notice+.notice{margin-top:8px}.notice strong{color:var(--ink)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:32px 0}
+.card{min-width:0;background:#fff;border:1px solid var(--line);padding:24px}.card h2{font-size:1.12rem;letter-spacing:-.02em;margin:0 0 14px}
+.card p,.card li{font-size:.94rem;line-height:1.55}.card ul{padding-left:20px}.card li+li{margin-top:8px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card:first-child{background:#eef1ef}li{overflow-wrap:anywhere}
+main>h2{margin:48px 0 16px;padding-top:18px;border-top:1px solid var(--line);font-size:1.1rem}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:16px 0;font-weight:700}summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;font: .82rem/1.5 ui-monospace,monospace}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
 </style></head><body><main>
-<p class="eyebrow">Offline review workshop / prototype</p><h1>A room for better questions</h1>
-<p>Three perspectives on two separate evidence streams. A human decides what to investigate next.</p>
+<p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
+<h1>Review workshop</h1>
+<p class="lede">A local, read-only view of reported evidence and questions for human review.</p>
 """
+
 
 def render(report, synthetic_demo=False):
     witness = report["witness"]
