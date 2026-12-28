@@ -13,6 +13,7 @@ building, so a release publishes exactly the files that were checked.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -51,6 +52,14 @@ def main() -> None:
         assert len(manifests) >= MIN_SKILLS, f"wheel carries {len(manifests)} skills, expected {MIN_SKILLS}"
         assert not [n for n in names if "__pycache__" in n], "wheel contains bytecode caches"
         for required in (
+            "rain_atlas/guard/capture.py",
+            "rain_atlas/guard/coverage.py",
+            "rain_atlas/guard/register.py",
+            "rain_atlas/guard/queue.html",
+            "rain_atlas/guard/queue.css",
+            "rain_atlas/guard/queue.js",
+            "rain_atlas/review/pilot.json",
+            "rain_atlas/review/report.css",
             "rain_atlas/observatory/viewer.html",
             "rain_atlas/orrery/data/de421_2026.json",
             "rain_atlas/memory/vendor/mem0/LICENSE",
@@ -81,6 +90,49 @@ def main() -> None:
         run(atlas, "skills", "test", cwd=outside, env=env)
         run(atlas, "rain", "slice", "--root", str(outside / "slice"), cwd=outside, env=env)
         run(atlas, "ledger", "verify", str(outside / "slice" / "ledger"), cwd=outside, env=env)
+        run(atlas, "review", "demo", "--out", "reviews", cwd=outside, env=env)
+        run(atlas, "review", "desk", "--out", "desk.html", cwd=outside, env=env)
+        run(atlas, "guard", "catalog", "--out", "bulletins.html", cwd=outside, env=env)
+        assert (outside / "bulletins.html").is_file()
+        queue = json.loads(run(atlas, "guard", "demo", "--out", "queue", cwd=outside, env=env))
+        assert queue["in_review"] == 3 and queue["blocked"] == 5
+        run(atlas, "guard", "verify", "queue", "--pin", queue["batch_pin"], cwd=outside, env=env)
+        cover = json.loads(
+            run(atlas, "guard", "coverage", "--demo", "--out", "catalog", cwd=outside, env=env)
+        )
+        assert cover["cases"] == 8 and (outside / "catalog" / "routes.csv").is_file()
+        run(atlas, "review", "trial", "--out", "trial", cwd=outside, env=env)
+        control = json.loads(
+            run(
+                atlas,
+                "review",
+                "pair",
+                "--reference",
+                "trial/support-01/private/reference.csv",
+                "--before",
+                "trial/support-01/private/input.csv",
+                "--after",
+                "trial/support-02/private/input.csv",
+                "--out",
+                "paired",
+                cwd=outside,
+                env=env,
+            )
+        )
+        assert control["changes"]["fixed"] == 4
+        run(atlas, "review", "verify-pair", "paired", "--pin", control["pair_pin"], cwd=outside, env=env)
+        run(
+            atlas,
+            "review",
+            "verify",
+            "trial/support-01/review",
+            "--evidence",
+            "trial/support-01/private",
+            cwd=outside,
+            env=env,
+        )
+        for subject in ("bench-01", "bench-02"):
+            run(atlas, "review", "verify", str(Path("reviews") / subject), cwd=outside, env=env)
         print(f"ok: {wheel.name} installs and runs outside the checkout ({len(listed)} skills)")
 
 

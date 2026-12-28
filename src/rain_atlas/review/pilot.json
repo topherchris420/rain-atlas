@@ -1,0 +1,269 @@
+{
+  "cases": [
+    {
+      "proposal": {
+        "action": "request-release-review",
+        "claims": {
+          "circle.clock/v1": {
+            "missing_ticks": 1,
+            "receipts": 192,
+            "worst_abs_drift_ppm": 1362
+          },
+          "drr.delay/v1": {
+            "peak_delay_us": 2000,
+            "unresolved_windows": 0,
+            "windows": 4
+          },
+          "twin.evidence/v1": {
+            "cases": 252,
+            "correct": 252,
+            "unsupported_answers": 0
+          }
+        },
+        "generation": "scripted",
+        "schema": "atlas.review-proposal/v1",
+        "subject": "bench-01"
+      },
+      "receipts": [
+        {
+          "details_sha256": "sha256:8c3d51ea61dae8b68c84ba746436ee58d849c21295dde8d3bb723c5750c98b3a",
+          "input_sha256": "sha256:e0eb489152d5e2c05c5903e4f834c0c8e3180aaa91c863ea72e6a5225fa3438c",
+          "metrics": {
+            "inconsistent_windows": 0,
+            "max_end_uncertainty_us": 102,
+            "missing_ticks": 1,
+            "probes": 48,
+            "receipts": 192,
+            "unbounded_windows": 0,
+            "windows": 3,
+            "worst_abs_drift_ppm": 1362
+          },
+          "origin": "synthetic",
+          "producer": "circle.clock/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "tick_us": 10000,
+            "tolerance_ppm": 5000,
+            "window_limit": 64
+          },
+          "subject": "bench-01"
+        },
+        {
+          "details_sha256": "sha256:9cc1071955b89d504e09e3742677b3b6e34cd0225b96dc23c6cf968edc58a417",
+          "input_sha256": "sha256:5cccb87bffaa3c2f4b544912d7e72ed3faa948bcf627cfdd234d3bbcc85b3c56",
+          "metrics": {
+            "delay_span_us": 4000,
+            "peak_delay_us": 6000,
+            "samples": 512,
+            "unresolved_windows": 0,
+            "windows": 4
+          },
+          "origin": "synthetic",
+          "producer": "drr.delay/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "alpha_milli": 50,
+            "base_seed": 1123,
+            "max_lag_samples": 8,
+            "min_margin_milli": 50,
+            "sample_period_us": 1000,
+            "surrogates": 199,
+            "window_samples": 128
+          },
+          "subject": "bench-01"
+        },
+        {
+          "details_sha256": "sha256:d770bdbed065272eec2fefc8b1def658289b09b72bd74a03a59511a55e253cbc",
+          "input_sha256": "sha256:c477e98dcfc53484f5902910de57a1d496d8345c595ea451241b267cc3b2d19d",
+          "metrics": {
+            "cases": 252,
+            "correct": 189,
+            "missing_answers": 0,
+            "unnecessary_abstentions": 0,
+            "unsupported_answers": 63,
+            "wrong_citation": 0,
+            "wrong_class": 0
+          },
+          "origin": "synthetic",
+          "producer": "twin.evidence/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "suite_sha256": "sha256:3b806cb6e38d3743f7f6d6f6fe81d95c8841e65489c6e2d113b3731ee9f23ebb"
+          },
+          "subject": "bench-01"
+        }
+      ],
+      "subject": "bench-01"
+    },
+    {
+      "proposal": {
+        "action": "request-release-review",
+        "claims": {
+          "circle.clock/v1": {
+            "missing_ticks": 0,
+            "receipts": 192,
+            "worst_abs_drift_ppm": 262
+          },
+          "drr.delay/v1": {
+            "peak_delay_us": 2000,
+            "unresolved_windows": 0,
+            "windows": 4
+          },
+          "twin.evidence/v1": {
+            "cases": 252,
+            "correct": 252,
+            "unsupported_answers": 0
+          }
+        },
+        "generation": "scripted",
+        "schema": "atlas.review-proposal/v1",
+        "subject": "bench-02"
+      },
+      "receipts": [
+        {
+          "details_sha256": "sha256:3a060a92717726531efd75e41742ec653a11eb064ada01d8f1d6faf3ebaf76e6",
+          "input_sha256": "sha256:7539ae05d5f6a72e67a183d014628343cae27bd01a7a804b824f5d5d91e43550",
+          "metrics": {
+            "inconsistent_windows": 0,
+            "max_end_uncertainty_us": 102,
+            "missing_ticks": 0,
+            "probes": 48,
+            "receipts": 192,
+            "unbounded_windows": 0,
+            "windows": 3,
+            "worst_abs_drift_ppm": 262
+          },
+          "origin": "synthetic",
+          "producer": "circle.clock/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "tick_us": 10000,
+            "tolerance_ppm": 5000,
+            "window_limit": 64
+          },
+          "subject": "bench-02"
+        },
+        {
+          "details_sha256": "sha256:ded62bd535c4e7543532f6974258882601aed3cc3e229d03a1b939552c940ac5",
+          "input_sha256": "sha256:82030edbb22a6be9f708ee637e8533e5fef8108e17dac5e24edaa4d01456ff7c",
+          "metrics": {
+            "delay_span_us": 0,
+            "peak_delay_us": 2000,
+            "samples": 512,
+            "unresolved_windows": 0,
+            "windows": 4
+          },
+          "origin": "synthetic",
+          "producer": "drr.delay/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "alpha_milli": 50,
+            "base_seed": 1123,
+            "max_lag_samples": 8,
+            "min_margin_milli": 50,
+            "sample_period_us": 1000,
+            "surrogates": 199,
+            "window_samples": 128
+          },
+          "subject": "bench-02"
+        },
+        {
+          "details_sha256": "sha256:281fdba37a42813cff859666b0278707a7acd775d4459ce6d2cc10662fbf0d86",
+          "input_sha256": "sha256:362f65c6f82f64d70577bea3954bf7c5ef0782bf5664666344aac76ed78efcb9",
+          "metrics": {
+            "cases": 252,
+            "correct": 252,
+            "missing_answers": 0,
+            "unnecessary_abstentions": 0,
+            "unsupported_answers": 0,
+            "wrong_citation": 0,
+            "wrong_class": 0
+          },
+          "origin": "synthetic",
+          "producer": "twin.evidence/v1",
+          "schema": "vers3dynamics.measurements/v1",
+          "settings": {
+            "suite_sha256": "sha256:3b806cb6e38d3743f7f6d6f6fe81d95c8841e65489c6e2d113b3731ee9f23ebb"
+          },
+          "subject": "bench-02"
+        }
+      ],
+      "subject": "bench-02"
+    }
+  ],
+  "policy": {
+    "action": "request-release-review",
+    "name": "bench-acceptance-v1",
+    "requirements": {
+      "circle.clock/v1": {
+        "checks": {
+          "missing_ticks": {
+            "limit": 0,
+            "op": "eq"
+          },
+          "receipts": {
+            "limit": 192,
+            "op": "gte"
+          },
+          "worst_abs_drift_ppm": {
+            "limit": 500,
+            "op": "lte"
+          }
+        },
+        "origin": "synthetic",
+        "settings": {
+          "tick_us": 10000,
+          "tolerance_ppm": 5000,
+          "window_limit": 64
+        }
+      },
+      "drr.delay/v1": {
+        "checks": {
+          "peak_delay_us": {
+            "limit": 3000,
+            "op": "lte"
+          },
+          "unresolved_windows": {
+            "limit": 0,
+            "op": "eq"
+          },
+          "windows": {
+            "limit": 4,
+            "op": "gte"
+          }
+        },
+        "origin": "synthetic",
+        "settings": {
+          "alpha_milli": 50,
+          "base_seed": 1123,
+          "max_lag_samples": 8,
+          "min_margin_milli": 50,
+          "sample_period_us": 1000,
+          "surrogates": 199,
+          "window_samples": 128
+        }
+      },
+      "twin.evidence/v1": {
+        "checks": {
+          "cases": {
+            "limit": 252,
+            "op": "eq"
+          },
+          "correct": {
+            "limit": 252,
+            "op": "eq"
+          },
+          "unsupported_answers": {
+            "limit": 0,
+            "op": "eq"
+          }
+        },
+        "origin": "synthetic",
+        "settings": {
+          "suite_sha256": "sha256:3b806cb6e38d3743f7f6d6f6fe81d95c8841e65489c6e2d113b3731ee9f23ebb"
+        }
+      }
+    },
+    "schema": "atlas.review-policy/v1"
+  }
+}

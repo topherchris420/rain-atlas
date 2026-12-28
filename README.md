@@ -13,6 +13,64 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
 
+### Review a support queue offline
+
+Start with [two small CSVs](docs/SUPPORT_QUEUE.md#find-gaps-from-two-csv-exports).
+Load ticket topics and bulletin dates in a local browser. See which tickets
+lose their only source during the next week, inspect temporary conflicts
+and download the affected IDs with exact dates. Omit
+message text and contact information. The example needs no data or account.
+
+[Check catalog coverage](docs/SUPPORT_QUEUE.md#check-catalog-coverage-before-choosing-a-model)
+to find open tickets with one eligible bulletin, conflicting records or no
+current guidance. Compare the suggested routes with your agent's responses.
+
+[Screen proposed updates](docs/SUPPORT_QUEUE.md) using ticket status, destination,
+source validity and approved message templates. Open the private queue to
+accept, reject or defer each eligible draft. A fresh check rebuilds accepted
+drafts from trusted records. No message is sent.
+
+```sh
+python scripts/build_review.py --out atlas-data/support.pyz
+python -I atlas-data/support.pyz guard catalog --out atlas-data/bulletins.html
+python -I atlas-data/support.pyz guard coverage --demo --out atlas-data/coverage
+python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
+```
+
+Open `atlas-data/bulletins.html` locally. Choose **Use my files** to get the
+two examples. The separate `atlas-data/inbox/queue.html` blocks five fictional requests.
+Three need a reviewer. The portable build works with Python 3.11+ alone.
+[Try a captured tool call](docs/SUPPORT_QUEUE.md#intercept-completed-function-calls)
+in Responses, Chat Completions or Messages format. The host controls
+the ticket and recipient. The model proposes a citation and template ID.
+[Capture Python SDK responses in memory](docs/SUPPORT_QUEUE.md#capture-a-python-sdk-response-in-memory)
+and keep conversation text out of the queue.
+An optional [signed register](docs/SUPPORT_QUEUE.md#require-a-reviewer-signature)
+checks the reviewer's OpenSSH signature and refuses duplicate drafts across
+batches in the same local database.
+
+### Audit an agent’s proposed actions offline
+
+A support agent wants to send an update. The reviewer’s key says the case needs
+escalation. [Run an action audit](docs/RELEASE_REVIEW.md) to catch that mistake,
+inspect the case privately and share a report with the case identifiers removed.
+The browser preview and recorded audit work without a server or model credentials.
+
+```sh
+python scripts/build_review.py --out atlas-data/atlas.pyz
+python -I atlas-data/atlas.pyz review desk --out atlas-data/preview.html
+python -I atlas-data/atlas.pyz review trial --out atlas-data/trial
+```
+
+Open `atlas-data/preview.html` to catch two new errors hidden by an unchanged
+score. Load a key, candidate CSV and optional previous export to inspect
+your own cases. [Record and replay both versions](docs/RELEASE_REVIEW.md#compare-two-agent-versions)
+or open `atlas-data/trial/index.html` for the original positive and negative controls.
+Python 3.11+ is sufficient. A match still requires a human decision.
+
+For an engineering release, [compare a proposal to CIRCLE, DRR and Lop Nur Twin
+measurements](docs/RELEASE_REVIEW.md#check-a-release-proposal).
+
 ![Offline R.A.I.N. ATLAS observatory showing a challenged synchronization claim, its evidence, reproduction and verdict](docs/demonstration/evidence-explorer.png)
 
 *This is a screenshot of the actual offline observatory, not a product mockup. The [recorded demonstration](docs/demonstration/) is a standalone HTML review snapshot: clone or download the repository, then open `docs/demonstration/index.html` locally.*
