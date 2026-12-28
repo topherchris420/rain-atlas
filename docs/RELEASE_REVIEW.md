@@ -262,6 +262,37 @@ producers, use that producer’s `--verify` command with a trusted copy of its
 inputs and the original settings to recompute measurements. A party able
 to change all three files could otherwise provide a consistent false report.
 
+### Package the measurement tools for an offline machine
+
+From trusted sibling checkouts with the producer commands, run
+
+```sh
+python -I scripts/pack_producers.py --repos .. --out atlas-data/producers
+```
+
+Save the printed SHA-256 of `FILES.sha256` separately. Take the **whole**
+`producers` directory to the test machine. Verify the manifest against that
+digest and its entries against the files before executing the code. The
+builder copies a fixed set of sources, templates, licenses and notices.
+Check out each project at a reviewed revision before packaging. Do not
+allow an agent to write to the tools directory.
+
+The timing tools use Python 3.11+ and NumPy. A fresh Python 3.12 environment
+with NumPy 2.5.5 is sufficient for the included controls. The evidence
+challenge uses Node 22.18+ or Bun with no package install. These commands
+read the installed sources without fetching models or loading the web app.
+
+```sh
+python -IB atlas-data/producers/timing.py clock --demo steady --subject bench-02 --out atlas-data/clock
+python -IB atlas-data/producers/timing.py delay --demo steady --subject bench-02 --out atlas-data/delay
+node atlas-data/producers/evidence.mjs --demo careful --subject bench-02 --out atlas-data/twin
+```
+
+Open each `index.html` locally. Supply `--help` for external input and
+read-only verification options. Keep captures, reports and verification
+logs private. The compact tools include only the measurement paths.
+The portable ATLAS reviewer itself still needs only Python 3.11+.
+
 ### Regenerate all six measurements
 
 The following **developer test executes local code**. Review and install
