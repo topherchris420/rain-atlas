@@ -38,8 +38,10 @@ jobs:
           - 5432/tcp
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           python-version: ${{ matrix.python }}
       - run: |
@@ -69,33 +71,59 @@ jobs:
           customer/bin/atlas-audit doctor
 
   console:
-    name: Console, access and deployment checks
+    name: Console, private intake and accessibility
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
+    # Playwright v1.62.1-noble includes all browser libraries. Keep this digest
+    # in sync with tests/package-lock.json to avoid runner-wide apt upgrades.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --shm-size=1g
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: audit/tests/package-lock.json
       - name: Install the locked service and browser tests
         run: |
           uv sync --locked --no-editable --reinstall-package atlas-audit
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
           npm ci --prefix tests --ignore-scripts --no-audit
-      - name: Install Chromium, Firefox, WebKit and system libraries
-        run: |
-          tests/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       - name: Check role-specific journeys, downloads and accessibility in three engines
         run: |
           for browser in chromium firefox webkit; do
             ATLAS_QA_BROWSER="$browser" node tests/browser.cjs
           done
+
+  delivery:
+    name: Offline installers, access and encrypted recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: audit/tests/package-lock.json
+      - name: Prepare the host for the Chromium installation test
+        run: |
+          uv sync --locked --no-editable --reinstall-package atlas-audit
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          npm ci --prefix tests --ignore-scripts --no-audit
+          echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+          tests/node_modules/.bin/playwright install --only-shell chromium
       - name: Build and verify the two customer packages
         run: |
           ATLAS_WHEELHOUSE_OUT="$RUNNER_TEMP/wheels" ./deploy/atlas build
