@@ -49,7 +49,7 @@ def _arguments(raw: str) -> dict:
     return contract.decode(raw.encode("utf-8"))
 
 
-def _parse(call: dict, style: str) -> tuple[str, dict]:
+def parse_call(call: dict, style: str) -> tuple[str, dict]:
     if not isinstance(call, dict):
         raise ValueError("expected a completed function call")
     if style == "responses":
@@ -99,7 +99,7 @@ def project(batch: dict, *, limit: int) -> list[dict]:
             contract.fields(bound, "case_id recipient_id call", "host binding")
             for field in ("case_id", "recipient_id"):
                 contract.token(bound[field], contract.IDENTIFIER, "host " + field)
-            identity, arguments = _parse(bound["call"], batch["format"])
+            identity, arguments = parse_call(bound["call"], batch["format"])
         except ValueError as exc:
             raise ValueError(f"call {index} refused. {exc}") from exc
         result.append(

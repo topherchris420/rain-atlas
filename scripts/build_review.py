@@ -16,6 +16,7 @@ FILES = (
     "canonical.py",
     "guard/__init__.py",
     "guard/calls.py",
+    "guard/capture.py",
     "guard/cli.py",
     "guard/example.py",
     "guard/files.py",

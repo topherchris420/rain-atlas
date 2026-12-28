@@ -214,6 +214,51 @@ produced it. Use scripted `guard demo --format chat` and
 `guard demo --format messages` with fresh output directories to test the
 other formats before connecting an application.
 
+### Capture a Python SDK response in memory
+
+Use `capture_calls` on the trusted application side. Each tuple carries the
+ticket and recipient the host already authenticated, followed by a completed
+response dictionary. Pass **all** applicable turns together. A turn without
+a proposed tool belongs in a separate handling path.
+
+```python
+from pathlib import Path
+from rain_atlas.canonical import canonical_bytes
+from rain_atlas.guard import capture_calls
+
+capture = capture_calls(
+    "responses",
+    workspace="support-east",
+    turns=[
+        (case_id, recipient_id, response.model_dump(mode="json", by_alias=True))
+        for case_id, recipient_id, response in completed_turns
+    ],
+)
+with Path("private/captured.json").open("xb") as file:
+    file.write(canonical_bytes(capture))
+```
+
+Screen the returned dictionary directly or use `guard screen --calls` with
+the saved file. Keep the full responses in the host. The export includes
+only the bound calls. The helper omits conversation text, usage and unrelated
+metadata. It preserves parallel proposals and refuses the entire capture if
+a turn fails validation. It cannot prove that the host supplied every turn.
+
+- `responses` requires a completed response with completed direct function
+  calls. Reasoning items are discarded. Additional output types, namespaces,
+  asynchronous calls and programmatic callers are refused.
+- `chat` requires exactly one assistant choice ending in `tool_calls`.
+  Refusals and legacy `function_call` messages are refused.
+- `messages` requires an assistant message ending in `tool_use`. Text and
+  thinking blocks are discarded. Server tools and toolsets are refused.
+
+To check interoperability without accounts, install the optional SDKs in a
+development environment and run `python scripts/check_support_sdks.py`.
+The check validates the three definitions, constructs 24 fictional calls
+using SDK response models and compares every capture with its manual fixture.
+Tested with `openai==3.76.1` and `anthropic==2.25.0`. The helper itself
+uses only the standard library. No SDK is required to review saved calls.
+
 ## Use in a Python application
 
 The package exposes `rain_atlas.guard.screen` and `resolve`. Pass decoded JSON
