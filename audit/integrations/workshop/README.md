@@ -111,3 +111,15 @@ for another page. An out-of-range page fails before an output file is created.
 ## Manual review notes
 
 The optional [review worksheet](REVIEW-WORKSHEET.md) records coverage, source references, observations, uncertainty and follow-up. Copy it to an authorized private location before filling it in; protect the completed copy like the inputs.
+
+## Experimental pytest XML inventory
+
+`python audit/integrations/workshop/pytest_inventory.py input.xml inventory.json`
+
+This separate offline tool inventories a narrow, namespaceless pytest-style document. It is not integrated into the preview and does not validate a JUnit schema or establish outcomes, authenticity, common build binding, or release readiness.
+
+It records the raw input SHA-256, suite and testcase attributes as strings, and immediate child names. Child content and nested details are omitted; inspect the original. Attributes may contain sensitive data: protect the output like the input.
+
+It requires a `testsuites` root with at least one direct `testsuite`; testcases must be direct suite children. DTDs, namespaces, malformed XML and misplaced suites or cases are rejected. Limits: 1 MiB, 1,000 suites, 10,000 cases and depth 64.
+
+The destination must be new. A write failure may leave a partial file; check the exit status. Suite child-name lists exclude testcase elements, which are listed separately.
