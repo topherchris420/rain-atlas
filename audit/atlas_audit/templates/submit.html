@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Check a build{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'builds' ws.slug %}">{% icon 'left' %} Build reviews</a>
+<div class="heading"><div><h1>Check a build</h1><p>Score a candidate against a fixed reference and its review rules.</p></div></div>
+<div class="columns">
+<section class="card pad"><h2>Submission</h2>
+{% if options %}
+<form class="fields" method="post" enctype="multipart/form-data">
+{% csrf_token %}<input type="hidden" name="retry" value="{{ retry }}">
+<label>Test suite<select required name="suite">{% for suite in options %}<option value="{{ suite.pk }}/{{ suite.event.digest }}"{% if selected == suite.id|stringformat:"s" %} selected{% endif %}>{{ suite.name }} · {{ suite.event.receipt.body.data.spec.cases }} cases</option>{% endfor %}</select></label>
+<div class="duo"><label>Build ID<input required maxlength="64" name="build" placeholder="agent-2.1.0" autocomplete="off"><small>Unique within the suite.</small></label>
+<label>Model ID<input required maxlength="64" name="model" placeholder="routing-v2" autocomplete="off"><small>Use a versioned identifier.</small></label></div>
+<label>Candidate actions<input type="file" required name="answers" accept=".csv,text/csv"><small>UTF-8 CSV up to 2 MiB, with one proposed answer per case.</small></label>
+<label>Artifact digest<input name="artifact" required spellcheck="false" id="artifact" pattern="sha256:[0-9a-f]{64}" placeholder="sha256:…"><small>Compute the digest of the exact release file with <code>atlas-audit digest FILE</code>.</small></label>
+<div class="local-hash" hidden><label>Or calculate in this browser<input type="file" id="hash-file"><small>Up to 64 MiB. The file stays on this device.</small></label><p aria-live="polite" id="hash-status"></p></div>
+<div class="actions"><button class="primary">{% icon 'builds' %} Run checks</button><a href="{% url 'builds' ws.slug %}">Cancel</a></div>
+</form>
+{% else %}<p>Ask an owner to register an active suite first.</p><a href="{% url 'suites' ws.slug %}">Open test suites {% icon 'arrow' %}</a>{% endif %}</section>
+<aside class="stack">
+{% if ws.demo %}<section class="card pad"><h2>Try the sample</h2><p>Save a CSV. Use that file as both your candidate actions and the local example artifact.</p><p><a href="{% url 'example' ws.slug 'candidate.csv' %}">{% icon "download" %} Candidate with errors</a></p><p><a href="{% url 'example' ws.slug 'corrected.csv' %}">{% icon "download" %} Corrected candidate</a></p></section>{% endif %}
+<section class="card pad"><h2>What gets checked</h2><p>Use the header below. Every omitted case counts as a missing answer.</p><pre>case_id,action,evidence_id
+T001,send_update,S1
+T002,escalate,</pre><p>Only opaque identifiers belong here. Leave out names, messages and credentials.</p></section>
+<section class="card pad"><h2>Release automation</h2><p>Browser submissions are for manual review. To authorize deployment, submit from your pipeline and check the current gate just before release.</p><a href="{% url 'connect' ws.slug %}">Integration guide {% icon 'arrow' %}</a></section>
+</aside></div>
+{% endblock %}

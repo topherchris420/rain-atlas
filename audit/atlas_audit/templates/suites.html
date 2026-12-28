@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Test suites</h1><p>Set the expected actions and limits before a build is submitted.</p></div>{% if is_owner %}<a class="button primary" href="#new">{% icon 'plus' %} Register a suite</a>{% endif %}</div>
+<section class="card">
+<div class="card-head"><h2>Registered suites <span class="count">{{ listing.paginator.count }}</span></h2></div>
+{% if listing %}<div class="table-wrap" tabindex="0" role="region" aria-label="Registered suites"><table><thead><tr><th>Suite</th><th>Cases</th><th>Baseline</th><th>Escalation limit</th><th>New error limit</th><th>Status</th></tr></thead>
+<tbody>{% for item in listing %}<tr><td><a class="lead" href="{% url 'suite' ws.slug item.pk %}">{{ item.name }}</a><small>{{ item.event.at|date:"M j, Y" }}</small></td>
+<td>{{ item.spec.cases|pretty }}</td><td>{% if item.spec.baseline %}{{ item.spec.baseline.correct }} / {{ item.spec.cases }} correct{% else %}None{% endif %}</td>
+<td>{{ item.spec.max_excess_escalations }}</td><td>{{ item.spec.max_regressions }}</td>
+<td>{% if item.retired_id %}<span class="pill">Retired</span>{% else %}<span class="pill APPROVED">Active</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No test suites yet. An owner can register the first reference.</div>{% endif %}
+{% include "pages.html" %}</section>
+<div class="columns">
+{% if is_owner %}
+<section class="card pad" id="new"><h2>Register a suite</h2>
+<p>Each revision gets a new name and a permanent, signed pin. To replace it later, register another revision and retire this one.</p>
+<form class="fields" method="post" enctype="multipart/form-data">
+{% csrf_token %}<label>Suite name<input required maxlength="64" name="name" placeholder="support-v2" autocomplete="off"><small>Use letters, digits, periods, underscores or hyphens. Start with a letter or digit.</small></label>
+<label>Reference CSV<input required type="file" name="reference" accept=".csv,text/csv"><small>Expected actions for 1 to 4,096 unique cases. Maximum 2 MiB.</small></label>
+<label>Baseline CSV <span class="optional">Optional</span><input type="file" name="baseline" accept=".csv,text/csv"><small>Answers from the comparison build. Omitted cases count as missing.</small></label>
+<div class="duo">
+<label>Extra escalations allowed<input required type="number" name="excess" min="0" max="4095" value="0"></label>
+<label>New errors allowed<input required type="number" name="regressions" min="0" max="4095" value="0"></label></div>
+<small>Start at zero. Only unnecessary escalations can be allowed. A new error allowance requires a baseline and cannot exceed the escalation allowance.</small>
+<button class="primary">{% icon 'lock' %} Register suite</button></form></section>
+{% endif %}
+<aside class="stack">
+<section class="card pad"><h2>CSV format</h2><p>Use UTF-8 and opaque IDs only. Reference actions must cite evidence, except <code>escalate</code> which leaves that field empty.</p>
+<pre>case_id,action,evidence_id
+T001,send_update,S1
+T002,escalate,</pre>
+{% if ws.demo %}<p><a href="{% url 'example' ws.slug 'reference.csv' %}">{% icon 'download' %} Reference CSV</a></p>
+<p><a href="{% url 'example' ws.slug 'baseline.csv' %}">{% icon 'download' %} Baseline CSV</a></p>{% endif %}</section>
+<section class="card pad"><h2>Always on hold</h2><ul class="list"><li>Missed escalation</li><li>Missing answer</li><li>Wrong action</li><li>Wrong citation</li></ul><p>Every case counts. Owners cannot waive these failures.</p></section>
+</aside></div>
+{% endblock %}

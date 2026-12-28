@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="login-shell">
+<section class="login-art">{% include "brand.html" %}
+<div><div class="orbit" aria-hidden="true">
+<svg viewBox="0 0 440 267" fill="none"><defs><pattern id="net" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#9df3c7" opacity=".22"/></pattern></defs><rect width="440" height="267" fill="url(#net)"/>
+<g stroke="#82d9c0" stroke-width="1.2"><path d="m54 141 162-83 170 83-170 84z" opacity=".2"/><path d="m54 122 162-83 170 83-170 84z" opacity=".45"/><path d="m54 103 162-83 170 83-170 84z" fill="#133234"/>
+<path d="M216 20v205M54 103v38M386 103v38m-285-14 163-83m-120 103 162-83m-116 106 162-83M96 82l165 83M138 60l165 83M179 38l165 83" opacity=".24"/></g>
+<g stroke="#bdec79" stroke-width="2.5"><path d="m54 103 87 43 81-42 42 21 79-42" stroke-dasharray="4 4"/><path d="M220 103V47"/></g>
+<g fill="#bdec79"><circle cx="54" cy="103" r="4"/><circle cx="141" cy="146" r="5"/><circle cx="221" cy="104" r="5"/><circle cx="264" cy="125" r="5"/><circle cx="343" cy="83" r="5"/><circle cx="220" cy="47" r="17"/></g><path d="m212 47 5 5 11-11" stroke="#142e30" stroke-width="3" stroke-linecap="round"/></svg>
+</div>
+<h2>Every decision leaves<br> a record.</h2>
+<p>Check agent behavior, review exceptions and verify the evidence for each release.</p></div>
+<small>Vers3Dynamics &nbsp; / &nbsp; Self-hosted installation</small>
+</section>
+<section class="login-side">
+<div class="welcome">
+<div class="eyebrow">{% icon "lock" %} Secure console</div>
+<h1>Sign in</h1><p>Use your organization’s ATLAS account.</p>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+{% if sso %}<a class="button primary full" href="{% url 'sso' %}">Continue with single sign-on {% icon "arrow" %}</a>{% endif %}
+{% if login_mode != "oidc" %}
+{% if sso %}<div class="divider">or use a local account</div>{% endif %}
+<form class="fields" method="post" action="{% url 'login' %}">
+{% csrf_token %}
+<label>Username<input required name="username" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+<label>Password<input required name="password" type="password" maxlength="512" autocomplete="current-password"></label>
+<button class="primary full">Sign in {% icon "arrow" %}</button>
+</form>
+{% endif %}
+<p class="muted small">Need access? Contact the operator of your installation.</p>
+</div>
+</section>
+</div>
+{% endblock %}

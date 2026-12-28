@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{{ record.data.build }} · ATLAS review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f1;color:#193235;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:940px;margin:30px auto;background:white;padding:0 5% 40px;box-shadow:0 6px 18px #2035350a}header,footer,.lead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+header{border-top:6px solid #0a6559;border-bottom:1px solid #cbd9d7;padding:26px 0 18px;color:#466469}header b{color:#143737;letter-spacing:2px}h1,h2,p{margin:0;overflow-wrap:anywhere}h1{font-size:30px;letter-spacing:-.03em}h2{font-size:18px;margin:22px 0 8px}p{color:#486064;margin:6px 0}small,.small{font-size:13px}strong{font-weight:650}
+.lead{padding:20px 0 10px}.status{padding:8px 13px;background:#ecf2f3;color:#305058;border-radius:7px;font-weight:650}.HOLD,.REJECTED,.REVOKED{color:#952d23;background:#fbeae7}.APPROVED{color:#0d604d;background:#ddf5ed}.PENDING{color:#744702;background:#fff4db}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);background:#eef5f4;gap:14px;border-radius:8px;padding:18px 20px;margin:10px 0} .strip span{font-size:13px;color:#476064}.strip b{display:block;font-size:22px;line-height:1.3;color:#123a34}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}td,th{padding:7px 10px;border-bottom:1px solid #e0e9e7;overflow-wrap:anywhere}th{background:#f4f7f6;font-weight:600}.numbers td:not(:first-child),.numbers th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.note{border-left:3px solid #2b8270;background:#f5faf8;padding:11px 16px;margin:14px 0}
+dl{font-size:13px;display:grid;grid-template-columns:142px minmax(0,1fr);gap:7px;margin:12px 0}dt{font-weight:600}dd{margin:0}
+dd,code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:12px}code{display:block;padding:12px;background:#eff5f4}footer{margin-top:24px;padding-top:12px;border-top:1px solid #d8e3e1;color:#486064;font-size:12px}
+@media(max-width:600px){main{margin:0}.strip{grid-template-columns:1fr}dl{grid-template-columns:1fr}dd{margin-bottom:6px}td,th{padding:5px;font-size:12px}}
+@page{margin:16mm} @media print{body{background:white;font-size:11pt}main{padding:0;max-width:none;margin:0;box-shadow:none}header{padding-top:14px}h2{break-after:avoid}tr,.note,section,.strip,dl{break-inside:avoid}.record{break-before:page}dd,code{font-size:9pt}}
+</style></head><body>
+<main>
+<header><b>ATLAS &nbsp; / &nbsp; AUDIT</b><span>Agent release review &nbsp; · &nbsp; #{{ summary.sequence }}</span></header>
+<div class="lead"><div><h1>{{ record.data.build }}</h1><p>{{ record.data.model }} &nbsp;·&nbsp; {{ spec.name }}</p></div>
+<span class="status {{ state }}">{{ title }}</span></div>
+{% if example %}<p class="note"><strong>Practice workspace.</strong> These are fictional inputs. This workspace cannot authorize releases.</p>{% endif %}
+<div class="strip"><span>Correct actions<b>{{ percent }}%</b>{{ result.metrics.correct }} of {{ spec.cases }} cases</span>
+{% if result.changes %}<span>New errors<b>{{ result.changes.regression }}</b>{{ result.changes.persistent }} still wrong</span><span>Fixes<b>{{ result.changes.fixed }}</b>{{ result.changes.stable }} still correct</span>
+{% else %}<span>Total cases<b>{{ spec.cases }}</b>All expected cases count</span><span>Comparison build<b>None</b>No change analysis</span>{% endif %}</div>
+{% if failures %}<div class="note"><strong>Release checks that failed</strong><p>{{ failures|join:" · " }}</p></div>{% endif %}
+<h2>Case outcomes</h2>
+<table class="numbers"><thead><tr><th>Finding</th>{% if spec.baseline %}<th>Baseline</th>{% endif %}<th>Candidate</th></tr></thead>
+<tbody>{% for label,n,old in findings %}<tr><td>{{ label }}</td>{% if spec.baseline %}<td>{{ old }}</td>{% endif %}<td>{{ n }}</td></tr>{% endfor %}</tbody></table>
+<h2>Review rules</h2>
+<p>Missing answers, missed escalations, wrong actions and wrong citations always block a release. This suite allows {{ spec.max_excess_escalations }} unnecessary escalations{% if spec.baseline %} and {{ spec.max_regressions }} new errors{% endif %}. Passing checks require independent review.</p>
+<h2>Decision history</h2>
+<table><thead><tr><th>Event</th><th>Actor</th><th>Change ticket</th><th>UTC</th></tr></thead>
+<tbody><tr><td>Submitted</td><td>{{ record.actor }}</td><td>—</td><td>{{ record.at }}</td></tr>
+{% for e in decisions %}<tr><td>{{ e.kind }} · {{ e.data.reason }}</td><td>{{ e.actor }}</td><td>{{ e.data.ticket }}</td><td>{{ e.at }}</td></tr>
+{% if e.data.valid_until %}<tr><td colspan="4">Original approval expiry &nbsp; {{ e.data.valid_until }}</td></tr>{% endif %}{% endfor %}</tbody></table>
+<p class="small">Status captured at {{ summary.at }}. Later revocations or expiry can close a gate. Require a fresh gate check before deployment.</p>
+<div class="record">
+<h2>Evidence identifiers</h2>
+<p>Use these identifiers to reconcile the report with the installation’s signed event history.</p>
+<dl>
+<dt>Workspace</dt><dd>{{ record.workspace }}</dd>
+<dt>Run</dt><dd>{{ record.resource }}</dd>
+<dt>Build artifact</dt><dd>{{ record.data.artifact }}</dd>
+<dt>Suite pin</dt><dd>{{ record.data.suite_pin }}</dd>
+<dt>Reference</dt><dd>{{ spec.reference_sha256 }}</dd>
+{% if spec.baseline %}<dt>Baseline</dt><dd>{{ spec.baseline_sha256 }}</dd>{% endif %}
+<dt>Submitted actions</dt><dd>{{ result.answers_sha256 }}</dd>
+<dt>Findings</dt><dd>{{ result.outcomes_sha256 }}</dd>
+<dt>Run pin</dt><dd>{{ run_digest }}</dd>
+<dt>Export event</dt><dd>{{ snapshot_digest }}</dd>
+<dt>Signing key ID</dt><dd>{{ key_id }}</dd>
+</dl>
+<h2>Independent verification</h2>
+<p>Keep the original ZIP file. Obtain the installation’s public key from a trusted administrator through a separate channel. Run the following command with your own file names.</p>
+<code>atlas-audit verify review.zip --public-key atlas-public.pem</code>
+<p>The signed manifest covers both this HTML report and its JSON evidence. Verify the original packet before relying on the report. Printing a copy does not preserve its signature.</p>
+<h2>Scope of this review</h2>
+<p>ATLAS compares submitted action and evidence identifiers with an operator-defined answer key. The submitting system is responsible for linking those actions to the artifact. The reviewer is responsible for the reference’s quality and relevance.</p>
+<p>This packet omits case rows. Reproducing the score requires a separate private export from an authorized reviewer. A matching score cannot establish a model’s internal reasoning, performance on untested inputs or legal compliance.</p>
+<footer><strong>Vers3Dynamics</strong><span>ATLAS Audit &nbsp; / &nbsp; Redacted review packet</span></footer>
+</div></main></body></html>

@@ -1,0 +1,50 @@
+[project]
+name = "atlas-audit"
+version = "0.2.0rc1"
+description = "ATLAS Audit from Vers3Dynamics. Self-hosted review gates and signed evidence for AI agents."
+requires-python = ">=3.11"
+license = "MIT"
+readme = "README.md"
+authors = [{ name = "Vers3Dynamics" }]
+dependencies = [
+  "Django>=5.2.12,<5.3",
+  "cryptography>=46.0.5,<51",
+  "psycopg[binary]>=3.2.10,<4",
+  "waitress>=3.0.2,<4",
+  "PyJWT[crypto]>=2.12,<3",
+  "httpx>=0.28.1,<0.29",
+]
+
+[project.scripts]
+atlas-audit = "atlas_audit.cli:main"
+
+[project.urls]
+Source = "https://github.com/topherchris420/rain-atlas/tree/main/audit"
+
+[dependency-groups]
+backup = [
+    "pyrage>=1.4,<2",
+]
+dev = ["ruff>=0.17,<1", "hatchling>=1.27,<2", "coverage>=7.12,<8"]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.hooks.custom]
+[tool.hatch.build.targets.wheel]
+packages = ["atlas_audit"]
+[tool.hatch.build.targets.sdist]
+include = [
+  "atlas_audit", "hatch_build.py", "README.md", "API.md", "BILLING.md", "pyproject.toml", "tests", "LICENSE",
+  "deploy/README.md", "integrations/node"
+]
+exclude = ["tests/node_modules", "**/__pycache__", "**/*.pyc"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+extend-exclude = ["atlas_audit/migrations", "atlas_audit/engine"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "DJ", "UP"]

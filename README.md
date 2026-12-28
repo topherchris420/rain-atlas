@@ -13,6 +13,19 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
 
+### Install ATLAS Audit for a team
+
+[ATLAS Audit](audit/README.md) puts the same action checks behind a self-hosted
+review console and a signed deployment gate. An owner registers the reference.
+A pipeline submits proposed actions and a build digest. A separate reviewer can
+approve a passing build or revoke that approval. The deployment runner verifies
+a fresh response for those exact bytes. The service is packaged separately from
+the research workbench.
+
+Use the [local install](audit/README.md#run-locally) for a first look or the
+[PostgreSQL installation](audit/deploy/README.md) for a team. The optional
+practice workspace has fictional cases and cannot authorize deployments.
+
 ### Review a support queue offline
 
 Start with [two small CSVs](docs/SUPPORT_QUEUE.md#find-gaps-from-two-csv-exports).

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Support checks</h1><p>Check proposed updates against today’s tickets, recipients and authorized templates.</p></div>
+{% if is_owner %}<a class="button" href="#publish">{% icon 'upload' %} Publish catalog</a>{% endif %}</div>
+<div class="two">
+<section class="card pad">
+<div class="title-line"><h2>Trusted catalog</h2>{% if current %}<span class="pill APPROVED">Current</span>{% elif active %}<span class="pill">Expired</span>{% endif %}</div>
+{% if info %}
+<h3>{{ info.revision }}</h3><p>{{ info.as_of }} UTC &nbsp;·&nbsp; {{ info.cases }} tickets &nbsp;·&nbsp; {{ info.sources }} sources</p>
+<div class="micro">Catalog pin</div>{% include "pin.html" with value=active.event.digest label="catalog pin" %}
+{% else %}<p>An owner must publish a catalog for this workspace before any proposals can be checked.</p>{% endif %}
+<p class="small">Replacement or a new UTC day immediately closes access to prior draft references.</p>
+</section>
+<section class="card pad"><h2>Check proposals</h2>
+{% if can_submit and current %}
+<form method="post" enctype="multipart/form-data" class="fields">{% csrf_token %}
+<input type="hidden" name="operation" value="screen"><input type="hidden" name="retry" value="{{ retry }}"><input type="hidden" name="pin" value="{{ active.event.digest }}">
+<label>Proposal batch<input required type="file" name="proposals" accept=".json,application/json"><small>JSON with up to 2,048 requests or typed calls. Maximum 2 MiB.</small></label>
+<div class="actions"><button class="primary">{% icon 'shield' %} Run preflight</button>{% if ws.demo %}<a href="{% url 'example' ws.slug 'proposals.json' %}">Sample proposals {% icon 'download' %}</a>{% endif %}</div>
+</form>
+{% elif not current %}<p>Waiting for a catalog dated {{ today|date:"Y-m-d" }} UTC.</p>
+{% else %}<p>Owners and engineers can submit proposals. Review earlier checks below.</p>{% endif %}</section>
+</div>
+<section class="card">
+<div class="card-head"><h2>Screening history</h2></div>
+{% if listing %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Past screenings"><table><thead><tr><th>Batch</th><th>Catalog</th><th>Requests</th><th>Blocked</th><th>Eligible</th><th>Status</th></tr></thead>
+<tbody>{% for row in listing %}<tr><td><a class="lead" href="{% url 'screening' ws.slug row.id %}">Batch #{{ row.event.number }}</a><small>{{ row.event.at|date:"M j, H:i" }}</small></td>
+<td>{{ row.catalog.event.receipt.body.data.revision }}</td><td>{{ row.result.requests }}</td>
+<td>{{ row.result.blocked }}</td><td>{{ row.eligible }}</td><td><span class="pill {{ row.state }}">{{ row.label }}</span></td></tr>{% endfor %}
+</tbody></table></div>{% include "pages.html" %}
+{% else %}<div class="empty">Screening results will appear here.</div>{% endif %}</section>
+{% if is_owner %}<section class="card pad" id="publish"><h2>Publish a catalog</h2>
+<p>Use current records from the trusted host. Replace message text with template digests. Include only opaque identifiers and dates. Each publication replaces the previous revision.</p>
+<form method="post" enctype="multipart/form-data" class="fields">{% csrf_token %}
+<input type="hidden" name="operation" value="publish"><input type="hidden" name="pin" value="{{ active.event.digest|default:'' }}">
+<label>Today’s catalog JSON<input type="file" required name="catalog" accept=".json,application/json"></label>
+<div class="actions"><button class="primary">{% icon 'upload' %} {% if active %}Replace catalog{% else %}Publish catalog{% endif %}</button>
+{% if ws.demo %}<a href="{% url 'example' ws.slug 'catalog.json' %}">Download sample {% icon 'download' %}</a>{% endif %}
+<a href="{% url 'connect' ws.slug %}#support">View format {% icon 'arrow' %}</a></div>
+</form></section>{% endif %}
+{% endblock %}
