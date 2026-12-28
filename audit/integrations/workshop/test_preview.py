@@ -28,6 +28,7 @@ class PreviewTests(unittest.TestCase):
     def test_review_queue(self):
         rows = [{"case_id": f"case-{i}", "change": "regression"} for i in range(12)]
         rows[0]["case_id"] = "<img>"
+        rows[0].update({"expected_action": "expected", "expected_evidence": "<script>", "previous_action": "before", "previous_evidence": "old", "candidate_action": "after", "candidate_evidence": "new", "omitted": "private"})
         changes = [{"status": "regressed", "metric": "<script>", "baseline": 10, "current": 12}, None, {"status": "improved"}]
         queue = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": changes}})
         self.assertIn("Showing 10 of 12", queue)
@@ -37,6 +38,10 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", queue)
         self.assertNotIn("<script>", queue)
         self.assertIn("&quot;current&quot;: 12", queue)
+        for field in ("expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence"):
+            self.assertIn(f"&quot;{field}&quot;", queue)
+        self.assertIn("&quot;candidate_action&quot;: &quot;after&quot;", queue)
+        self.assertNotIn("private", queue)
 
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):

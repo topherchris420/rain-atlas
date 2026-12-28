@@ -17,7 +17,7 @@ def review_queue(witness):
     changes = witness["eaiv"].get("changes", [])
     eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
     out = ['<h2>Reported regressions / review queue</h2>', '<p>Selected by source labels only, not verified or linked across sources. First 10 per source, in source order. Omitted fields and other records remain in the source streams below.</p>']
-    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "change_pct", "provenance"))):
+    for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "change_pct", "provenance"))):
         out.append('<section><h3>' + name + '</h3><p>Showing ' + str(min(10, len(rows))) + ' of ' + str(len(rows)) + ' reported regressions</p>')
         for row in rows[:10]:
             summary = {k: row[k] for k in fields if k in row}
@@ -45,7 +45,7 @@ h1{font-size:clamp(2.4rem,4.5vw,3.8rem);line-height:1.05;letter-spacing:-.045em;
 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card:first-child{background:#eef1ef}li{overflow-wrap:anywhere}
 main>h2{margin:48px 0 16px;padding-top:18px;border-top:1px solid var(--line);font-size:1.1rem}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:16px 0;font-weight:700}summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;font: .82rem/1.5 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;font: 1rem/1.5 ui-monospace,monospace}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
