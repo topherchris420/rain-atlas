@@ -103,3 +103,7 @@ Use `--queue-page N` to generate a 1-based page (default 1) into a new file.
 The page count follows the longer filtered source; each source is sliced independently,
 so one source can show zero rows. The static HTML has no page controls: rerun the command
 for another page. An out-of-range page fails before an output file is created.
+
+## Manual review notes
+
+The optional [review worksheet](REVIEW-WORKSHEET.md) records coverage, source references, observations, uncertainty and follow-up. Copy it to an authorized private location before filling it in; protect the completed copy like the inputs.

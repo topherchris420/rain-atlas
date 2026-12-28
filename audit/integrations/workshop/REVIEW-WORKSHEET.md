@@ -1,0 +1,30 @@
+# Review worksheet
+
+Copy this blank template to an authorized private location before use. Protect the completed copy like the inputs; do not commit or upload it.
+
+This is a review aid, not an approval or release gate. Hashes identify bytes, not authenticity or a common build. Verify sources independently.
+
+## Context and coverage
+
+- Review date / reviewer alias:
+- ATLAS paired SHA-256:
+- EAIV comparison SHA-256:
+- Source authenticity and build relationship evidence / unknowns:
+- Queue pages and source records reviewed:
+- Records not reviewed and reason:
+
+## Finding (copy this section for each)
+
+- Finding ID and question:
+- Source (ATLAS or EAIV), page, case/metric and source location:
+- Reported observation, with evidence reference:
+- Interpretation and potential impact (separate from observation):
+- Contradicting evidence / alternative explanation:
+- Unknowns and next check:
+- Status / follow-up owner and date:
+
+## Review summary
+
+- Findings logged (or none identified):
+- Remaining questions and limitations:
+- Follow-up needed:
