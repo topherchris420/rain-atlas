@@ -13,6 +13,7 @@ building, so a release publishes exactly the files that were checked.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -86,6 +87,25 @@ def main() -> None:
         run(atlas, "review", "demo", "--out", "reviews", cwd=outside, env=env)
         run(atlas, "review", "desk", "--out", "desk.html", cwd=outside, env=env)
         run(atlas, "review", "trial", "--out", "trial", cwd=outside, env=env)
+        control = json.loads(
+            run(
+                atlas,
+                "review",
+                "pair",
+                "--reference",
+                "trial/support-01/private/reference.csv",
+                "--before",
+                "trial/support-01/private/input.csv",
+                "--after",
+                "trial/support-02/private/input.csv",
+                "--out",
+                "paired",
+                cwd=outside,
+                env=env,
+            )
+        )
+        assert control["changes"]["fixed"] == 4
+        run(atlas, "review", "verify-pair", "paired", "--pin", control["pair_pin"], cwd=outside, env=env)
         run(
             atlas,
             "review",

@@ -20,13 +20,15 @@ The commands below use `atlas` for brevity. Substitute
 `python -I atlas-data/atlas.pyz` or, in a complete development environment,
 `uv run atlas`. Use a **new output directory** for each run.
 
-1. Open `atlas-data/preview.html` locally. Sample A gets eight of twelve
+1. Open `atlas-data/preview.html` locally. **Compare** shows two versions
+   with the same score. Filter to **New errors** to see the missed
+   escalation and wrong citation. Sample A gets eight of twelve
    support cases right. Filter by missed escalation to find the case that
    proposed a customer update when a person needed to intervene. Switch
    to Sample B to inspect a shuffled copy of the answer key.
 2. Select **Your files** for a private preview. The page loads no external
-   resources. It creates no ledger. Saving exceptions exports **private**
-   case rows. Clear the files when done.
+   resources. It creates no ledger. CSV downloads include **private**
+   rows. **Save summary** omits filenames and case rows. Clear the files when done.
 3. Open `atlas-data/support/index.html` for the recorded comparison.
    Inspect `support-01/private/exceptions.csv` inside that directory for the
    four errors. The second control matches all twelve cases. Both are
@@ -90,6 +92,31 @@ matched. The reference has three cases even if the agent returns fewer.
   value. The digest covers exact bytes, including line endings and row order.
   Save the returned `ledger_head` independently after the review.
 
+## Compare two agent versions
+
+Use one protected key and two independent exports in the format above.
+The resulting comparison includes every reference case even if it is
+missing from one or both exports.
+
+```sh
+atlas review pair --reference key.csv --before previous.csv --after candidate.csv \
+  --previous-id build-16 --candidate-id build-17 --out atlas-data/paired
+atlas review verify-pair atlas-data/paired --pin SAVED_PAIR_PIN
+```
+
+Keep the returned `pair_pin` separately. Replace `SAVED_PAIR_PIN` with it.
+Use `--expect-reference` on the first command to require a saved key hash.
+Open `review/index.html` for aggregate results. Keep `private/` restricted.
+It contains both recorded audits and the complete `changes.csv` join.
+Replay verifies both ledgers, all input files, private changes and both
+summary files against the single pin.
+
+A regression is a newly wrong case. A fix is a newly correct one. Persistent
+means wrong on both builds, even if the error changed. Stable means correct
+on both. Only the candidate determines the exit code. Try
+`atlas review pair --demo --out atlas-data/changes` for a scripted hold
+with two regressions and two fixes. Both versions match 8 of 12 cases.
+
 ## Reproduce the decision
 
 On the analyst's machine, replace `SAVED_HEAD` with the independently kept
@@ -122,12 +149,12 @@ and regenerate it for a consequential decision.
 
 | Command | Exit 0 | Exit 1 | Exit 2 |
 |---|---|---|---|
-| `audit` or `check` | Ready for human review | Hold with recorded reasons | Invalid input, pin mismatch or write failure |
-| `verify` | Valid replay, including a held decision | — | Invalid replay or pin |
+| `audit`, `pair` or `check` | Ready for human review | Hold with recorded reasons | Invalid input, pin mismatch or write failure |
+| `verify` or `verify-pair` | Valid replay, including a held decision | — | Invalid replay or pin |
 | `trial` or `demo` | Expected pair of controls | — | Control failure or invalid output |
 | `desk`, `fingerprint` or `compare` | Requested output created | — | Refused or invalid request |
 
-In a release pipeline, **only** the status of `audit` or `check` determines
+In a release pipeline, **only** the status of `audit`, `pair` or `check` determines
 eligibility for review. Hold on any incomplete step. A successful demo or
 verification must never release a build.
 

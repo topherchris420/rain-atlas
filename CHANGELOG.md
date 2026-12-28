@@ -9,6 +9,9 @@ All notable changes are recorded here. Versions follow semantic versioning.
 - `atlas review desk` builds a single-file browser preview. `trial` and `audit`
   score action and citation IDs against a private key, retain the exception
   rows locally and write a separate aggregate review.
+- `pair` detects regressions and fixes between agent exports even when the
+  total score is unchanged. `verify-pair` checks both audits and every change.
+  The browser can save either a private join or a summary with case rows removed.
 - `demo`, `fingerprint`, `check`, `verify` and `compare` evaluate proposed
   measurements against operator policies and replay decisions on the ATLAS
   ledger. The demo uses recorded synthetic CIRCLE, DRR and Twin controls.

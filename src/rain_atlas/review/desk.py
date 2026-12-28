@@ -7,7 +7,7 @@ import hashlib
 import json
 from importlib.resources import files
 
-from .actions import examples
+from .actions import examples, sample_update
 
 
 def _hash(text: str) -> str:
@@ -18,7 +18,7 @@ def render_desk() -> bytes:
     def asset(name: str) -> str:
         return files(__package__).joinpath(name).read_text(encoding="utf-8")
 
-    samples = json.dumps([v.decode("ascii") for v in examples()]).replace("<", r"\u003c")
+    samples = json.dumps([v.decode("ascii") for v in (*examples(), sample_update())]).replace("<", r"\u003c")
     css = asset("desk.css")
     script = asset("preview.js") + "\n" + asset("desk.js").replace("/*CONTROLS*/", samples)
     page = (

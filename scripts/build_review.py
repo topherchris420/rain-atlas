@@ -25,6 +25,7 @@ FILES = (
     "review/desk.html",
     "review/desk.js",
     "review/desk.py",
+    "review/paired.py",
     "review/pilot.json",
     "review/policy.py",
     "review/preview.js",

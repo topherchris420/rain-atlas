@@ -9,8 +9,10 @@ Use a private working directory with no concurrent writers. Check OS access
 controls, especially on shared machines and Windows. The tool does not
 encrypt files, sign records or enforce retention.
 
-The browser desk keeps case IDs in memory and can download a private
-exceptions CSV. Use a trusted browser profile and clear the files after use.
+The browser desk keeps case IDs in memory and can download private exceptions
+and change lists. Use a trusted browser profile and clear the files after use.
+Keep the full paired directory restricted. Only its top-level `review/` omits
+the private rows. A saved browser summary carries no ledger or authentication.
 The recorded review omits raw cases, yet identifiers, metrics and hashes
 can still be sensitive. Inspect exports before sharing. Digests are not a
 substitute for authentication or anonymization.

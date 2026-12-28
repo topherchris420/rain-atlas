@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ..ledger.store import LedgerError
 from .desk import render_desk
+from .paired import audit_pair, example_pair, verify_pair
 from .policy import fingerprint
 from .store import audit, check, compare, demo, load_inputs, trial, verify
 
@@ -29,6 +30,20 @@ def register(sub: argparse._SubParsersAction) -> None:
     audit_cmd.add_argument("--answers", type=Path, required=True, help="agent output CSV")
     audit_cmd.add_argument("--expect-reference", help="require this trusted sha256:... reference digest")
     audit_cmd.add_argument("--out", type=Path, required=True, help="new directory with private/ and review/")
+    both = commands.add_parser("pair", help="record new and fixed errors across two agent exports")
+    both.add_argument("--reference", type=Path, help="trusted operator CSV")
+    both.add_argument("--before", type=Path, help="previous agent CSV")
+    both.add_argument("--after", type=Path, help="candidate agent CSV")
+    both.add_argument("--previous-id", help="opaque ID for the previous build")
+    both.add_argument("--candidate-id", help="opaque ID for the candidate build")
+    both.add_argument("--expect-reference", help="require this trusted reference digest")
+    both.add_argument(
+        "--demo", action="store_true", help="scripted equal scores with two new errors (exit 1)"
+    )
+    both.add_argument("--out", type=Path, required=True, help="new directory with private/ and review/")
+    paired_replay = commands.add_parser("verify-pair", help="recheck a paired audit including all case rows")
+    paired_replay.add_argument("directory", type=Path)
+    paired_replay.add_argument("--pin", required=True, help="pair_pin saved separately at comparison time")
     example = commands.add_parser("demo", help="replay two recorded synthetic builds offline")
     example.add_argument("--out", type=Path, required=True, help="new directory")
     example.add_argument("--captures", type=Path, help="check matching raw control directories as well")
@@ -76,8 +91,55 @@ def _summary(result: tuple[dict, str]) -> dict:
     }
 
 
+def _pair(args: argparse.Namespace) -> int:
+    if args.demo:
+        if any(
+            v is not None
+            for v in (
+                args.reference,
+                args.before,
+                args.after,
+                args.previous_id,
+                args.candidate_id,
+                args.expect_reference,
+            )
+        ):
+            raise ValueError("--demo cannot be combined with file inputs or build IDs")
+        summary = example_pair(args.out)
+    else:
+        if not (args.reference and args.before and args.after):
+            raise ValueError("provide --reference, --before and --after, or use --demo")
+        summary = audit_pair(
+            out=args.out,
+            reference=args.reference,
+            before=args.before,
+            after=args.after,
+            previous_id="previous" if args.previous_id is None else args.previous_id,
+            candidate_id="candidate" if args.candidate_id is None else args.candidate_id,
+            expected=args.expect_reference,
+        )
+    print(
+        json.dumps(
+            {
+                **summary,
+                "report": str(args.out / "review/index.html"),
+                "private_rows": str(args.out / "private/changes.csv"),
+            },
+            indent=2,
+        )
+    )
+    return 0 if summary["status"] == "READY_FOR_REVIEW" else 1
+
+
 def _run(args: argparse.Namespace) -> int:
     try:
+        if args.command == "pair":
+            return _pair(args)
+        if args.command == "verify-pair":
+            print(
+                json.dumps({"integrity": "verified", **verify_pair(args.directory, pin=args.pin)}, indent=2)
+            )
+            return 0
         if args.command == "desk":
             page = render_desk()
             args.out.parent.mkdir(parents=True, exist_ok=True)

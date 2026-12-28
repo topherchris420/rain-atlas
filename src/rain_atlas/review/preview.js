@@ -57,3 +57,25 @@ function compareActions(reference, answers) {
   const exceptions = errors.map(row => '"' + row.join('","') + '"\n').join("");
   return {rows, metrics, exceptions};
 }
+
+// Both result lists use key order, even when the exports contain shuffled or missing rows.
+function compareVersions(reference, previous, candidate) {
+  const a = compareActions(reference, previous);
+  const b = compareActions(reference, candidate);
+  const counts = {regression: 0, fixed: 0, persistent: 0, stable: 0};
+  const details = new Map();
+  const changes = [["case_id", "expected_action", "expected_evidence",
+    "previous_action", "previous_evidence", "previous_finding",
+    "candidate_action", "candidate_evidence", "candidate_finding", "change"]];
+  for (let i = 0; i < b.rows.length; i++) {
+    const [id, expected, source, action, citation, outcome] = a.rows[i];
+    const current = b.rows[i];
+    const match = current[5] === "correct";
+    const change = outcome === "correct" ? (match ? "stable" : "regression") : (match ? "fixed" : "persistent");
+    counts[change]++;
+    details.set(id, {action, citation, outcome, change});
+    changes.push([id, expected, source, action, citation, outcome, ...current.slice(3), change]);
+  }
+  const csv = changes.map(row => '"' + row.join('","') + '"\n').join("");
+  return {...b, previous: a.metrics, details, counts, changes: csv};
+}

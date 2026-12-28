@@ -73,10 +73,35 @@ pre { padding: 12px; white-space: pre-wrap; background: #e6eeeb; border-radius: 
 footer { border-top: 1px solid var(--line); padding: 16px 0; font-size: .8rem }
 #importer, #error { padding: 20px; border-radius: 10px; margin-top: 16px }
 #importer { background: #fff; border: 1px solid var(--line) }
-.uploads { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-bottom: 10px }
+.uploads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) auto; align-items: end; gap: 16px; margin-bottom: 10px }
 .uploads label { min-width: 0; font-size: .92rem; font-weight: 600 }
 .uploads input { display: block; margin-top: 8px; font-size: .85rem; font-weight: 400; width: 100% }
 input::file-selector-button { margin-right: 12px }
+.uploads span, #importer > p { font-weight: 400; color: var(--mute); font-size: .87rem }
+.downloads { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+#movements, .totals { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: -12px 0 24px }
+#movements button, .totals div { display: flex; align-items: center; justify-content: space-between; border-radius: 8px; padding: 12px 16px; background: #fff; border: 1px solid var(--line); gap: 5px }
+#movements strong, .totals dd { font: 650 1.35rem/1.25 system-ui,sans-serif; margin: 0; font-variant-numeric: tabular-nums }
+#movements button[aria-pressed=true], #movements button:hover { border-color: var(--teal); color: var(--teal); background: #e2f4ed }
+#movements .regression[aria-pressed=true], #movements .regression:hover, .totals .regression { border-color: #b55731; color: var(--amber); background: #fff0e6 }
+#movements button[aria-pressed=true] { box-shadow: inset 0 0 0 1px currentColor }
+.totals { margin: 20px 0 }
+.reason { display: block; color: var(--amber); font-size: .78rem; margin-top: 3px; font-weight: 550 }
+.paired thead th:last-child { width: 18% }
+.snapshot { max-width: 950px }
+.snapshot h1 { margin: 30px 0 14px }
+.snapshot h2 { margin-bottom: 20px }
+.snapshot p { margin: 20px 0; color: var(--mute); font-size: .92rem }
+.snapshot thead th:first-child { width: 46% }
+.snapshot :is(td,th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums }
+.snapshot table { font-size: .9rem }
+.snapshot header { font-size: .85rem }
+.snapshot footer { margin-top: 38px }
+@media (max-width: 940px) {
+  .uploads { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  #movements button { padding: 10px 12px }
+  .paired td,.paired th { padding-left: 9px; padding-right: 9px }
+}
 .mobile { display: none }
 @media (max-width: 760px) {
   body { padding: 0 16px 22px }
@@ -87,7 +112,8 @@ input::file-selector-button { margin-right: 12px }
   .local { font-size: .77rem }
   nav { gap: 4px }
   .tabs { width: 100% }
-  .tabs button { flex: 1; padding: .6rem .15rem; font-size: .82rem }
+  .tabs button { flex: 1; padding: .6rem .15rem; font-size: .78rem; line-height: 1.2 }
+  #samples { width: 100%; justify-content: space-between; gap: 5px }
   .quiet { padding-left: 0; font-size: .81rem }
   #context { margin-top: 3px }
   .overview, .uploads { grid-template-columns: minmax(0,1fr); gap: 16px }
@@ -97,19 +123,32 @@ input::file-selector-button { margin-right: 12px }
   progress { margin: 8px 0 }
   .section-heading h2 { font-size: 1.15rem }
   .section-heading button { font-size: .8rem; padding: .48rem .55rem }
+  .downloads { gap: 6px }
+  .downloads button { flex: 1; font-size: .77rem; padding: .48rem .4rem; min-width: 76px }
+  #movements, .totals { grid-template-columns: minmax(0,1fr) minmax(0,1fr); margin: -7px 0 21px; gap: 8px }
+  .totals { margin: 10px 0 20px }
+  #movements button, .totals div { font-size: .8rem; padding: 10px }
+  #movements strong, .totals dd { font-size: 1rem }
   .controls { gap: 8px }
   .controls label { width: 100%; display: grid; grid-template-columns: 44px minmax(0,1fr) }
-  table, tbody, td, th { display: block }
-  thead { position: absolute; clip-path: inset(100%); overflow: hidden; width: 1px; height: 1px }
-  tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-bottom: 1px solid var(--line); align-items: center }
-  th, td { border: none; padding: 10px }
+  #cases, #cases tbody, #cases td, #cases th { display: block }
+  #cases thead { position: absolute; clip-path: inset(100%); overflow: hidden; width: 1px; height: 1px }
+  #cases tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-bottom: 1px solid var(--line); align-items: center }
+  #cases th, #cases td { border: none; padding: 10px }
+  #cases .answer { padding-top: 0 }
   .answer { grid-row: 2; align-self: start; padding-top: 0 }
-  td:last-child { text-align: right; padding-left: 0 }
+  #cases td:last-child { text-align: right; padding-left: 0 }
+  #cases.paired td:last-child { grid-row: 1; grid-column: 2 }
+  #cases.paired td:nth-child(2) { grid-column: 1/-1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .8rem }
+  #cases.paired td:nth-child(2) span { margin: 0 }
+  #cases.paired td:is(:nth-child(3),:nth-child(4)) { grid-row: 3 }
+  .snapshot table, .snapshot :is(td,th) { font-size: .78rem }
+  .snapshot td, .snapshot th { padding: .6rem .3rem }
   .issue,.match { font-size: .76rem; padding: 4px 6px }
   .mobile { display: block; font-size: .76rem; color: var(--mute); margin-bottom: 3px }
 }
 @media print {
-  .tabs, #samples, #importer, .controls, .paging button, #save, #reset, .limits { display: none }
+  .tabs, #samples, #importer, .controls, .paging button, .downloads, #reset, .limits { display: none }
   .overview { print-color-adjust: exact }
   tr { break-inside: avoid }
 }

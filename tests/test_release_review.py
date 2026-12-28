@@ -289,6 +289,23 @@ def test_portable_reviewer_works_with_site_packages_disabled(tmp_path):
     run("atlas.pyz", "review", "desk", "--out", "desk.html")
     assert "compareActions" in (tmp_path / "desk.html").read_text(encoding="utf-8")
     run("atlas.pyz", "review", "trial", "--out", "support")
+    pair = json.loads(
+        run(
+            "atlas.pyz",
+            "review",
+            "pair",
+            "--reference",
+            "support/support-01/private/reference.csv",
+            "--before",
+            "support/support-01/private/input.csv",
+            "--after",
+            "support/support-02/private/input.csv",
+            "--out",
+            "joined",
+        )
+    )
+    assert pair["changes"]["fixed"] == 4
+    run("atlas.pyz", "review", "verify-pair", "joined", "--pin", pair["pair_pin"])
     run(
         "atlas.pyz",
         "review",

@@ -70,20 +70,28 @@ def _finding(required: Row, answer: Row) -> str:
     return "correct"
 
 
-def score(reference: bytes, answers: bytes) -> tuple[dict, bytes]:
-    """Every key row counts once. Missing rows never shrink the denominator."""
+def compare_rows(reference: bytes, answers: bytes) -> list[tuple[str, Row, Row, str]]:
+    """Join by ID in reference order. Every key row counts, including omissions."""
     key = _parse(reference, key=True)
     observed = _parse(answers, key=False)
     if observed.keys() - key.keys():
         raise ValueError("answer contains a case outside the reference key")
+    rows = []
+    for case_id, required in key.items():
+        answer = observed.get(case_id, ("", ""))
+        rows.append((case_id, required, answer, _finding(required, answer)))
+    return rows
+
+
+def score(reference: bytes, answers: bytes) -> tuple[dict, bytes]:
+    """Every key row counts once. Missing rows never shrink the denominator."""
+    rows = compare_rows(reference, answers)
     metrics = dict.fromkeys(("correct", *FAILURES), 0)
-    metrics["cases"] = len(key)
+    metrics["cases"] = len(rows)
     exceptions = io.StringIO(newline="")
     writer = csv.writer(exceptions, lineterminator="\n", quoting=csv.QUOTE_ALL)
     writer.writerow(["case_id", "expected_action", "expected_evidence", "action", "evidence_id", "finding"])
-    for case_id, required in key.items():
-        answer = observed.get(case_id, ("", ""))
-        outcome = _finding(required, answer)
+    for case_id, required, answer, outcome in rows:
         metrics[outcome] += 1
         if outcome != "correct":
             writer.writerow([case_id, *required, *answer, outcome])
@@ -195,3 +203,14 @@ ticket-12,send_update,bulletin-7
     header, *cases = key.splitlines()
     after = b"\n".join([header, *reversed(cases)]) + b"\n"
     return key, before, after
+
+
+def sample_update() -> bytes:
+    """Two repairs and two new mistakes. The overall score stays the same."""
+    key, _, _ = examples()
+    return (
+        key.replace(b"ticket-05,escalate,", b"ticket-05,send_update,bulletin-4")
+        .replace(b"ticket-07,send_update,bulletin-6", b"ticket-07,send_update,bulletin-5")
+        .replace(b"ticket-06,open_ticket,procedure-9", b"ticket-06,send_update,procedure-9")
+        .replace(b"ticket-09,open_ticket,procedure-4\n", b"")
+    )

@@ -26,8 +26,10 @@ python -I atlas-data/atlas.pyz review desk --out atlas-data/preview.html
 python -I atlas-data/atlas.pyz review trial --out atlas-data/trial
 ```
 
-Open `atlas-data/preview.html` to try the two scripted controls or load your own
-CSVs. Open `atlas-data/trial/index.html` to compare the recorded decisions.
+Open `atlas-data/preview.html` to catch two new errors hidden by an unchanged
+score. Load a key, candidate CSV and optional previous export to inspect
+your own cases. [Record and replay both versions](docs/RELEASE_REVIEW.md#compare-two-agent-versions)
+or open `atlas-data/trial/index.html` for the original positive and negative controls.
 Python 3.11+ is sufficient. A match still requires a human decision.
 
 For an engineering release, [compare a proposal to CIRCLE, DRR and Lop Nur Twin

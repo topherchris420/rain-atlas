@@ -148,7 +148,23 @@ def _provenance(d: dict, pin: str) -> str:
       </div>"""
 
 
-def render(reviews: list[tuple[dict, str]]) -> bytes:
+def _changes(counts: dict[str, int]) -> str:
+    labels = (
+        ("regression", "New errors"),
+        ("fixed", "Fixed"),
+        ("persistent", "Still wrong"),
+        ("stable", "Still correct"),
+    )
+    items = "".join(
+        f'<div class="{name}"><dt>{label}</dt><dd>{counts[name]:,}</dd></div>' for name, label in labels
+    )
+    return f"""<section class="changes"><h2>What changed in the candidate</h2>
+      <dl>{items}</dl><p class="scope">New errors were correct on the previous build.
+      Find the affected cases in the private changes CSV. Only the candidate determines this review’s status.</p>
+      </section>"""
+
+
+def render(reviews: list[tuple[dict, str]], *, changes: dict[str, int] | None = None) -> bytes:
     """Render only generated fields and validated identifiers. No raw traces."""
     decisions = [d for d, _ in reviews]
     first = decisions[0]
@@ -170,6 +186,23 @@ def render(reviews: list[tuple[dict, str]]) -> bytes:
             else "Each case requires the exact action and evidence ID in the private key. Missing answers count as failures."
         )
     css = files(__package__).joinpath("report.css").read_text(encoding="utf-8")
+    movement = ""
+    verify_note = """Save the ledger head separately. Run <code>atlas review verify DIRECTORY --pin HEAD</code> against that trusted value.
+The check replays the policy on stored receipts. It cannot establish who made a measurement or explain a model's internal reasoning."""
+    if changes is not None:
+        movement = _changes(changes) + "\n"
+        verify_note = """Save the pair pin separately. Run <code>atlas review verify-pair DIRECTORY --pin PIN</code> with
+the complete paired directory. This rechecks both private audits and every change. No identity is authenticated."""
+        css += """
+.changes { margin-bottom: 26px }
+.changes dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px }
+.changes dl div { padding: 12px 14px; background: #eaf0ef; border-radius: 8px }
+.changes dl .regression { background: #fff0e6; color: #8c3215 }
+.changes dl .fixed { background: #def2e9; color: #095e4e }
+.changes dt { font-size: .85rem }
+.changes dd { color: inherit; font: 650 1.45rem/1.3 system-ui,sans-serif; margin: 4px 0 0 }
+@media (max-width: 620px) { .changes dl { grid-template-columns: 1fr 1fr } }
+"""
     style_hash = base64.b64encode(hashlib.sha256(css.encode()).digest()).decode()
     cards = "".join(_status(d) for d in decisions)
     traces = "".join(_provenance(d, pin) for d, pin in reviews)
@@ -191,11 +224,10 @@ def render(reviews: list[tuple[dict, str]]) -> bytes:
 <div class="heading line"><h1>{heading}</h1><div class="policy">Policy <code>{escape(first["policy"])}</code></div></div>
 <p class="scope">{scope}</p>
 <div class="cards">{cards}</div>
-{_table(decisions)}
+{movement}{_table(decisions)}
 <details>
 <summary>Evidence and verification</summary>
-<p>Save the ledger head separately. Run <code>atlas review verify DIRECTORY --pin HEAD</code> against that trusted value.
-The check replays the policy on stored receipts. It cannot establish who made a measurement or explain a model's internal reasoning.</p>
+<p>{verify_note}</p>
 <div class="cards">{traces}</div>
 </details>
 </main>
