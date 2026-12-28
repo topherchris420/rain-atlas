@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from importlib.resources import files
 from pathlib import Path
 
 from ..canonical import canonical_bytes, sha256_bytes, sha256_json
-from ..ledger.store import Ledger
+from ..ledger.store import Entry, Ledger
 from . import actions, contract
 from .policy import evaluate, fingerprint
 from .report import render
@@ -105,6 +106,34 @@ def check(
     return _write(out, {**inputs, "proposal": contract.decode(contract.read(proposal)), "basis": "files"})
 
 
+class _Snapshot(Ledger):
+    """Run the native verifier on the exact same bounded bytes as the policy replay."""
+
+    def __init__(self, root: Path, log: bytes):
+        super().__init__(root)
+        self._cache: dict[str, bytes] = {}
+        self._entries: list[Entry] = []
+        for line in log[:-1].split(b"\n"):
+            raw = contract.decode(line)
+            contract.fields(raw, "seq at kind object prev hash", "ledger entry")
+            self._entries.append(Entry(**raw))
+
+    def entries(self, kind: str | None = None) -> Iterator[Entry]:
+        yield from (entry for entry in self._entries if kind is None or entry.kind == kind)
+
+    def get_bytes(self, ref: str) -> bytes:
+        contract.token(ref, contract.DIGEST, "review object digest")
+        if ref not in self._cache:
+            path = self._object_path(ref)
+            if any(parent.is_symlink() for parent in (self.root / "objects", self.objects, path.parent)):
+                raise ValueError("linked review object directory")
+            raw = contract.read(path, 4 * contract.MAX_FILE)
+            if sha256_bytes(raw) != ref:
+                raise ValueError("review object digest mismatch")
+            self._cache[ref] = raw
+        return self._cache[ref]
+
+
 def verify(
     directory: Path, *, pin: str | None = None, evidence: list[Path] | None = None
 ) -> tuple[dict, str]:
@@ -115,7 +144,7 @@ def verify(
     log = contract.read(root / "log.jsonl")
     if log.count(b"\n") != 3 or not log.endswith(b"\n"):
         raise ValueError("expected a complete three-entry review ledger")
-    ledger = Ledger(root)
+    ledger = _Snapshot(root, log)
     entries = list(ledger.entries())
     if [e.kind for e in entries] != ["preregistration", "dataset", "report"]:
         raise ValueError("unexpected review ledger structure")
@@ -126,14 +155,7 @@ def verify(
         raise ValueError("review differs from saved ledger head")
 
     def object_data(ref: str) -> dict:
-        contract.token(ref, contract.DIGEST, "review object digest")
-        hex_id = ref[7:]
-        path = ledger.objects / hex_id[:2] / hex_id[2:]
-        if any(parent.is_symlink() for parent in (root / "objects", ledger.objects, path.parent)):
-            raise ValueError("linked review object directory")
-        raw = contract.read(path, 4 * contract.MAX_FILE)
-        if sha256_bytes(raw) != ref:
-            raise ValueError("review object digest mismatch")
+        raw = ledger.get_bytes(ref)
         value = contract.decode(raw)
         if canonical_bytes(value) != raw:
             raise ValueError("noncanonical review object")

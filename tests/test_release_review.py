@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -101,6 +102,67 @@ def test_demo_is_offline_and_neither_grants_nor_executes(tmp_path, monkeypatch, 
         assert info["status"] == row["status"] and info["pinned"] and not info["files_rechecked"]
         assert info["basis"] == "recorded-demo"
     assert main(["review", "demo", "--out", str(path)]) == 2
+
+
+def test_bounded_reader_refuses_an_opened_replacement(tmp_path, monkeypatch):
+    path = tmp_path / "source"
+    other = tmp_path / "other"
+    path.write_bytes(b"a")
+    other.write_bytes(b"b")
+    real_open = os.open
+    with monkeypatch.context() as scoped:
+        scoped.setattr(os, "open", lambda requested, flags: real_open(other, flags))
+        with pytest.raises(ValueError, match="changed"):
+            contract.read(path)
+    assert contract.read(path, 1) == b"a"
+    with pytest.raises(ValueError, match="regular"):
+        contract.read(tmp_path)
+    with pytest.raises(ValueError, match="bytes"):
+        contract.read(path, 0)
+
+
+def test_bounded_reader_refuses_modification_during_read(tmp_path, monkeypatch):
+    path = tmp_path / "source"
+    path.write_bytes(b"abc")
+    original = os.fstat
+    calls = 0
+
+    def changed(fd):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            with path.open("ab") as stream:
+                stream.write(b"d")
+        return original(fd)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(os, "fstat", changed)
+        with pytest.raises(ValueError, match="changed"):
+            contract.read(path)
+
+
+def test_one_bounded_read_per_file_for_policy_and_ledger_validation(inputs, monkeypatch):
+    _, pin = check(**inputs)
+    reads = set()
+    bounded = contract.read
+
+    def once(path, *args):
+        assert path not in reads
+        reads.add(path)
+        return bounded(path, *args)
+
+    normal = Path.open
+
+    def reopened(path, *args, **kwargs):
+        if path.is_relative_to(inputs["out"]):
+            pytest.fail("native verification reopened an unbounded path")
+        return normal(path, *args, **kwargs)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(contract, "read", once)
+        scoped.setattr(Path, "open", reopened)
+        assert verify(inputs["out"], pin=pin)[1] == pin
+    assert len(reads) == 8  # Five objects, the log, the JSON decision and the HTML report.
 
 
 def test_cli_pins_files_without_recording_the_raw_payload(inputs, capsys, tmp_path):

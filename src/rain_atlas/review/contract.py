@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -20,12 +22,35 @@ MAX_JSON = 128 * 1024
 
 
 def read(path: Path, limit: int = MAX_JSON) -> bytes:
-    if path.is_symlink() or not path.is_file():
+    """Read one bounded, stable regular file in an operator-controlled directory."""
+    try:
+        before = path.lstat()
+    except FileNotFoundError as exc:
+        raise ValueError(f"expected a regular file at {path}") from exc
+    if not stat.S_ISREG(before.st_mode):
         raise ValueError(f"expected a regular file at {path}")
-    with path.open("rb") as stream:
-        data = stream.read(limit + 1)
-    if not data or len(data) > limit:
+    if not 0 < before.st_size <= limit:
         raise ValueError(f"{path.name} must contain 1 to {limit} bytes")
+    flags = (
+        os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    )
+
+    def check(current: os.stat_result) -> None:
+        if not (
+            stat.S_ISREG(current.st_mode)
+            and os.path.samestat(before, current)
+            and current.st_size == before.st_size
+            and current.st_mtime_ns == before.st_mtime_ns
+        ):
+            raise ValueError(f"{path.name} changed during review")
+
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        check(os.fstat(stream.fileno()))
+        data = stream.read(limit + 1)
+        check(os.fstat(stream.fileno()))
+        check(path.lstat())
+    if len(data) != before.st_size:
+        raise ValueError(f"{path.name} changed during review")
     return data
 
 
