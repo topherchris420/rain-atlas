@@ -94,7 +94,7 @@ def unavailable(request):
 
 
 class LoginPolicy:
-    """Invalidate existing sessions when the administrator changes sign-in mode or issuer."""
+    """Require a fresh session after an identity provider or assurance policy change."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -107,7 +107,7 @@ class LoginPolicy:
             method = request.session.get("login_method", "local")
             if settings.LOGIN_MODE not in (method, "both") or (
                 method == "oidc"
-                and (not settings.OIDC or request.session.get("issuer") != settings.OIDC.issuer)
+                and (not settings.OIDC or request.session.get("oidc_policy") != settings.OIDC.session_policy)
             ):
                 logout(request)
         return self.get_response(request)

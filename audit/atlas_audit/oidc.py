@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import secrets
+import ssl
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,6 +13,7 @@ import httpx
 import jwt
 
 from .config import option, secret_file
+from .engine.canonical import sha256_json
 from .engine.review.contract import decode
 from .rules import Refusal, require
 
@@ -24,6 +26,12 @@ class Provider:
     redirect: str
     acr: str
     authorities: tuple[str, ...]
+    tls: bool | ssl.SSLContext = field(default=True, repr=False, compare=False)
+
+    @property
+    def session_policy(self):
+        """Do not carry an existing login into a different audience or assurance policy."""
+        return sha256_json([self.issuer, self.client_id, self.redirect, self.acr, self.authorities])
 
 
 def _secure(url):
@@ -55,7 +63,13 @@ def provider(root, origin):
     authorities = (_secure(issuer), *(_secure(x) for x in option("OIDC_ENDPOINT_ORIGINS").split()))
     secret = secret_file(Path(option("OIDC_SECRET_FILE", str(root / "oidc.secret")))).decode("ascii").strip()
     require(secret, "Supply a nonempty provider secret.")
-    return Provider(issuer, client_id, secret, origin + "/sso/callback/", option("OIDC_ACR"), authorities)
+    ca_file = option("OIDC_CA_FILE")
+    if not ca_file and (root / "oidc-ca.pem").exists():
+        ca_file = str(root / "oidc-ca.pem")
+    tls = ssl.create_default_context(cafile=ca_file) if ca_file else True
+    return Provider(
+        issuer, client_id, secret, origin + "/sso/callback/", option("OIDC_ACR"), authorities, tls
+    )
 
 
 def _json(client, method, url, **options):
@@ -68,8 +82,14 @@ def _json(client, method, url, **options):
         return decode(bytes(value))
 
 
+def _client(cfg, transport):
+    return httpx.Client(
+        timeout=6, trust_env=False, follow_redirects=False, transport=transport, verify=cfg.tls
+    )
+
+
 def begin(session, cfg, *, transport=None):
-    with httpx.Client(timeout=6, trust_env=False, follow_redirects=False, transport=transport) as client:
+    with _client(cfg, transport) as client:
         discovery = _json(client, "GET", cfg.issuer.rstrip("/") + "/.well-known/openid-configuration")
     require(discovery["issuer"] == cfg.issuer, "Unexpected issuer.")
     for name in ("authorization_endpoint", "token_endpoint", "jwks_uri"):
@@ -85,6 +105,7 @@ def begin(session, cfg, *, transport=None):
         "nonce": nonce,
         "verifier": verifier,
         "issuer": cfg.issuer,
+        "policy": cfg.session_policy,
         "token": discovery["token_endpoint"],
         "jwks": discovery["jwks_uri"],
     }
@@ -112,13 +133,14 @@ def finish(session, cfg, state, code, *, transport=None):
         challenge
         and 0 <= time.time() - challenge["at"] <= 300
         and challenge["issuer"] == cfg.issuer
+        and challenge.get("policy") == cfg.session_policy
         and state.isascii()
         and secrets.compare_digest(challenge["state"], state)
         and code
         and len(code) <= 4096,
         "Sign-in request expired or does not match.",
     )
-    with httpx.Client(timeout=6, trust_env=False, follow_redirects=False, transport=transport) as client:
+    with _client(cfg, transport) as client:
         result = _json(
             client,
             "POST",

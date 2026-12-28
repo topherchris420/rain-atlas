@@ -92,7 +92,7 @@ case "$command" in
   stop) stack stop web db ;;
   status) stack ps ;;
   logs) stack logs --tail=120 web ;;
-  account|prune|cleanup|oidc-secret|trust-seller)
+  account|prune|cleanup|oidc-secret|oidc-ca|trust-seller)
     operator "$command" "$@"
     ;;
   public-key|doctor)
@@ -157,6 +157,7 @@ ATLAS Audit operator commands
   account disable --username NAME   Remove account and API access
   account bind --username NAME --subject SUBJECT
   oidc-secret                       Store a confidential client secret from stdin
+  oidc-ca                           Set a PEM trust bundle for a private OIDC provider from stdin
   trust-seller --fingerprint ID     Pin independently verified seller public key from stdin
   doctor [--quick]                  Verify data integrity and readiness
   public-key                        Print the PEM verification key

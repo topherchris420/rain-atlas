@@ -50,6 +50,7 @@ jobs:
           ruff check atlas_audit tests deploy hatch_build.py
           python -I tests/run.py
           python -I tests/concurrency.py
+          python -I tests/https_sso.py
       - name: PostgreSQL transactions and role boundaries
         env:
           ATLAS_TEST_PGPORT: ${{ job.services.postgres.ports[5432] }}

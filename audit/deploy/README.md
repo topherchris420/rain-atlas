@@ -131,7 +131,13 @@ export ATLAS_AUDIT_LOGIN=both
 If discovery has endpoints on different hosts, explicitly specify trusted
 space-separated HTTPS origins in `ATLAS_AUDIT_OIDC_ENDPOINT_ORIGINS`. Set
 `ATLAS_AUDIT_OIDC_ACR` to the exact required authentication context if the
-provider supports it. Allow outbound HTTPS only to required endpoints.
+provider supports it. This value, the issuer, client ID, redirect origin and
+endpoint authorities are bound to the session. A policy change forces a fresh login.
+For private PKI, use `./atlas oidc-ca < /protected/identity-roots.pem` before
+starting the service, or `ATLAS_AUDIT_OIDC_CA_FILE` for a Python installation.
+The bundle replaces the default roots for OIDC connections only. Include every
+required issuing CA and no private keys. Restart after rotating the bundle.
+Allow outbound HTTPS only to required endpoints.
 Use `both` briefly while testing the operator and reviewer in fresh sessions,
 then set `ATLAS_AUDIT_LOGIN=oidc` and run `./atlas start`. After replacing the
 client secret, stop and start the web service to reload it. Provider logout or
@@ -224,7 +230,7 @@ Reconcile later revocations, approvals, disabled accounts and deletions.
 A restored database can revive a credential that was revoked later. Reapply
 access changes on an isolated network before permitting release checks.
 
-Re-provision the OIDC secret and trusted seller key separately if used.
+Re-provision the OIDC secret, private CA trust bundle and trusted seller key separately if used.
 Restore the intended HTTPS, proxy and OIDC settings. Run `./atlas start` behind
 access controls, verify `./atlas public-key` against the retained PEM and run
 `./atlas doctor` before reconnecting clients. Never allow two restored copies

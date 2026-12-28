@@ -114,6 +114,10 @@ def images(stage, wheel_hash):
     web = image(APP)
     if web["Config"]["Labels"]["com.vers3dynamics.atlas.wheel"] != "sha256:" + wheel_hash:
         raise ValueError("Docker image and wheel are from different builds.")
+    # A fresh build host has only the application image. Fetch the exact database
+    # manifest from Compose if it is not already present in the local cache.
+    if subprocess.run(["docker", "image", "inspect", database], capture_output=True).returncode:
+        subprocess.run(["docker", "image", "pull", database], check=True)
     postgres = image(database)
     labels = []
     records = {}

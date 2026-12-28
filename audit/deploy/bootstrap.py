@@ -4,6 +4,7 @@ import base64
 import http.client
 import os
 import secrets
+import ssl
 import subprocess
 import sys
 from pathlib import Path
@@ -114,13 +115,19 @@ def main():
         private_backup(*args)
     elif command == "restore-keys":
         private_restore()
-    elif command == "oidc-secret":
-        value = sys.stdin.buffer.read(16385).strip()
-        if not value or len(value) > 16384:
-            raise ValueError("Expected a single provider client secret.")
+    elif command in ("oidc-secret", "oidc-ca"):
+        is_ca = command == "oidc-ca"
+        limit = 1024 * 1024 if is_ca else 16384
+        value = sys.stdin.buffer.read(limit + 1)
+        if not value.strip() or len(value) > limit:
+            raise ValueError("Empty or oversized identity provider input.")
+        if is_ca:
+            if b"PRIVATE KEY" in value:
+                raise ValueError("Supply the public trust bundle only.")
+            ssl.create_default_context(cadata=value.decode("ascii"))
         temp = ROOT / ("oidc-" + secrets.token_hex(12))
-        config.store_secret(temp, value)
-        temp.replace(ROOT / "oidc.secret")
+        config.store_secret(temp, value.strip() + b"\n")
+        temp.replace(ROOT / ("oidc-ca.pem" if is_ca else "oidc.secret"))
     elif command in ("init", "migrate", "account", "prune", "cleanup", "trust-seller"):
         status = subprocess.run(["atlas-audit", command, *args], check=False).returncode
         if status:

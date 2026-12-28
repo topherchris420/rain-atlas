@@ -209,7 +209,7 @@ def callback(request):
         )
         if identity:
             login(request, identity.user, backend="django.contrib.auth.backends.ModelBackend")
-            request.session.update({"login_method": "oidc", "issuer": settings.OIDC.issuer})
+            request.session.update({"login_method": "oidc", "oidc_policy": settings.OIDC.session_policy})
             return redirect("index")
     except oidc.ERRORS:
         pass
