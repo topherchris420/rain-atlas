@@ -128,6 +128,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 """
 
 
+def pytest_child_summary(data):
+    cases = data["cases"]
+    labels = ("failure", "error", "skipped")
+    counts = {label: sum(label in case["children"] for case in cases) for label in labels}
+    counts["other"] = sum(any(tag not in labels for tag in case["children"]) for case in cases)
+    counts["no children"] = sum(not case["children"] for case in cases)
+    summary = f'<p>Direct child tags among {len(cases)} {"case" if len(cases) == 1 else "cases"} (unverified). '
+    summary += 'Counts overlap; no children is not a pass. Other means any different tag.</p>'
+    return summary + items([f"{k}: {v}" for k, v in counts.items()])
+
+
 def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
     witness = report["witness"]
     counts = witness["atlas_counts"]
@@ -152,6 +163,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
         parts.append('</pre></details>')
     if pytest_data is not None:
         parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Child content is omitted; inspect the original.</p>')
+        parts.append(pytest_child_summary(pytest_data))
         parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
     parts.append('<h2>ATLAS and EAIV input hashes / SHA-256</h2>')
     parts.append(items(f"{k}: {v}" for k, v in report["sha256"].items()))

@@ -157,6 +157,17 @@ class PreviewTests(unittest.TestCase):
         self.assertNotIn("\u202e", doc)
         self.assertEqual(doc.count(r"\u202e"), 9)
 
+    def test_pytest_child_summary(self):
+        children = [[], ["failure", "failure", "skipped", "system-out"], ["error"], ["skipped"]]
+        data = {"cases": [{"children": tags} for tags in children]}
+        view = preview.pytest_child_summary(data)
+        for label, count in (("failure", 1), ("error", 1), ("skipped", 2), ("other", 1), ("no children", 1)):
+            self.assertIn(f"{label}: {count}", view)
+        self.assertIn("4 cases (unverified)", view)
+        self.assertIn("Counts overlap; no children is not a pass", view)
+        empty = preview.pytest_child_summary({"cases": []})
+        self.assertEqual(empty.count(": 0"), 5)
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile
@@ -196,6 +207,9 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             page = xml_out.read_text(encoding="utf-8")
             self.assertIn("Pytest XML inventory / unverified", page)
+            self.assertIn("1 case (unverified)", page)
+            self.assertIn("failure: 1", page)
+
             self.assertIn("&lt;script&gt;", page)
             self.assertNotIn("<script>", page)
             self.assertNotIn("secret", page)

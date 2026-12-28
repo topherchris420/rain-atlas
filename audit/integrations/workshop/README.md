@@ -125,3 +125,6 @@ It requires a `testsuites` root with at least one direct `testsuite`; testcases 
 The destination must be new. A write failure may leave a partial file; check the exit status. Suite child-name lists exclude testcase elements, which are listed separately.
 
 In the preview, the XML inventory is separate and unverified; its SHA-256 appears inside the inventory. Invalid XML fails before the output is created. The synthetic-demo label applies only to ATLAS and EAIV.
+
+The preview counts cases with `failure`, `error`, `skipped`, any other direct child tag, and no children.
+Counts are per-case presence: duplicate tags count once and categories can overlap. No children does not mean pass; the inventory remains unverified and incomplete.
