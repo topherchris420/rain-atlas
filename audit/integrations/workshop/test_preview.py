@@ -237,3 +237,58 @@ class DemoTests(unittest.TestCase):
             second = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
             self.assertNotEqual(second.returncode, 0)
             self.assertEqual(out.read_text(encoding="utf-8"), page)
+class DigestTests(unittest.TestCase):
+    def test_expected_digest(self):
+        import hashlib
+        raw = b"example"
+        digest = hashlib.sha256(raw).hexdigest()
+        preview.check_expected_digest(raw, None, "input")
+        preview.check_expected_digest(raw, digest.upper(), "input")
+        for bad in ("", "0" * 63, "g" * 64, "0" * 65, "0" * 64):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                preview.check_expected_digest(raw, bad, "input")
+
+    def test_digest_cli(self):
+        import hashlib, pathlib, subprocess, sys, tempfile
+        root = pathlib.Path(__file__).parent
+        paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+        comparison = root / "fixtures" / "eaiv-synthetic-comparison.json"
+        digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "report.html"
+            xml = pathlib.Path(tmp) / "pytest.xml"
+            xml.write_bytes(b"<testsuites><testsuite/></testsuites>")
+            base = [sys.executable, str(root / "preview.py"),
+                    str(paired), str(comparison), str(out)]
+            opts = ["--pytest-xml", str(xml),
+                    "--expect-paired-sha256", digest(paired).upper(),
+                    "--expect-comparison-sha256", digest(comparison),
+                    "--expect-pytest-sha256", digest(xml)]
+            result = subprocess.run(base + opts, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            page = out.read_text(encoding="utf-8")
+            self.assertIn("matched: ATLAS paired, EAIV comparison, pytest XML", page)
+            self.assertIn("does not authenticate or establish a common build", page)
+            again = subprocess.run(base + opts, capture_output=True, text=True)
+            self.assertNotEqual(again.returncode, 0)
+            self.assertEqual(out.read_text(encoding="utf-8"), page)
+            out.unlink()
+            plain = subprocess.run(base, capture_output=True, text=True)
+            self.assertEqual(plain.returncode, 0, plain.stderr)
+            self.assertIn("matched: none", out.read_text(encoding="utf-8"))
+            out.unlink()
+            for flag in ("--expect-paired-sha256", "--expect-comparison-sha256",
+                         "--expect-pytest-sha256"):
+                result = subprocess.run(base + ["--pytest-xml", str(xml), flag, "0" * 64],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(out.exists())
+            missing = subprocess.run(base + ["--expect-pytest-sha256", digest(xml)],
+                                     capture_output=True, text=True)
+            self.assertEqual(missing.returncode, 2, missing.stderr)
+            self.assertIn("requires --pytest-xml", missing.stderr)
+            self.assertFalse(out.exists())
+            bad = subprocess.run(base + ["--expect-paired-sha256", "bad"],
+                                 capture_output=True, text=True)
+            self.assertEqual(bad.returncode, 2, bad.stderr)
+            self.assertFalse(out.exists())

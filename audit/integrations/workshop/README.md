@@ -128,3 +128,9 @@ In the preview, the XML inventory is separate and unverified; its SHA-256 appear
 
 The preview counts cases with `failure`, `error`, `skipped`, any other direct child tag, and no children.
 Counts are per-case presence: duplicate tags count once and categories can overlap. No children does not mean pass; the inventory remains unverified and incomplete.
+
+## Optional expected SHA-256 values
+
+The preview accepts `--expect-paired-sha256 HEX`, `--expect-comparison-sha256 HEX`, and `--expect-pytest-sha256 HEX` independently. Each value must be 64 hexadecimal characters (case-insensitive); the pytest expectation requires `--pytest-xml`. A malformed value or mismatch fails before the output file is created. Inputs without an expectation are not compared.
+
+A match compares the bytes read with a caller-supplied value; it does not authenticate a source, prove provenance, establish a common build, or approve a release. Obtain expectations independently through an appropriate trusted channel.

@@ -139,7 +139,7 @@ def pytest_child_summary(data):
     return summary + items([f"{k}: {v}" for k, v in counts.items()])
 
 
-def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
+def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched=()):
     witness = report["witness"]
     counts = witness["atlas_counts"]
     eaiv = witness["eaiv"]
@@ -149,6 +149,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
 
     parts.append('<div class="notice"><strong>Review only.</strong> No approval, gate change or release decision.<br>')
     parts.append('Build relationship unverified. Hashes identify bytes, not authenticity. Questions are fixed prompts, not agents.</div>')
+    parts.append("<p>Caller-supplied SHA-256 expectations matched: " + esc(", ".join(matched) if matched else "none") + ". Other inputs had no expectation. Comparison does not authenticate or establish a common build.</p>")
     parts.append('<div class="grid"><section class="card"><h2>01 / Witness</h2><p>Reported ATLAS movements</p>')
     parts.append(items(f"{k}: {v}" for k, v in counts.items()))
     parts.append('<p>EAIV reported compatibility: ' + esc(eaiv["compatibility"]["level"]) + '</p>')
@@ -170,6 +171,15 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None):
     parts.append('</main></body></html>')
     return "".join(parts)
 
+def check_expected_digest(raw, expected, label):
+    if expected is None:
+        return
+    if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected.lower()):
+        raise ValueError(f"invalid {label} expected SHA-256")
+    if workshop.digest(raw) != expected.lower():
+        raise ValueError(f"{label} SHA-256 mismatch")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Offline review preview")
     parser.add_argument("paired", help="ATLAS paired CSV")
@@ -179,15 +189,34 @@ def main(argv=None):
 
     parser.add_argument("--queue-page", type=int, default=1, help="queue page, 10 per source")
     parser.add_argument("--pytest-xml", help="Optional pytest-style XML inventory")
+    parser.add_argument("--expect-paired-sha256", help="expected paired CSV SHA-256")
+    parser.add_argument("--expect-comparison-sha256", help="expected comparison JSON SHA-256")
+    parser.add_argument("--expect-pytest-sha256", help="expected pytest XML SHA-256")
+
     args = parser.parse_args(argv)
     try:
         atlas = workshop.read_bounded(args.paired)
         eaiv = workshop.read_bounded(args.comparison)
+        matched = []
+        for raw, expected, label in (
+            (atlas, args.expect_paired_sha256, "ATLAS paired"),
+            (eaiv, args.expect_comparison_sha256, "EAIV comparison"),
+        ):
+            check_expected_digest(raw, expected, label)
+            if expected is not None:
+                matched.append(label)
+        if args.expect_pytest_sha256 is not None and args.pytest_xml is None:
+            raise ValueError("--expect-pytest-sha256 requires --pytest-xml")
+
         pytest_data = None
         if args.pytest_xml is not None:
             with open(args.pytest_xml, "rb") as stream:
-                pytest_data = pytest_inventory.inventory(stream.read(pytest_inventory.MAX_BYTES + 1))
-        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data)
+                pytest_raw = stream.read(pytest_inventory.MAX_BYTES + 1)
+                check_expected_digest(pytest_raw, args.expect_pytest_sha256, "pytest XML")
+                if args.expect_pytest_sha256 is not None:
+                    matched.append("pytest XML")
+                pytest_data = pytest_inventory.inventory(pytest_raw)
+        document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data, matched)
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)
     except (OSError, ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
