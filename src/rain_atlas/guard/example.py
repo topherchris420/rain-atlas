@@ -1,11 +1,14 @@
 """Fictional ticket and bulletin snapshots for an interactive local example."""
 
+import json
 from datetime import date
+
+from .calls import FORMATS, NAME, SCHEMA
 
 DAY = date(2026, 1, 15)
 
 
-def fixtures() -> tuple[dict, dict]:
+def fixtures(style: str | None = None) -> tuple[dict, dict]:
     sources = []
     for key, topic, template, content, first, last, state in [
         (
@@ -102,4 +105,20 @@ def fixtures() -> tuple[dict, dict]:
         "cases": cases,
         "sources": sources,
     }
-    return context, {"schema": "atlas.support-requests/v1", "requests": requests}
+    if style is None:
+        return context, {"schema": "atlas.support-requests/v1", "requests": requests}
+    if style not in FORMATS:
+        raise ValueError("unexpected demo call format")
+    rows = []
+    for row in requests:
+        selection = {key: row[key] for key in ("evidence_id", "template_id")}
+        fn = {"name": NAME, "arguments": json.dumps(selection, sort_keys=True)}
+        identity = row["request_id"]
+        if style == "chat":
+            call = {"id": identity, "type": "function", "function": fn}
+        elif style == "responses":
+            call = {"call_id": identity, "type": "function_call", "status": "completed", **fn}
+        else:
+            call = {"id": identity, "type": "tool_use", "name": NAME, "input": selection}
+        rows.append({"case_id": row["case_id"], "recipient_id": row["recipient_id"], "call": call})
+    return context, {"schema": SCHEMA, "workspace": context["workspace"], "format": style, "calls": rows}

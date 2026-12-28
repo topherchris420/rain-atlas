@@ -74,6 +74,79 @@ python -I atlas-data/atlas.pyz guard finalize private/inbox --pin BATCH_PIN \
   eligible rows for manual review. `verify` replays historical data and does
   not check current eligibility. Never dispatch based on an exit code.
 
+## Intercept completed function calls
+
+The host can hand completed calls directly to the same policy. Select
+`responses` for OpenAI Responses function items, `chat` for Chat Completions
+tool calls or `messages` for Anthropic Messages tool-use blocks. These are
+local format adapters. They never connect to an account or invoke a tool.
+
+```sh
+python -I atlas-data/atlas.pyz guard tool --format responses
+python -I atlas-data/atlas.pyz guard demo --format responses --out atlas-data/call-example
+```
+
+Register the printed definition in your application's tool list. Keep the
+real delivery tool and credentials outside the agent process. The model
+proposes just two IDs. Your app binds the workspace, ticket and intended
+recipient from the authenticated interaction **before** handling the
+model result. A captured batch for one ticket looks like this.
+
+```json
+{
+  "schema": "atlas.support-calls/v1",
+  "format": "responses",
+  "workspace": "support-east",
+  "calls": [{
+    "case_id": "ticket-01",
+    "recipient_id": "customer-01",
+    "call": {
+      "type": "function_call",
+      "call_id": "call_01",
+      "name": "propose_support_update",
+      "status": "completed",
+      "arguments": "{\"evidence_id\":\"status-42\",\"template_id\":\"status-v2\"}"
+    }
+  }]
+}
+```
+
+Use only the documented call fields. Never paste a transcript, credentials,
+raw ticket body or an entire provider response into this file. In Python,
+`rain_atlas.guard.tool_definition("responses")` returns the definition.
+Pass the host envelope as the second argument to both `screen` and `resolve`.
+For a file-based integration run
+
+```sh
+python -I atlas-data/atlas.pyz guard screen --context current.json \
+  --calls captured.json --out private/call-queue
+```
+
+The queue stores the original `calls.json`. Verify and finalize it as above.
+The batch pin includes the canonical capture, including call IDs and argument
+strings. The reviewer sees the projected requests. The result references the
+original call ID as `request_id`.
+
+| Format | Put this completed item in each `call` | ID used |
+| --- | --- | --- |
+| `responses` | `type: function_call`, `call_id`, `name`, JSON string `arguments`. Optional item `id` up to 128 characters and `status` equal to `completed`. | `call_id` |
+| `chat` | `type: function`, `id`, `function` containing `name` and JSON string `arguments`. | `id` |
+| `messages` | `type: tool_use`, `id`, `name`, decoded `input` object. | `id` |
+
+Use one format per batch. Capture all applicable calls, including parallel
+proposals for the same ticket. Reject incomplete streams in the host.
+Only `propose_support_update` with `template_id` and `evidence_id` is accepted.
+String arguments are limited to 4,096 characters. Preserve duplicate-key
+checks when decoding objects in the host. Extra fields, duplicate call IDs,
+another tool or malformed arguments refuse the whole batch. Syntactically
+valid proposals can still be blocked by the ticket policy.
+
+The host remains responsible for authentication, complete capture and
+preventing repeated execution. A saved call cannot establish which model
+produced it. Use scripted `guard demo --format chat` and
+`guard demo --format messages` with fresh output directories to test the
+other formats before connecting an application.
+
 ## Use in a Python application
 
 The package exposes `rain_atlas.guard.screen` and `resolve`. Pass decoded JSON

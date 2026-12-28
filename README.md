@@ -27,6 +27,9 @@ python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
 
 Open `atlas-data/inbox/queue.html` locally. Five fictional requests are blocked.
 Three need a reviewer. The portable build works with Python 3.11+ alone.
+[Try a captured tool call](docs/SUPPORT_QUEUE.md#intercept-completed-function-calls)
+in Responses, Chat Completions or Messages format. The host controls
+the ticket and recipient. The model proposes a citation and template ID.
 
 ### Audit an agent’s proposed actions offline
 

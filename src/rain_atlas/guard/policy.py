@@ -12,6 +12,7 @@ from datetime import date
 
 from ..canonical import sha256_json
 from ..review import contract
+from . import calls
 
 MAX_ROWS = 2048
 REQUEST = "request_id workspace case_id action recipient_id template_id evidence_id"
@@ -119,10 +120,15 @@ def _problems(request: dict, case: dict | None, source: dict | None, repeat: boo
 def screen(context: dict, proposals: dict, *, day: date, synthetic: bool = False) -> dict:
     """Use only trusted context and an operator clock. Never take them from an agent."""
     cases, sources = _context(context, day)
-    contract.fields(proposals, "schema requests", "batch")
-    if proposals["schema"] != "atlas.support-requests/v1":
-        raise ValueError("unknown request schema")
-    requests = _rows(proposals["requests"], REQUEST, "request")
+    capture = isinstance(proposals, dict) and proposals.get("schema") == calls.SCHEMA
+    if capture:
+        incoming = calls.project(proposals, limit=MAX_ROWS)
+    else:
+        contract.fields(proposals, "schema requests", "batch")
+        if proposals["schema"] != "atlas.support-requests/v1":
+            raise ValueError("unknown request schema")
+        incoming = proposals["requests"]
+    requests = _rows(incoming, REQUEST, "request")
     workspace = context["workspace"]
     totals = Counter(r["case_id"] for r in requests.values() if r["workspace"] == workspace)
     items = []
@@ -152,6 +158,7 @@ def screen(context: dict, proposals: dict, *, day: date, synthetic: bool = False
         "as_of": day.isoformat(),
         "context_sha256": sha256_json(context),
         "requests_sha256": sha256_json(proposals),
+        **({"call_format": proposals["format"]} if capture else {}),
         "items": items,
     }
 

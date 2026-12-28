@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .calls import FORMATS, tool_definition
 from .files import create, finish, verify
 
 
@@ -14,6 +15,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     group = sub.add_parser("guard", help="screen support updates and collect reviewer choices offline")
     group.set_defaults(func=_run)
     commands = group.add_subparsers(dest="command", required=True)
+    tool = commands.add_parser("tool", help="print a proposal-only function definition as JSON")
+    tool.add_argument("--format", choices=FORMATS, required=True)
     for name, helper in (
         ("demo", "create a fictional queue with three eligible and five blocked updates"),
         ("screen", "check a batch of proposed updates against today's trusted snapshot"),
@@ -21,6 +24,8 @@ def register(sub: argparse._SubParsersAction) -> None:
         ("verify", "replay an archived queue and optionally its reviewed drafts"),
     ):
         cmd = commands.add_parser(name, help=helper)
+        if name == "demo":
+            cmd.add_argument("--format", choices=FORMATS, help="use sample tool calls instead of requests")
         if name in ("finalize", "verify"):
             cmd.add_argument("queue", type=Path)
             cmd.add_argument("--pin", required=True, help="batch_pin saved independently")
@@ -29,7 +34,9 @@ def register(sub: argparse._SubParsersAction) -> None:
                 "--context", type=Path, required=True, help="current operator-controlled snapshot"
             )
         if name == "screen":
-            cmd.add_argument("--requests", type=Path, required=True, help="agent requests JSON")
+            inputs = cmd.add_mutually_exclusive_group(required=True)
+            inputs.add_argument("--requests", type=Path, help="agent requests JSON")
+            inputs.add_argument("--calls", type=Path, help="host-bound, completed tool calls JSON")
         if name == "finalize":
             cmd.add_argument("--choices", type=Path, required=True, help="trusted operator choices JSON")
         if name == "verify":
@@ -41,11 +48,14 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def _run(args: argparse.Namespace) -> int:
     try:
+        if args.command == "tool":
+            print(json.dumps(tool_definition(args.format), indent=2))
+            return 0
         if args.command in ("screen", "demo"):
             info = (
-                create(args.out, demo=True)
+                create(args.out, demo=True, style=args.format)
                 if args.command == "demo"
-                else create(args.out, context=args.context, requests=args.requests)
+                else create(args.out, context=args.context, requests=args.requests, calls=args.calls)
             )
             info["queue"] = str(args.out / "queue.html")
         elif args.command == "finalize":

@@ -13,6 +13,7 @@ from ..canonical import sha256_json
 from ..review import contract
 from ..review.store import pretty
 from . import example
+from .calls import SCHEMA as CALL_SCHEMA
 from .policy import REASONS, resolve, screen
 
 
@@ -27,10 +28,13 @@ def render(batch: dict) -> bytes:
     data = {"batch": batch, "batch_pin": sha256_json(batch), "reasons": REASONS}
     raw = json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":")).replace("<", r"\u003c")
     css = asset("queue.css")
+    labels = {"responses": "Responses", "chat": "Chat", "messages": "Messages"}
+    label = labels.get(batch.get("call_format", ""))
     # Insert the script last, with no subsequent substitutions on customer data.
     js = asset("queue.js").replace("/*DATA*/", raw)
     return (
         asset("queue.html")
+        .replace("<!--CAPTURE-->", f"<strong>{label} format</strong> · " if label else "")
         .replace("STYLE_HASH", _hash(css))
         .replace("SCRIPT_HASH", _hash(js))
         .replace("/*CSS*/", css)
@@ -60,33 +64,44 @@ def _summary(batch: dict) -> dict:
         "batch_pin": sha256_json(batch),
         "blocked": held,
         "in_review": len(batch["items"]) - held,
+        **({"call_format": batch["call_format"]} if "call_format" in batch else {}),
         "basis": batch["basis"],
         "as_of": batch["as_of"],
     }
 
 
 def create(
-    out: Path, *, context: Path | None = None, requests: Path | None = None, demo: bool = False
+    out: Path,
+    *,
+    context: Path | None = None,
+    requests: Path | None = None,
+    calls: Path | None = None,
+    demo: bool = False,
+    style: str | None = None,
 ) -> dict:
     if demo:
-        if context is not None or requests is not None:
+        if context is not None or requests is not None or calls is not None:
             raise ValueError("demo does not accept outside data")
-        ctx, req = example.fixtures()
+        ctx, req = example.fixtures(style)
         raw_ctx, raw_req = pretty(ctx), pretty(req)
         day = example.DAY
     else:
-        if context is None or requests is None:
-            raise ValueError("supply the trusted context and requests")
+        if style is not None or context is None or (requests is None) == (calls is None):
+            raise ValueError("supply the trusted context and exactly one input batch")
+        path = calls if calls is not None else requests
+        assert path is not None
         raw_ctx = contract.read(context, contract.MAX_FILE)
-        raw_req = contract.read(requests, contract.MAX_FILE)
+        raw_req = contract.read(path, contract.MAX_FILE)
         ctx, req = contract.decode(raw_ctx), contract.decode(raw_req)
+        if (calls is not None) != (req.get("schema") == CALL_SCHEMA):
+            raise ValueError("use --calls for a host call capture and --requests for agent requests")
         day = _today()
     batch = screen(ctx, req, day=day, synthetic=demo)
     _save_new(
         out,
         {
             "context.json": raw_ctx,
-            "requests.json": raw_req,
+            ("calls.json" if "call_format" in batch else "requests.json"): raw_req,
             "screen.json": pretty(batch),
             "queue.html": render(batch),
         },
@@ -97,11 +112,16 @@ def create(
 def _recheck(root: Path, pin: str) -> tuple[dict, dict, dict]:
     if root.is_symlink() or not root.is_dir():
         raise ValueError("expected private queue directory")
-    ctx, req = _read(root / "context.json"), _read(root / "requests.json")
     saved = contract.read(root / "screen.json", 16 * contract.MAX_FILE)
     receipt = contract.decode(saved)
+    capture = "call_format" in receipt
+    extra = root / ("requests.json" if capture else "calls.json")
+    if extra.is_symlink() or extra.exists():
+        raise ValueError("unexpected second input batch in queue")
+    ctx = _read(root / "context.json")
+    req = _read(root / ("calls.json" if capture else "requests.json"))
     demo = receipt.get("basis") == "synthetic"
-    if demo and (ctx, req) != example.fixtures():
+    if demo and (ctx, req) != example.fixtures(receipt.get("call_format")):
         raise ValueError("different demonstration data")
     if not isinstance(ctx.get("as_of"), str):
         raise ValueError("missing review date")
