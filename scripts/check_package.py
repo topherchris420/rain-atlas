@@ -52,6 +52,10 @@ def main() -> None:
         assert len(manifests) >= MIN_SKILLS, f"wheel carries {len(manifests)} skills, expected {MIN_SKILLS}"
         assert not [n for n in names if "__pycache__" in n], "wheel contains bytecode caches"
         for required in (
+            "rain_atlas/guard/register.py",
+            "rain_atlas/guard/queue.html",
+            "rain_atlas/guard/queue.css",
+            "rain_atlas/guard/queue.js",
             "rain_atlas/review/pilot.json",
             "rain_atlas/review/report.css",
             "rain_atlas/observatory/viewer.html",

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
 from .calls import FORMATS, tool_definition
 from .files import create, finish, verify
+from .register import admit, initialize, receipt
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -17,19 +19,27 @@ def register(sub: argparse._SubParsersAction) -> None:
     commands = group.add_subparsers(dest="command", required=True)
     tool = commands.add_parser("tool", help="print a proposal-only function definition as JSON")
     tool.add_argument("--format", choices=FORMATS, required=True)
+    init = commands.add_parser("init-register", help="create a private register for reviewer-signed choices")
+    init.add_argument("--out", type=Path, required=True, help="new register directory")
+    init.add_argument("--signers", type=Path, required=True, help="operator's OpenSSH public key list")
+    scope = init.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--workspace", help="bind the register to one workspace")
+    scope.add_argument("--demo", action="store_true", help="accept fictional queues only")
     for name, helper in (
         ("demo", "create a fictional queue with three eligible and five blocked updates"),
         ("screen", "check a batch of proposed updates against today's trusted snapshot"),
         ("finalize", "recheck current facts and export only accepted, eligible drafts"),
         ("verify", "replay an archived queue and optionally its reviewed drafts"),
+        ("admit", "verify signed choices and record the batch and unique draft IDs once"),
+        ("receipt", "replay a signed decision and optionally export its historical drafts"),
     ):
         cmd = commands.add_parser(name, help=helper)
         if name == "demo":
             cmd.add_argument("--format", choices=FORMATS, help="use sample tool calls instead of requests")
-        if name in ("finalize", "verify"):
+        if name in ("finalize", "verify", "admit", "receipt"):
             cmd.add_argument("queue", type=Path)
             cmd.add_argument("--pin", required=True, help="batch_pin saved independently")
-        if name in ("finalize", "screen"):
+        if name in ("finalize", "screen", "admit"):
             cmd.add_argument(
                 "--context", type=Path, required=True, help="current operator-controlled snapshot"
             )
@@ -37,9 +47,17 @@ def register(sub: argparse._SubParsersAction) -> None:
             inputs = cmd.add_mutually_exclusive_group(required=True)
             inputs.add_argument("--requests", type=Path, help="agent requests JSON")
             inputs.add_argument("--calls", type=Path, help="host-bound, completed tool calls JSON")
-        if name == "finalize":
+        if name in ("finalize", "admit"):
             cmd.add_argument("--choices", type=Path, required=True, help="trusted operator choices JSON")
-        if name == "verify":
+        if name in ("admit", "receipt"):
+            cmd.add_argument("--register", type=Path, required=True, help="existing private register")
+        if name == "admit":
+            cmd.add_argument("--signature", type=Path, required=True, help="OpenSSH signature over choices")
+            cmd.add_argument("--reviewer", required=True, help="principal in the register's allowed_signers")
+        elif name == "receipt":
+            cmd.add_argument("--receipt-pin", help="receipt pin saved independently at admission")
+            cmd.add_argument("--out", type=Path, help="export with --receipt-pin to a new directory")
+        elif name == "verify":
             cmd.add_argument("--result", type=Path, help="finalized drafts directory")
             cmd.add_argument("--result-pin", help="result_pin saved independently")
         else:
@@ -58,6 +76,22 @@ def _run(args: argparse.Namespace) -> int:
                 else create(args.out, context=args.context, requests=args.requests, calls=args.calls)
             )
             info["queue"] = str(args.out / "queue.html")
+        elif args.command == "init-register":
+            info = initialize(args.out, args.signers, args.workspace)
+        elif args.command == "admit":
+            info = admit(
+                args.queue,
+                store=args.register,
+                pin=args.pin,
+                reviewer=args.reviewer,
+                choices=args.choices,
+                signature=args.signature,
+                context=args.context,
+            )
+        elif args.command == "receipt":
+            info = receipt(
+                args.queue, store=args.register, pin=args.pin, receipt_pin=args.receipt_pin, out=args.out
+            )
         elif args.command == "finalize":
             info = finish(args.queue, pin=args.pin, context=args.context, choices=args.choices, out=args.out)
             info["drafts"] = str(args.out / "drafts.json")
@@ -65,6 +99,6 @@ def _run(args: argparse.Namespace) -> int:
             info = verify(args.queue, pin=args.pin, result=args.result, result_pin=args.result_pin)
         print(json.dumps(info, indent=2))
         return 1 if args.command == "screen" and info["blocked"] else 0
-    except (ValueError, OSError, RecursionError) as exc:
+    except (ValueError, OSError, RecursionError, sqlite3.Error) as exc:
         print(f"guard refused: {exc}", file=sys.stderr)
         return 2

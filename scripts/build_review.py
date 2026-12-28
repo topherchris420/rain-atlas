@@ -20,6 +20,7 @@ FILES = (
     "guard/example.py",
     "guard/files.py",
     "guard/policy.py",
+    "guard/register.py",
     "guard/queue.css",
     "guard/queue.html",
     "guard/queue.js",

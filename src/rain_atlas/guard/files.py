@@ -138,16 +138,21 @@ def _result_summary(result: dict) -> dict:
     return {"result_pin": sha256_json(result), "basis": result["basis"], "counts": result["counts"]}
 
 
-def finish(root: Path, *, pin: str, context: Path, choices: Path, out: Path) -> dict:
-    batch, _, req = _recheck(root, pin)
+def _current(root: Path, batch: dict, req: dict, pin: str, context: Path, raw: bytes) -> dict:
+    """Resolve the exact bytes supplied by the reviewer against the operator's fresh facts."""
     demo = batch["basis"] == "synthetic"
     if not demo and (root / "context.json").samefile(context):
         raise ValueError("supply a fresh trusted snapshot outside the saved queue")
     current = _read(context)
-    raw = contract.read(choices, contract.MAX_FILE)
-    result = resolve(
+    return resolve(
         current, req, contract.decode(raw), pin=pin, day=example.DAY if demo else _today(), synthetic=demo
     )
+
+
+def finish(root: Path, *, pin: str, context: Path, choices: Path, out: Path) -> dict:
+    batch, _, req = _recheck(root, pin)
+    raw = contract.read(choices, contract.MAX_FILE)
+    result = _current(root, batch, req, pin, context, raw)
     _save_new(out, {"choices.json": raw, "drafts.json": pretty(result)})
     return _result_summary(result)
 

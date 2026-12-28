@@ -6,9 +6,15 @@ Keep the entire queue, including its HTML page, in a private directory.
 Verify against an independently saved batch pin before opening a queue.
 The agent supplies request identifiers only. Keep the context, clock,
 choices file, pins and draft consumer under operator control.
-`atlas guard` neither authenticates reviewers nor prevents reuse of a choices
-file. Protect that file as an approval input. Recheck fresh facts before
-exporting drafts and enforce access controls at any downstream tool.
+Basic `guard finalize` and `resolve` trust the supplied choices. For signed
+approvals, provision an operator-owned [register](docs/SUPPORT_QUEUE.md#require-a-reviewer-signature)
+and consume only pinned `guard receipt` exports. This path runs the system
+`ssh-keygen -Y verify` against the register's public reviewer list. Use a
+trusted executable search path and private local storage. Protect the
+register and its backups from replacement. The register rejects a second
+admission of the same batch or draft within that database. It cannot prevent
+export reuse or duplicates in other stores. Verify current facts, reviewer
+identity and downstream permissions at the application boundary.
 See [Support queue](docs/SUPPORT_QUEUE.md) for the workflow and limits.
 
 ## Offline release reviews
@@ -73,7 +79,7 @@ untrusted skills is planned (see `docs/STATUS.md`).
   bundle before sharing it.
 - ATLAS never reads credentials and does not need any. Skills receive no
   environment variables beyond the allowlist in `exec/runner.py`.
-- Approvals record `attestation: local-operator` and
+- Scientific experiment approvals record `attestation: local-operator` and
   `identity_verified: false`. Hashes prove integrity of the history, not who
   wrote it.
 

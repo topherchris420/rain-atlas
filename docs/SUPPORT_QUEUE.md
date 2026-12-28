@@ -4,6 +4,8 @@ Run the operator side on a trusted computer. ATLAS accepts identifiers from
 an agent. The operator controls the ticket records, templates, dates and
 approvals. Only open tickets matching an approved source, topic and recipient
 can reach a reviewer. The output consists of local drafts. No message is sent.
+For accountable review, use the [signed register](#require-a-reviewer-signature)
+instead of the basic `finalize` command.
 
 ## Try the eight-ticket example
 
@@ -73,6 +75,71 @@ python -I atlas-data/atlas.pyz guard finalize private/inbox --pin BATCH_PIN \
   one block, and 2 on invalid input, integrity or IO failure. Exit 1 retains
   eligible rows for manual review. `verify` replays historical data and does
   not check current eligibility. Never dispatch based on an exit code.
+
+## Require a reviewer signature
+
+Use this path to accept a batch only once and to detect an edited choices file.
+It requires OpenSSH with `ssh-keygen -Y verify` on the operator's trusted PATH,
+Python's SQLite module and a local disk. Only the reviewer signs. ATLAS uses
+public keys. Keep private keys outside the register and the agent's environment.
+
+1. An administrator prepares `allowed_signers` with a verified public Ed25519 key
+   for each authorized reviewer. Prefix each OpenSSH public key line with one
+   opaque ID and a space, for example `reviewer-a ssh-ed25519 PUBLIC_KEY`.
+   Replace `PUBLIC_KEY` with the actual base64 field. Comments are optional.
+   Each ID and key must be unique. Aliases, wildcards and options are refused.
+2. Create **one protected register per workspace**. This copies the public list
+   into the new directory. Manage the active list at `private/register/allowed_signers`
+   and rotate it between operations. Protect the directory, its database and
+   backups from replacement or rollback. Keep the agent outside this boundary.
+
+```sh
+atlas guard init-register --workspace support-east --signers allowed_signers --out private/register
+```
+
+3. Screen and verify the queue as above. The reviewer checks its independently
+   saved pin, reviews all decisions and inspects the downloaded choices file.
+   Sign those exact bytes with a dedicated reviewer key on the reviewer's machine.
+
+```sh
+ssh-keygen -Y sign -f /path/to/reviewer-key -n rain-atlas-support-v1 operator-choices.json
+```
+
+4. Give the operator the choices and detached `.sig` file. The operator obtains
+   a fresh snapshot. Substitute the original batch pin, then retain the returned
+   `receipt_pin` independently and use it for export.
+
+```sh
+atlas guard admit private/inbox --pin BATCH_PIN --register private/register \
+  --reviewer reviewer-a --context refreshed.json --choices operator-choices.json \
+  --signature operator-choices.json.sig
+atlas guard receipt private/inbox --pin BATCH_PIN --register private/register \
+  --receipt-pin RECEIPT_PIN --out private/reviewed
+```
+
+`admit` checks the key, signature, batch, scope and current ticket facts.
+The signature covers the choices and the batch pin binding the reviewed facts
+and proposals. A duplicate batch pin or draft ID refuses the entire transaction
+with exit 2. Even an all-deferred batch consumes its pin. Screen deferred cases
+again in a new batch before accepting them. A new request ID alone does not
+change a draft ID. A different source, template or message can change it.
+
+`receipt` replays the archived facts and requires the reviewer key to remain
+authorized. Without `--receipt-pin` it only inspects history. With the saved pin
+and `--out` it exports the original choices, signature, verified drafts and
+receipt to a new directory. A replay does not refresh current ticket status.
+Removing a reviewer prevents replay through that register while the key is absent.
+Preserve any historical trust records separately under your retention policy.
+
+For the fictional queue use `--demo` instead of `--workspace support-east`,
+create a separate register and supply the example's `context.json`.
+
+**Integration boundary.** For signed workflows, consume only pinned register
+receipts. The basic `finalize` and Python `resolve` paths remain unsigned.
+Copies of exports can be made repeatedly. A local register cannot prevent
+duplicates in a different register or a downstream system. Keep independent
+delivery controls. A signature establishes use of an authorized key. It cannot
+establish who operated the key or the accuracy of the records.
 
 ## Intercept completed function calls
 
@@ -166,7 +233,7 @@ result = resolve(refreshed, requests, decisions, pin=pin, day=datetime.now(timez
 drafts = result["drafts"]
 ```
 
-The operator file is a trusted input. Anyone able to edit it can change an
+In this unsigned API the operator file is a trusted input. Anyone able to edit it can change an
 eligible decision. A digest alone cannot establish identity or prevent reuse.
 Apply your own authentication, access controls and duplicate handling. The
 stable `draft_id` covers the workspace, case, destination, source, template and

@@ -30,6 +30,9 @@ Three need a reviewer. The portable build works with Python 3.11+ alone.
 [Try a captured tool call](docs/SUPPORT_QUEUE.md#intercept-completed-function-calls)
 in Responses, Chat Completions or Messages format. The host controls
 the ticket and recipient. The model proposes a citation and template ID.
+An optional [signed register](docs/SUPPORT_QUEUE.md#require-a-reviewer-signature)
+checks the reviewer's OpenSSH signature and refuses duplicate drafts across
+batches in the same local database.
 
 ### Audit an agent’s proposed actions offline
 
