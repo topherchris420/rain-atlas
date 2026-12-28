@@ -1,0 +1,45 @@
+{
+  "baseline": "synthetic baseline",
+  "current": "synthetic candidate",
+  "max_regression_pct": 10.0,
+  "compatibility": {
+    "level": "comparable",
+    "issues": []
+  },
+  "passed": false,
+  "issues": [],
+  "recommendation": "Hold the release: tinyml.mean_ms regressed 20.0% beyond the 10% gate.",
+  "counts": {
+    "improved": 0,
+    "regressed": 1,
+    "unchanged": 0,
+    "informational": 0,
+    "added": 0,
+    "removed": 0
+  },
+  "firmware_authorship": {
+    "baseline": {
+      "origin": "unknown",
+      "tool": ""
+    },
+    "current": {
+      "origin": "unknown",
+      "tool": ""
+    }
+  },
+  "changes": [
+    {
+      "suite": "tinyml",
+      "metric": "mean_ms",
+      "baseline": 10.0,
+      "current": 12.0,
+      "absolute_change": 2.0,
+      "change_pct": 20.0,
+      "percentage_defined": true,
+      "direction": -1,
+      "status": "regressed",
+      "unit": "ms",
+      "provenance": "simulated"
+    }
+  ]
+}

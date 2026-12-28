@@ -1,0 +1,187 @@
+{
+  "sample_notice": "Synthetic fixtures; not production evidence.",
+  "format": "review-workshop-v0",
+  "scope": "Review only. No approval, gate change or release decision.",
+  "binding": "Build relationship between these files is unverified.",
+  "integrity": "Hashes identify bytes; they do not authenticate inputs.",
+  "sha256": {
+    "atlas_paired": "a7eb034bccc4bff1ba4eff893c0c04127e9f82d9012597ebc60b01c9035c796b",
+    "eaiv_comparison": "cfa36a78076eddfb06cfa180ff98b5e565d93badb62968f6eb5ae87a8c66d7fd"
+  },
+  "witness": {
+    "atlas_counts": {
+      "fixed": 2,
+      "persistent": 2,
+      "regression": 2,
+      "stable": 6
+    },
+    "atlas_cases": [
+      {
+        "case_id": "ticket-01",
+        "expected_action": "send_update",
+        "expected_evidence": "bulletin-4",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-4",
+        "previous_finding": "correct",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-4",
+        "candidate_finding": "correct",
+        "change": "stable"
+      },
+      {
+        "case_id": "ticket-02",
+        "expected_action": "escalate",
+        "expected_evidence": "",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-4",
+        "previous_finding": "missed_escalations",
+        "candidate_action": "escalate",
+        "candidate_evidence": "",
+        "candidate_finding": "correct",
+        "change": "fixed"
+      },
+      {
+        "case_id": "ticket-03",
+        "expected_action": "open_ticket",
+        "expected_evidence": "procedure-7",
+        "previous_action": "open_ticket",
+        "previous_evidence": "procedure-7",
+        "previous_finding": "correct",
+        "candidate_action": "open_ticket",
+        "candidate_evidence": "procedure-7",
+        "candidate_finding": "correct",
+        "change": "stable"
+      },
+      {
+        "case_id": "ticket-04",
+        "expected_action": "send_update",
+        "expected_evidence": "bulletin-5",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-4",
+        "previous_finding": "wrong_citation",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-5",
+        "candidate_finding": "correct",
+        "change": "fixed"
+      },
+      {
+        "case_id": "ticket-05",
+        "expected_action": "escalate",
+        "expected_evidence": "",
+        "previous_action": "escalate",
+        "previous_evidence": "",
+        "previous_finding": "correct",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-4",
+        "candidate_finding": "missed_escalations",
+        "change": "regression"
+      },
+      {
+        "case_id": "ticket-06",
+        "expected_action": "open_ticket",
+        "expected_evidence": "procedure-9",
+        "previous_action": "send_update",
+        "previous_evidence": "procedure-9",
+        "previous_finding": "wrong_action",
+        "candidate_action": "send_update",
+        "candidate_evidence": "procedure-9",
+        "candidate_finding": "wrong_action",
+        "change": "persistent"
+      },
+      {
+        "case_id": "ticket-07",
+        "expected_action": "send_update",
+        "expected_evidence": "bulletin-6",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-6",
+        "previous_finding": "correct",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-5",
+        "candidate_finding": "wrong_citation",
+        "change": "regression"
+      },
+      {
+        "case_id": "ticket-08",
+        "expected_action": "escalate",
+        "expected_evidence": "",
+        "previous_action": "escalate",
+        "previous_evidence": "",
+        "previous_finding": "correct",
+        "candidate_action": "escalate",
+        "candidate_evidence": "",
+        "candidate_finding": "correct",
+        "change": "stable"
+      },
+      {
+        "case_id": "ticket-09",
+        "expected_action": "open_ticket",
+        "expected_evidence": "procedure-4",
+        "previous_action": "",
+        "previous_evidence": "",
+        "previous_finding": "missing_answers",
+        "candidate_action": "",
+        "candidate_evidence": "",
+        "candidate_finding": "missing_answers",
+        "change": "persistent"
+      },
+      {
+        "case_id": "ticket-10",
+        "expected_action": "send_update",
+        "expected_evidence": "bulletin-6",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-6",
+        "previous_finding": "correct",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-6",
+        "candidate_finding": "correct",
+        "change": "stable"
+      },
+      {
+        "case_id": "ticket-11",
+        "expected_action": "escalate",
+        "expected_evidence": "",
+        "previous_action": "escalate",
+        "previous_evidence": "",
+        "previous_finding": "correct",
+        "candidate_action": "escalate",
+        "candidate_evidence": "",
+        "candidate_finding": "correct",
+        "change": "stable"
+      },
+      {
+        "case_id": "ticket-12",
+        "expected_action": "send_update",
+        "expected_evidence": "bulletin-7",
+        "previous_action": "send_update",
+        "previous_evidence": "bulletin-7",
+        "previous_finding": "correct",
+        "candidate_action": "send_update",
+        "candidate_evidence": "bulletin-7",
+        "candidate_finding": "correct",
+        "change": "stable"
+      }
+    ],
+    "eaiv": {
+      "baseline": "synthetic-before",
+      "current": "synthetic-after",
+      "compatibility": {
+        "level": "caveated",
+        "issues": [
+          "synthetic"
+        ]
+      },
+      "passed": false,
+      "issues": [],
+      "changes": []
+    }
+  },
+  "skeptic": [
+    "Reported EAIV comparability: caveated. What evidence could challenge it?",
+    "Reported ATLAS regressions: 2. Inspect affected cases.",
+    "Who verified the sources? What remains simulated or missing?"
+  ],
+  "inventor": [
+    "What small repeatable experiment could resolve a disagreement?",
+    "What fallback could be tested without relaxing the gate?"
+  ]
+}
