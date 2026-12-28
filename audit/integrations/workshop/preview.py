@@ -257,6 +257,8 @@ def main(argv=None):
             output.write(document)
     except OSError as exc:
         print(f"preview: I/O error ({type(exc).__name__}, errno {exc.errno}) during {io_role}", file=sys.stderr)
+        if io_role == "HTML output":
+            print("preview: If output creation began, it may be incomplete", file=sys.stderr)
         return 2
     except (ValueError, csv.Error, RecursionError, pytest_inventory.expat.ExpatError) as exc:
         print(f"preview: {exc}", file=sys.stderr)

@@ -466,3 +466,48 @@ class PreviewIOPrivacyTests(unittest.TestCase):
 				self.assertEqual(status, 2)
 				self.assertIn("during other operation", stderr.getvalue())
 				self.assertNotIn("SYNTHETIC_CANARY", stderr.getvalue())
+	def test_partial_output_failure_warns(self):
+		import builtins, contextlib, io, pathlib, tempfile
+		from unittest.mock import patch
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = root / "fixtures" / "eaiv-synthetic-comparison.json"
+		real_open = builtins.open
+		with tempfile.TemporaryDirectory() as tmp:
+			out = pathlib.Path(tmp) / "partial.html"
+			class BrokenWriter:
+				def __enter__(self):
+					self.stream = real_open(out, "x", encoding="utf-8")
+					return self
+				def write(self, value):
+					self.stream.write("partial")
+					raise OSError(28, "SYNTHETIC_CANARY")
+				def __exit__(self, *args):
+					self.stream.close()
+			stderr = io.StringIO()
+			with patch.object(preview, "open", return_value=BrokenWriter(), create=True), contextlib.redirect_stderr(stderr):
+				status = preview.main([str(paired), str(eaiv), str(out)])
+			self.assertEqual(status, 2)
+			self.assertEqual(out.read_text(encoding="utf-8"), "partial")
+			self.assertIn("during HTML output", stderr.getvalue())
+			self.assertIn("If output creation began, it may be incomplete", stderr.getvalue())
+			self.assertNotIn("SYNTHETIC_CANARY", stderr.getvalue())
+			self.assertNotIn(str(out), stderr.getvalue())
+	def test_output_close_failure_warns(self):
+		import contextlib, io, pathlib
+		from unittest.mock import MagicMock, patch
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = root / "fixtures" / "eaiv-synthetic-comparison.json"
+		stderr = io.StringIO()
+		manager = MagicMock()
+		manager.__enter__.return_value = manager
+		manager.__exit__.side_effect = OSError(28, "SYNTHETIC_CANARY")
+		with patch.object(preview, "open", return_value=manager, create=True), contextlib.redirect_stderr(stderr):
+			status = preview.main([str(paired), str(eaiv), "unused.html"])
+		manager.write.assert_called_once()
+		self.assertEqual(status, 2)
+		self.assertIn("during HTML output", stderr.getvalue())
+		self.assertIn("If output creation began, it may be incomplete", stderr.getvalue())
+		self.assertNotIn("SYNTHETIC_CANARY", stderr.getvalue())
+		self.assertNotIn("unused.html", stderr.getvalue())
