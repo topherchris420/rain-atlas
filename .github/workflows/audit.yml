@@ -82,10 +82,13 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: audit/tests/package-lock.json
-      - run: |
+      - name: Install the locked service and browser tests
+        run: |
           uv sync --locked --no-editable --reinstall-package atlas-audit
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
           npm ci --prefix tests --ignore-scripts --no-audit
+      - name: Install Chromium, Firefox, WebKit and system libraries
+        run: |
           tests/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       - name: Check role-specific journeys, downloads and accessibility in three engines
@@ -103,6 +106,7 @@ jobs:
           unzip -q '*-docker-linux-amd64.zip'
           cd ATLAS-Audit-*-client
           sha256sum -c SHA256SUMS
+          cmp ATLAS-Orders.html "$GITHUB_WORKSPACE/audit/ATLAS-Orders.html"
           python -m venv .venv
           source .venv/bin/activate
           (cd wheels && python -m pip install --no-index --find-links=. --require-hashes -r locked.txt)
@@ -114,6 +118,7 @@ jobs:
           cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
           cd ../ATLAS-Audit-*-docker-linux-amd64
           ./atlas load
+          cmp ATLAS-Orders.html "$GITHUB_WORKSPACE/audit/ATLAS-Orders.html"
           cmp openapi.json "$RUNNER_TEMP/openapi.json"
           cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
           echo "ATLAS_CHECK_WRAPPER=$PWD/atlas" >> "$GITHUB_ENV"

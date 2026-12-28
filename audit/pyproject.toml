@@ -42,7 +42,7 @@ packages = ["atlas_audit"]
 [tool.hatch.build.targets.sdist]
 include = [
   "atlas_audit", "hatch_build.py", "README.md", "API.md", "BILLING.md", "pyproject.toml", "tests", "LICENSE",
-  "deploy/README.md", "integrations/node"
+  "deploy/README.md", "integrations/node", "ATLAS-Orders.html"
 ]
 exclude = ["tests/node_modules", "**/__pycache__", "**/*.pyc"]
 

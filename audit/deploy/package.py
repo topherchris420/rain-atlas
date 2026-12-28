@@ -56,6 +56,7 @@ your private home directory separate from any team installation.
 - [Team installation, HTTPS, OIDC and recovery](deploy/README.md)
 - [Python, Node, CLI and event archiving](API.md)
 - [OpenAPI 3.1 machine interface](openapi.json)
+- [Offline seller order form](ATLAS-Orders.html)
 - [Service orders, invoicing and Stripe](BILLING.md)
 - [Python dependency inventory](python.cdx.json) and [release record](release.json)
 
@@ -211,6 +212,7 @@ def release(stage, wheels, target):
         "README.md",
         "API.md",
         "BILLING.md",
+        "ATLAS-Orders.html",
         "deploy/README.md",
         "integrations/node/index.js",
         "integrations/node/index.d.ts",

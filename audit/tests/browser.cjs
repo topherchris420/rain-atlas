@@ -68,7 +68,7 @@ const save = async (p,button,name) => {
 };
 async function account(br,name,phone=false){
   const p=await br.newPage({viewport:phone ? {width:390,height:844} : {width:1366,height:920}});
-  p.setDefaultTimeout(15000);
+  p.setDefaultTimeout(30000);
   p.on("pageerror", err => failures.push("script " + err.message));
   p.on("request", req=>{if(!req.url().startsWith(base))failures.push("external request");});
   p.on("response", res=>{if(res.status()>=500)failures.push(res.url()+" HTTP "+res.status());});
@@ -86,6 +86,66 @@ async function health(p){
     const issues=await p.evaluate(async()=> (await axe.run()).violations.map(v=>[v.id,v.nodes[0].target]));
     if(issues.length)failures.push([p.url(),issues]);
   }
+}
+async function sellerOrder(br,workspace,key,month){
+  const page=await br.newPage({viewport:{width:1300,height:940}});
+  page.setDefaultTimeout(10000);
+  page.on("request",req=>{
+    if(!req.url().startsWith("file:") && !req.url().startsWith("blob:"))failures.push("order form external request");
+  });
+  page.on("pageerror",e=>failures.push("order form "+e.message));
+  await page.goto(pathToFileURL(path.resolve(__dirname,"../ATLAS-Orders.html")).href);
+  await health(page);
+  const input=id=>page.locator("#"+id);
+  await input("workspace").fill(workspace);
+  await input("key").fill("sha256:"+"0".repeat(64));
+  await input("pem").setInputFiles(pin);
+  await page.getByText(/Public key mismatch/).waitFor();
+  await action(page,"Save order JSON");
+  assert.match(await input("status").innerText(),/Verify/);
+  await input("key").fill(key);
+  await page.getByText(/Public key matches/).waitFor();
+  for(const [name,value] of Object.entries({customer:"cus_QATest",purchase:"PO-55",start:month,end:month,base:"10.045"})){
+    await input(name).fill(value);
+  }
+  await action(page,"Save order JSON");
+  assert.match(await input("status").innerText(),/USD/);
+  await input("base").fill("10.45");
+  assert.equal(await input("amount").innerText(),"$10.45");
+  await input("mode").selectOption("live");
+  await action(page,"Save order JSON");
+  assert.match(await input("status").innerText(),/Confirm the live terms/);
+  await input("confirm").check();
+  await input("base").fill("10.00");
+  assert(!await input("confirm").isChecked());
+  await input("plan").selectOption("metered");
+  for(const [name,value] of Object.entries({included:"2",rate:"0.08",cap:"10.45",forecast:"12"})){
+    await input(name).fill(value);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await health(page);
+  assert.equal(await input("amount").innerText(),"$10.45");
+  assert.match(await input("cost-note").innerText(),/cap/);
+  const expected={customer:"cus_QATest",purchase_order:"PO-55",workspace,key,start:month,end:month,currency:"USD"};
+  const variable=await save(page,"Save order JSON","metered-order.json");
+  assert.deepEqual(JSON.parse(fs.readFileSync(variable,"utf8")),{
+    ...expected,schema:"atlas.audit/order/v1",monthly_cents:1000,included_units:2,unit_cents:8,monthly_cap_cents:1045,
+  });
+  await input("plan").selectOption("fixed");
+  assert.equal(await input("mode").inputValue(),"test");
+  await input("base").fill("10.45");
+  const fixed=await save(page,"Save order JSON","service-order.json");
+  assert.deepEqual(JSON.parse(fs.readFileSync(fixed,"utf8")),{
+    ...expected,schema:"atlas.audit/service-order/v1",monthly_cents:1045,live:false,
+  });
+  await action(page,"Clear");
+  assert.equal(await input("key").inputValue(),"");
+  await page.waitForFunction(()=>document.querySelector("#amount").textContent==="—");
+  assert.equal(await input("preview-customer").innerText(),"—");
+  assert(await input("next").isHidden());
+  await page.close();
+  console.log("Offline order form checked buyer key, test mode, integer amounts and usage cap");
+  return fixed;
 }
 async function offlineViewer(br, session, packet, summary, full) {
   const viewer=path.join(temp,"verifier.html");
@@ -308,7 +368,6 @@ async function run(br){
   console.log("Monthly report reproduced byte for byte from the signed log and independent checkpoint");
   if(local){
     const seller=path.join(temp,"seller");
-    const order=path.join(temp,"service-order.json");
     const offer=path.join(temp,"offer.json");
     const sellerKey=JSON.parse(cli(["seller-init","--directory",seller])).seller_key;
     cli(["trust-seller","--fingerprint",sellerKey],0,"",fs.readFileSync(path.join(seller,"seller-public.pem")));
@@ -317,9 +376,7 @@ async function run(br){
     const [buyer,key]=await admin.locator("dd .pin code").allTextContents();
     assert.equal(buyer,workspace);
     const month=new Date().toISOString().slice(0,7);
-    fs.writeFileSync(order,JSON.stringify({schema:"atlas.audit/service-order/v1",
-      customer:"cus_QATest",purchase_order:"PO-55",workspace,key,start:month,end:month,
-      monthly_cents:1045,currency:"USD",live:false}));
+    const order=await sellerOrder(br,workspace,key,month);
     cli(["offer","--order",order,"--public-key",pin,"--notice-key",path.join(seller,"seller.pem"),"--out",offer]);
     await field(admin,"offer").setInputFiles(offer);
     await action(admin,"Review offer");

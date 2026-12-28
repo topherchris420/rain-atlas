@@ -37,6 +37,26 @@ For the Python service, substitute `atlas-audit` for `./atlas`. Trust is explici
 and one key is pinned per installation. The command refuses replacement.
 Treat a seller key change as a new, independently verified trust decision.
 
+## Prepare an order without editing JSON
+
+Open the trusted `ATLAS-Orders.html` from the distribution on the seller
+workstation. This standalone form needs a current browser with Ed25519 support.
+Enter the buyer’s workspace UUID and public key ID from **Usage**. Select the
+independently obtained public `atlas-public.pem`. The form compares the key
+fingerprint locally. Never select a private key. Confirm the workspace and
+Stripe customer ID against the agreement separately.
+
+Choose fixed or metered terms. Enter USD amounts in dollars, with up to two
+decimal places. The form converts them to integer cents. Estimated units let
+you check the monthly cap without recording the estimate in the order. A fixed
+order defaults to test mode. Changing an input clears any live confirmation.
+Metered orders select the payment mode later, on the seller workstation.
+
+**Save order JSON** downloads `service-order.json` or `metered-order.json`.
+Keep the terms private. Verify the values and file name before using the
+commands below. The form does not sign an offer, create an invoice or contact
+the customer. The examples below also show how to prepare these files by hand.
+
 ## Fixed fee from the first month
 
 Save the following shape as `service-order.json` on the seller workstation.
