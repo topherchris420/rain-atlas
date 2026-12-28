@@ -66,3 +66,10 @@ class InventoryTests(unittest.TestCase):
 			bad = subprocess.run(command, capture_output=True, text=True)
 			self.assertNotEqual(bad.returncode, 0)
 			self.assertFalse(output.exists())
+
+	def test_mixed_pytest_children(self):
+		raw = b'<testsuites><testsuite><testcase/><testcase><failure>private</failure></testcase><testcase><skipped>reason</skipped></testcase></testsuite></testsuites>'
+		data = inv.inventory(raw)
+		self.assertEqual([c["children"] for c in data["cases"]], [[], ["failure"], ["skipped"]])
+		self.assertNotIn("reason", json.dumps(data))
+		self.assertNotIn("private", json.dumps(data))
