@@ -15,6 +15,10 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 ### Review a support queue offline
 
+[Check catalog coverage](docs/SUPPORT_QUEUE.md#check-catalog-coverage-before-choosing-a-model)
+to find open tickets with one eligible bulletin, conflicting records or no
+current guidance. Compare the suggested routes with your agent's responses.
+
 [Screen proposed updates](docs/SUPPORT_QUEUE.md) using ticket status, destination,
 source validity and approved message templates. Open the private queue to
 accept, reject or defer each eligible draft. A fresh check rebuilds accepted
@@ -22,6 +26,7 @@ drafts from trusted records. No message is sent.
 
 ```sh
 python scripts/build_review.py --out atlas-data/support.pyz
+python -I atlas-data/support.pyz guard coverage --demo --out atlas-data/coverage
 python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
 ```
 

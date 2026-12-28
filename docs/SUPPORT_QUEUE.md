@@ -76,6 +76,40 @@ python -I atlas-data/atlas.pyz guard finalize private/inbox --pin BATCH_PIN \
   eligible rows for manual review. `verify` replays historical data and does
   not check current eligibility. Never dispatch based on an exit code.
 
+## Check catalog coverage before choosing a model
+
+Use an operator-approved snapshot to see where a rule can already identify a
+single current bulletin. This command needs no model, proposed calls or answer key.
+
+```sh
+atlas guard coverage --demo --out atlas-data/coverage-example
+atlas guard coverage --context current.json --out private/coverage
+```
+
+The fictional catalog has one eligible bulletin for seven open tickets. Its
+eighth ticket already requires escalation. The separate proposal screen only
+admits three of the eight *submitted proposals*. Catalog coverage and the
+quality of a particular submission answer different questions.
+
+- `coverage.json` contains totals and the snapshot date. Inspect it before sharing.
+- `cases.csv` lists each private case with the number of matching and current
+  sources. A source can be both expired and revoked. Those reason counts overlap.
+  The source counts describe the topic even when a case is closed.
+- `routes.csv` suggests `review_update` with the sole eligible evidence ID on
+  an open ticket. Otherwise it suggests `escalate` for manual handling.
+  It never breaks ties or drafts a message. Compare these routes and a model
+  export against a separately prepared operator key in the agent audit.
+
+`unique` means exactly one approved, current, exact-topic record. `multiple`
+means there are competing records. `no_current` means all matching records are
+revoked or outside their date ranges. `no_topic` means no topic match exists.
+`closed` and `escalation` take precedence over these source checks. In Python,
+`rain_atlas.guard.coverage(snapshot, day=today)` returns the summary and rows.
+
+The output is a comparison baseline. A matching topic does not prove that a
+template is suitable. Keep rejected proposals rejected and independently
+review any new request. This command creates no approvals or queue entries.
+
 ## Require a reviewer signature
 
 Use this path to accept a batch only once and to detect an edited choices file.

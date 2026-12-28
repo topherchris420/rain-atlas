@@ -53,6 +53,7 @@ def main() -> None:
         assert not [n for n in names if "__pycache__" in n], "wheel contains bytecode caches"
         for required in (
             "rain_atlas/guard/capture.py",
+            "rain_atlas/guard/coverage.py",
             "rain_atlas/guard/register.py",
             "rain_atlas/guard/queue.html",
             "rain_atlas/guard/queue.css",
@@ -94,6 +95,10 @@ def main() -> None:
         queue = json.loads(run(atlas, "guard", "demo", "--out", "queue", cwd=outside, env=env))
         assert queue["in_review"] == 3 and queue["blocked"] == 5
         run(atlas, "guard", "verify", "queue", "--pin", queue["batch_pin"], cwd=outside, env=env)
+        cover = json.loads(
+            run(atlas, "guard", "coverage", "--demo", "--out", "catalog", cwd=outside, env=env)
+        )
+        assert cover["cases"] == 8 and (outside / "catalog" / "routes.csv").is_file()
         run(atlas, "review", "trial", "--out", "trial", cwd=outside, env=env)
         control = json.loads(
             run(

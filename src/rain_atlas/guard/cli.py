@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from .calls import FORMATS, tool_definition
+from .coverage import export as export_coverage
 from .files import create, finish, verify
 from .register import admit, initialize, receipt
 
@@ -19,6 +20,13 @@ def register(sub: argparse._SubParsersAction) -> None:
     commands = group.add_subparsers(dest="command", required=True)
     tool = commands.add_parser("tool", help="print a proposal-only function definition as JSON")
     tool.add_argument("--format", choices=FORMATS, required=True)
+    lookup = commands.add_parser(
+        "coverage", help="find missing and ambiguous bulletin coverage without an agent"
+    )
+    source = lookup.add_mutually_exclusive_group(required=True)
+    source.add_argument("--context", type=Path, help="today's trusted catalog and tickets")
+    source.add_argument("--demo", action="store_true", help="use the eight fictional tickets")
+    lookup.add_argument("--out", type=Path, required=True, help="new private output directory")
     init = commands.add_parser("init-register", help="create a private register for reviewer-signed choices")
     init.add_argument("--out", type=Path, required=True, help="new register directory")
     init.add_argument("--signers", type=Path, required=True, help="operator's OpenSSH public key list")
@@ -76,6 +84,8 @@ def _run(args: argparse.Namespace) -> int:
                 else create(args.out, context=args.context, requests=args.requests, calls=args.calls)
             )
             info["queue"] = str(args.out / "queue.html")
+        elif args.command == "coverage":
+            info = export_coverage(args.out, context=args.context, demo=args.demo)
         elif args.command == "init-register":
             info = initialize(args.out, args.signers, args.workspace)
         elif args.command == "admit":

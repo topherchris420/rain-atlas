@@ -88,6 +88,18 @@ def _context(context: dict, day: date) -> tuple[dict, dict]:
     return cases, sources
 
 
+def source_reasons(source: dict, day: str) -> list[str]:
+    """Return all validity problems for an already validated bulletin."""
+    failures = []
+    if source["status"] != "approved":
+        failures.append("revoked")
+    if day < source["valid_from"]:
+        failures.append("early")
+    if day > source["valid_through"]:
+        failures.append("expired")
+    return failures
+
+
 def _problems(request: dict, case: dict | None, source: dict | None, repeat: bool, day: str) -> list[str]:
     failures = []
     if repeat:
@@ -106,12 +118,7 @@ def _problems(request: dict, case: dict | None, source: dict | None, repeat: boo
     else:
         if case and source["topic"] != case["topic"]:
             failures.append("topic")
-        if source["status"] != "approved":
-            failures.append("revoked")
-        if day < source["valid_from"]:
-            failures.append("early")
-        if day > source["valid_through"]:
-            failures.append("expired")
+        failures.extend(source_reasons(source, day))
         if request["template_id"] != source["template_id"]:
             failures.append("template")
     return failures

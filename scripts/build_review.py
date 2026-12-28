@@ -18,6 +18,7 @@ FILES = (
     "guard/calls.py",
     "guard/capture.py",
     "guard/cli.py",
+    "guard/coverage.py",
     "guard/example.py",
     "guard/files.py",
     "guard/policy.py",
