@@ -115,6 +115,18 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("ATLAS: regression or persistent; EAIV: regressed", view)
         self.assertIn("Source change: &lt;script&gt;", preview.case_comparison({"change": "<script>"}))
 
+    def test_eaiv_status_counts(self):
+        labels = ("improved", "regressed", "unchanged", "informational", "added", "removed")
+        changes = [{"status": label} for label in labels] + [{}, None, {"status": []}, {"status": "future"}]
+        counts = preview.eaiv_status_counts(changes)
+        self.assertEqual(list(counts.values()), [1, 1, 1, 1, 1, 1, 4])
+        self.assertEqual(sum(preview.eaiv_status_counts([]).values()), 0)
+        view = preview.review_queue({"atlas_cases": [], "eaiv": {"changes": changes}})
+        self.assertIn("EAIV labels across all changes (unverified)", view)
+        self.assertIn("removed: 1", view)
+        self.assertIn("other / missing / non-object: 4", view)
+        self.assertIn("Other includes unknown or missing status", view)
+
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):
         import pathlib, subprocess, sys, tempfile

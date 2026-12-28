@@ -44,6 +44,19 @@ def metric_comparison(row):
         out.append('<tr><th scope="row">' + label + '</th><td>' + esc(value) + '</td></tr>')
     return "".join(out) + "</tbody></table></article>"
 
+def eaiv_status_counts(changes):
+    labels = ("improved", "regressed", "unchanged", "informational", "added", "removed")
+    counts = dict.fromkeys(labels, 0)
+    other = 0
+    for row in changes:
+        label = row.get("status") if isinstance(row, dict) else None
+        if isinstance(label, str) and label in counts:
+            counts[label] += 1
+        else:
+            other += 1
+    counts["other / missing / non-object"] = other
+    return counts
+
 def review_queue(witness, page=1):
     atlas = [r for r in witness["atlas_cases"] if r.get("change") in ("regression", "persistent")]
     changes = witness["eaiv"].get("changes", [])
@@ -53,6 +66,8 @@ def review_queue(witness, page=1):
         raise ValueError(f"queue page must be between 1 and {pages}")
     start = (page - 1) * 10
     out = ['<h2>Reported issues / review queue</h2>', '<p>ATLAS: regression or persistent; EAIV: regressed. Source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    out.append('<p>EAIV labels across all changes (unverified): ' + '; '.join(f'{esc(k)}: {v}' for k, v in eaiv_status_counts(changes).items()) + '.</p>')
+    out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
         out.append('<section><h3>' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')

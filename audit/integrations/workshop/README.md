@@ -92,6 +92,8 @@ Run all focused tests: `python -m unittest discover -s audit/integrations/worksh
 
 The preview selects up to 10 per page among ATLAS cases labeled regression or persistent and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
 
+The EAIV breakdown counts all reported status labels, including improved, regressed, unchanged, informational, added, and removed. Unknown or missing statuses and non-object entries are grouped as other. These are unverified source labels, not a verdict; inspect the full EAIV source for details.
+
 
 ATLAS case tables compare serialized candidate values with expected and previous values, with sorted object keys. Missing fields are not comparable; empty strings and null are distinct values. These exact comparisons are not review verdicts.
 
