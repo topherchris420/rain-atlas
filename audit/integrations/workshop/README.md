@@ -88,4 +88,7 @@ Run all focused tests: `python -m unittest discover -s audit/integrations/worksh
 
 ## Regression queue
 
-The preview selects the first 10 ATLAS cases labeled regression and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
+The preview selects the first 10 ATLAS cases labeled regression and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
+
+
+ATLAS case tables compare serialized candidate values with expected and previous values, with sorted object keys. Missing fields are not comparable; empty strings and null are distinct values. These exact comparisons are not review verdicts.
