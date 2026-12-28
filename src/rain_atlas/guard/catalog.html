@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'STYLE_HASH'; script-src 'SCRIPT_HASH'">
+<title>Bulletin coverage | R.A.I.N. ATLAS</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="split">
+  <div class="brand"><b aria-hidden="true"><i></i><i></i><i></i></b>R.A.I.N. ATLAS <span>Support</span></div>
+  <div class="row"><strong id="origin"></strong><button id="clear" hidden>Clear files</button></div>
+</header>
+<main>
+  <section class="hero split">
+    <div><h1>Bulletin coverage</h1>
+      <p>Which tickets have one current source? See where guidance is missing or overlaps.</p>
+    </div>
+    <div class="row">
+      <button id="export">Export results</button>
+      <button id="import" class="primary">Use my files</button>
+    </div>
+  </section>
+  <div class="split line">
+    <div class="row">
+      <label for="day">Check on</label><input id="day" type="date" min="0001-01-01" max="9999-12-24" required>
+      <button id="apply">Apply date</button><button id="resetDate" hidden>Reset date</button>
+    </div>
+    <span id="size" class="muted"></span>
+  </div>
+  <p role="status" id="dirty" hidden>Apply the date to refresh the results before exporting.</p>
+  <section class="numbers" aria-label="Filter by current coverage">
+    <button id="unique" data-filter="unique"><span>One match</span><b></b><small>Ready for review</small></button>
+    <button id="multiple" data-filter="multiple"><span>Conflicts</span><b></b><small>Competing bulletins</small></button>
+    <button id="gap" data-filter="gap"><span>No match</span><b></b><small>Missing or inactive</small></button>
+    <button id="restricted" data-filter="restricted"><span>Ticket limits</span><b></b><small>Escalate or closed</small></button>
+  </section>
+  <section class="outlook" aria-label="Compare two dates">
+    <div><h2>Seven days later</h2><p id="outcome" aria-live="polite"></p></div>
+    <div class="row">
+      <button data-filter="lost" id="lost"></button>
+      <button data-filter="gained" id="gained"></button>
+      <button data-filter="replaced" id="replaced"></button>
+    </div>
+  </section>
+  <div class="panels">
+    <section class="panel" aria-label="Review ticket list">
+      <div class="split"><h2>Tickets</h2><button id="all">Show all</button></div>
+      <div class="tools">
+        <select id="filter" aria-label="Filter tickets">
+          <option value="all">All tickets</option><option value="unique">One match</option>
+          <option value="multiple">Conflicts</option><option value="gap">No match</option>
+          <option value="no_topic">Missing topic</option><option value="no_current">Inactive sources</option>
+          <option value="restricted">Ticket limits</option><option value="escalation">Escalate only</option>
+          <option value="closed">Closed</option><option value="lost">Match lost</option>
+          <option value="gained">Match gained</option><option value="replaced">Source replaced</option>
+        </select>
+        <input id="find" type="search" aria-label="Find ticket ID or topic" placeholder="Ticket or topic" autocomplete="off" spellcheck="false" maxlength="64">
+      </div>
+      <div id="list"></div>
+      <div class="pager split">
+        <span id="range" role="status"></span>
+        <div class="row"><button id="prev" aria-label="Previous tickets">Previous</button><button id="next" aria-label="Next tickets">Next</button></div>
+      </div>
+    </section>
+    <section class="panel detail" aria-label="Ticket and matching bulletins" id="detail">
+      <div class="split"><h2 id="topic"></h2><span id="ticket"></span></div>
+      <div class="compare">
+        <div><span id="now"></span><strong id="current"></strong></div>
+        <div><span id="future"></span><strong id="later"></strong></div>
+      </div>
+      <p id="advice"></p>
+      <p id="change" hidden></p>
+      <div class="split caption"><h3 id="sourceCount"></h3><span>Dates are inclusive</span></div>
+      <div id="records"></div>
+      <div class="pager split" id="more">
+        <span id="rangeSources"></span><div class="row"><button id="previousSource">Previous sources</button><button id="nextSource">More sources</button></div>
+      </div>
+    </section>
+    <section class="panel empty" id="empty" hidden><h2>No matching tickets</h2><p>Change the search or choose Show all.</p></section>
+  </div>
+</main>
+<footer>Runs locally. Only dates change in the comparison. A match needs human review. No ticket or message is changed.</footer>
+<dialog id="files" aria-labelledby="fileTitle">
+  <div class="split"><h2 id="fileTitle">Check two CSV exports</h2><button id="cancel">Close</button></div>
+  <p>Use opaque IDs. Leave out names, contact details and message text. Your files stay in this tab.</p>
+  <div class="block">
+    <div class="split"><label for="tickets">1. Tickets</label><button id="sampleTickets">Example tickets</button></div>
+    <code>case_id,topic,state</code>
+    <p>Use open, escalate or closed.</p>
+    <input id="tickets" type="file" accept=".csv,text/csv">
+  </div>
+  <div class="block">
+    <div class="split"><label for="bulletins">2. Bulletins</label><button id="sampleBulletins">Example bulletins</button></div>
+    <code>evidence_id,topic,status,valid_from,valid_through</code>
+    <p>Use approved or revoked. Dates use YYYY-MM-DD.</p>
+    <input id="bulletins" type="file" accept=".csv,text/csv">
+  </div>
+  <p>Each UTF-8 CSV needs a header and 1 to 2,048 records. Limit 2 MiB per file. Topics match exactly. The example uses 2026-01-15.</p>
+  <p id="error" role="alert" hidden></p>
+  <div class="split"><div class="row"><label for="asof">Check on</label><input id="asof" type="date" min="0001-01-01" max="9999-12-24" required></div><button id="run" class="primary">Check files</button></div>
+</dialog>
+<dialog id="exports" aria-labelledby="saveTitle">
+  <div class="split"><h2 id="saveTitle">Export results</h2><button id="done">Close</button></div>
+  <p id="scope"></p>
+  <div class="block"><h3>Counts only</h3><p>Totals and dates without case, topic or source IDs.</p>
+    <button id="totals">Save counts</button>
+  </div>
+  <div class="block"><h3>Private records</h3>
+    <p>Load routes as answers in Agent audit. Use an independent reviewer key. Findings explain the current date. Changes show gains, losses and replacements seven days later.</p>
+    <div class="row"><button id="routes" class="primary">Save routes</button><button id="cases">Save findings</button><button id="changes">Save changes</button></div>
+  </div>
+</dialog>
+<script>/*JS*/</script>
+</body>
+</html>

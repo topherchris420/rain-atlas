@@ -77,15 +77,20 @@ def _context(context: dict, day: date) -> tuple[dict, dict]:
         _identifier(context[key])
     cases = _rows(context["cases"], CASE, "case")
     sources = _rows(context["sources"], SOURCE, "source")
-    if any(r["state"] not in ("open", "escalate", "closed") for r in cases.values()):
-        raise ValueError("case state must be open, escalate or closed")
+    _check_statuses(cases, sources)
     templates: dict[str, str] = {}
     for source in sources.values():
-        if source["status"] not in ("approved", "revoked") or source["valid_from"] > source["valid_through"]:
-            raise ValueError("invalid source status or validity interval")
         if templates.setdefault(source["template_id"], source["message"]) != source["message"]:
             raise ValueError("a template ID may identify only one message")
     return cases, sources
+
+
+def _check_statuses(cases: dict, sources: dict) -> None:
+    if any(r["state"] not in ("open", "escalate", "closed") for r in cases.values()):
+        raise ValueError("case state must be open, escalate or closed")
+    for source in sources.values():
+        if source["status"] not in ("approved", "revoked") or source["valid_from"] > source["valid_through"]:
+            raise ValueError("invalid source status or validity interval")
 
 
 def source_reasons(source: dict, day: str) -> list[str]:

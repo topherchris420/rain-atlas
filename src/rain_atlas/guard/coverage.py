@@ -30,6 +30,11 @@ HEADER = (
 def coverage(context: dict, *, day: date, synthetic: bool = False) -> dict:
     """Suggest a review route only for open tickets with one current, exact-topic source."""
     cases, sources = policy._context(context, day)
+    return _classify(cases, sources, day, basis="synthetic" if synthetic else "provided")
+
+
+def _classify(cases: dict, sources: dict, day: date, *, basis: str) -> dict:
+    """Use only validated topic, ticket state, bulletin status and validity dates."""
     topics: dict[str, Counter] = defaultdict(Counter)
     eligible: dict[str, list[str]] = defaultdict(list)
     for ref, source in sources.items():
@@ -66,7 +71,7 @@ def coverage(context: dict, *, day: date, synthetic: bool = False) -> dict:
         )
     summary = {
         "schema": "atlas.support-coverage/v1",
-        "basis": "synthetic" if synthetic else "provided",
+        "basis": basis,
         "as_of": day.isoformat(),
         "cases": len(cases),
         "sources": len(sources),
@@ -85,6 +90,14 @@ def _csv(rows: list[dict], fields: tuple[str, ...]) -> bytes:
     return data.getvalue().encode()
 
 
+def _outputs(result: dict) -> dict[str, bytes]:
+    return {
+        "coverage.json": pretty(result["summary"]),
+        "cases.csv": _csv(result["items"], HEADER),
+        "routes.csv": _csv(result["items"], ("case_id", "action", "evidence_id")),
+    }
+
+
 def export(out: Path, *, context: Path | None, demo: bool) -> dict:
     if demo:
         if context is not None:
@@ -97,11 +110,7 @@ def export(out: Path, *, context: Path | None, demo: bool) -> dict:
         snapshot = contract.decode(contract.read(context, contract.MAX_FILE))
         day = files._today()
     result = coverage(snapshot, day=day, synthetic=demo)
-    contents = {
-        "coverage.json": pretty(result["summary"]),
-        "cases.csv": _csv(result["items"], HEADER),
-        "routes.csv": _csv(result["items"], ("case_id", "action", "evidence_id")),
-    }
+    contents = _outputs(result)
     files._save_new(out, contents)
     return {
         **result["summary"],

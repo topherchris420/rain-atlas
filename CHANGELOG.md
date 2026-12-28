@@ -6,11 +6,17 @@ All notable changes are recorded here. Versions follow semantic versioning.
 
 ### Offline agent and engineering reviews
 
+- `guard catalog` and `guard project` compare coverage for two CSV exports
+  on dates a week apart. `guard coverage` checks the full current snapshot.
+  The browser and command line export matching counts, findings and routes.
 - [`atlas guard`](docs/SUPPORT_QUEUE.md) checks proposed support updates,
   records decisions in a private browser queue and exports accepted local
   drafts only after rechecking the current ticket and source snapshot.
+- `capture_calls` extracts completed proposals from three SDK formats.
+  An optional local SQLite register checks OpenSSH reviewer signatures
+  and refuses duplicate admissions and repeated draft IDs.
 - `atlas review desk` builds a single-file browser preview. `trial` and `audit`
-  score action and citation IDs against a private key, retain the exception
+  score action and citation IDs against an answer key, retain the exception
   rows locally and write a separate aggregate review.
 - `pair` detects regressions and fixes between agent exports even when the
   total score is unchanged. `verify-pair` checks both audits and every change.

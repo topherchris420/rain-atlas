@@ -14,6 +14,7 @@ import pytest
 from conftest import REPO
 from test_ledger import AUTHOR, ok_run, prereg
 
+from rain_atlas.guard import catalog, example
 from rain_atlas.guard.files import create as create_queue
 from rain_atlas.guard.files import finish as finish_queue
 from rain_atlas.ledger.store import Ledger
@@ -53,6 +54,22 @@ def _check(index) -> dict:
     )
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
+
+
+def test_catalog_imports_two_files_and_matches_all_cli_downloads(tmp_path):
+    root = tmp_path / "local"
+    tickets, records = tmp_path / "tickets.csv", tmp_path / "bulletins.csv"
+    for path, data in zip((tickets, records), catalog.samples(), strict=True):
+        path.write_bytes(data.encode())
+    catalog.export_projection(root, tickets, records, str(example.DAY))
+    for path in (tickets, records):
+        shutil.copy(path, root)
+    (root / "catalog.html").write_bytes(catalog.render_catalog())
+    checker = CHECKER.with_name("catalog-check.cjs")
+    result = subprocess.run(
+        ["node", str(checker), str(root)], cwd=checker.parent, capture_output=True, text=True, timeout=180
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_review_desk_and_reports_work_from_disk(tmp_path):

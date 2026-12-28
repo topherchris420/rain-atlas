@@ -7,6 +7,57 @@ can reach a reviewer. The output consists of local drafts. No message is sent.
 For accountable review, use the [signed register](#require-a-reviewer-signature)
 instead of the basic `finalize` command.
 
+## Find gaps from two CSV exports
+
+Use this first if you have only ticket and bulletin metadata. Build the
+portable tool with Python 3.11+ and open `atlas-data/bulletins.html` locally.
+
+```sh
+python scripts/build_review.py --out atlas-data/catalog.pyz
+python -I atlas-data/catalog.pyz guard catalog --out atlas-data/bulletins.html
+```
+
+Select **8 lost** to inspect tickets that have one matching source today in
+the example and none or several a week later. The count with one match drops
+from 12 to 11. Eight lose a match, seven gain one and three switch bulletins.
+The two dates have the same tickets and approval statuses. This compares the
+endpoints only. It can miss a temporary gap or overlap between them.
+
+Choose **Use my files** for two downloadable examples. The fictional start
+date is 2026-01-15. For your own records, select a date and use opaque IDs.
+Keep each file to one workspace. Leave out recipients and messages.
+
+| File | Required header in order | Allowed values |
+| --- | --- | --- |
+| `tickets.csv` | `case_id,topic,state` | Unique ticket ID, exact topic ID, then `open`, `escalate` or `closed` |
+| `bulletins.csv` | `evidence_id,topic,status,valid_from,valid_through` | Unique source ID, exact topic ID, `approved` or `revoked` and two inclusive YYYY-MM-DD dates |
+
+Use 1 to 2,048 records plus the header in each UTF-8 file, up to 2 MiB each.
+IDs are case sensitive. Use 1 to 64 ASCII letters, digits, dots, underscores
+or hyphens beginning with a letter or digit. A field may have a pair of
+double quotes around it. No extra columns, comments or empty rows. Preserve
+leading zeroes and date strings when exporting from a spreadsheet.
+
+**Export results** covers every ticket even under a filter. The counts file
+omits identifiers. Keep `cases.csv`, `routes.csv` and `changes.csv` private.
+Changes identify gains, losses and replacements of a single eligible source.
+If neither date has a single match, the case stays out of the changes file.
+Use `routes.csv` as an answer export in [Agent audit](RELEASE_REVIEW.md).
+Set a separate human answer key first. **Clear files** returns to the example.
+Downloads remain on disk.
+
+Reproduce the four downloads with the same files and first date. Use a fresh
+output directory. The command also prints the input and output digests.
+
+```sh
+python -I atlas-data/catalog.pyz guard project --tickets tickets.csv \
+  --bulletins bulletins.csv --as-of 2026-01-15 --out atlas-data/projection
+```
+
+These projections can use historical or future dates and omit recipient and
+template checks. They never create requests, approvals or drafts. Use the
+full trusted snapshot below to check proposals against today's UTC date.
+
 ## Try the eight-ticket example
 
 ```sh

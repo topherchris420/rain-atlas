@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from .calls import FORMATS, tool_definition
+from .catalog import export_projection, render_catalog
 from .coverage import export as export_coverage
 from .files import create, finish, verify
 from .register import admit, initialize, receipt
@@ -20,6 +21,13 @@ def register(sub: argparse._SubParsersAction) -> None:
     commands = group.add_subparsers(dest="command", required=True)
     tool = commands.add_parser("tool", help="print a proposal-only function definition as JSON")
     tool.add_argument("--format", choices=FORMATS, required=True)
+    browser = commands.add_parser("catalog", help="build a local coverage preview for two CSV exports")
+    browser.add_argument("--out", type=Path, required=True, help="new self-contained HTML file")
+    report = commands.add_parser("project", help="compare coverage on two dates seven days apart")
+    report.add_argument("--tickets", type=Path, required=True, help="CSV with case_id,topic,state")
+    report.add_argument("--bulletins", type=Path, required=True, help="CSV of bulletin metadata")
+    report.add_argument("--as-of", required=True, help="first date as YYYY-MM-DD")
+    report.add_argument("--out", type=Path, required=True, help="new private output directory")
     lookup = commands.add_parser(
         "coverage", help="find missing and ambiguous bulletin coverage without an agent"
     )
@@ -84,6 +92,14 @@ def _run(args: argparse.Namespace) -> int:
                 else create(args.out, context=args.context, requests=args.requests, calls=args.calls)
             )
             info["queue"] = str(args.out / "queue.html")
+        elif args.command == "catalog":
+            page = render_catalog()
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            with args.out.open("xb") as handle:
+                handle.write(page)
+            info = {"catalog": str(args.out)}
+        elif args.command == "project":
+            info = export_projection(args.out, args.tickets, args.bulletins, args.as_of)
         elif args.command == "coverage":
             info = export_coverage(args.out, context=args.context, demo=args.demo)
         elif args.command == "init-register":

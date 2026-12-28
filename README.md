@@ -15,6 +15,11 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 ### Review a support queue offline
 
+Start with [two small CSVs](docs/SUPPORT_QUEUE.md#find-gaps-from-two-csv-exports).
+Load ticket topics and bulletin dates in a local browser. See which tickets
+will lose their only source in a week and download the affected IDs. Omit
+message text and contact information. The example needs no data or account.
+
 [Check catalog coverage](docs/SUPPORT_QUEUE.md#check-catalog-coverage-before-choosing-a-model)
 to find open tickets with one eligible bulletin, conflicting records or no
 current guidance. Compare the suggested routes with your agent's responses.
@@ -26,11 +31,13 @@ drafts from trusted records. No message is sent.
 
 ```sh
 python scripts/build_review.py --out atlas-data/support.pyz
+python -I atlas-data/support.pyz guard catalog --out atlas-data/bulletins.html
 python -I atlas-data/support.pyz guard coverage --demo --out atlas-data/coverage
 python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
 ```
 
-Open `atlas-data/inbox/queue.html` locally. Five fictional requests are blocked.
+Open `atlas-data/bulletins.html` locally. Choose **Use my files** to get the
+two examples. The separate `atlas-data/inbox/queue.html` blocks five fictional requests.
 Three need a reviewer. The portable build works with Python 3.11+ alone.
 [Try a captured tool call](docs/SUPPORT_QUEUE.md#intercept-completed-function-calls)
 in Responses, Chat Completions or Messages format. The host controls
