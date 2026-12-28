@@ -68,6 +68,11 @@ returns approved draft references or adds billable units. You can omit
 
 ## Review a real build
 
+For existing ticket exports, [prepare CSV or JSONL files locally](INTAKE.md).
+The client can replace case and source IDs with stable private aliases, discard
+unmapped columns and preview a candidate against the full reference offline.
+It includes a six-case example that needs no running server.
+
 Create a separate workspace for each team with its own access boundary. An
 installation operator can create workspaces. Owners grant already provisioned
 accounts one role per workspace.

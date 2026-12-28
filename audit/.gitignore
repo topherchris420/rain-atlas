@@ -17,7 +17,11 @@ wheelhouse/
 node_modules/
 *.age
 *.identity
+*.csv
 *.jsonl
+!integrations/intake/reference.csv
+!integrations/intake/candidate.jsonl
+!integrations/intake/corrected.jsonl
 service-order.json
 metered-order.json
 usage.json

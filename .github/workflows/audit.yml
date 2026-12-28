@@ -112,10 +112,19 @@ jobs:
           (cd wheels && python -m pip install --no-index --find-links=. --require-hashes -r locked.txt)
           python -m pip check
           atlas-audit --version
+          prep="$(mktemp -d)"
+          atlas-audit intake-key --out "$prep/sample.key"
+          sample=integrations/intake
+          args=(--key-file "$prep/sample.key" --profile "$sample/profile.json")
+          atlas-audit prepare "${args[@]}" --kind reference --source "$sample/reference.csv" --out "$prep/ref.csv"
+          atlas-audit prepare "${args[@]}" --kind answers --source "$sample/candidate.jsonl" \
+            --out "$prep/actions.csv" --against "$prep/ref.csv" > "$prep/preview.json"
+          python -c 'import json, sys; p=json.load(open(sys.argv[1]))["preview"]; assert (p["cases"],p["correct"],p["missing_answers"]) == (6,3,1)' "$prep/preview.json"
           atlas-audit schema --out "$RUNNER_TEMP/openapi.json"
           atlas-audit verifier --out "$RUNNER_TEMP/ATLAS-Verify.html"
           cmp openapi.json "$RUNNER_TEMP/openapi.json"
           cmp ATLAS-Verify.html "$RUNNER_TEMP/ATLAS-Verify.html"
+          echo "ATLAS_QA_CLIENT=$PWD" >> "$GITHUB_ENV"
           cd ../ATLAS-Audit-*-docker-linux-amd64
           ./atlas load
           cmp ATLAS-Orders.html "$GITHUB_WORKSPACE/audit/ATLAS-Orders.html"

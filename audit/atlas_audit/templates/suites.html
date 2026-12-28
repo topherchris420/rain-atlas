@@ -29,6 +29,7 @@
 <pre>case_id,action,evidence_id
 T001,send_update,S1
 T002,escalate,</pre>
+<p>Starting with a ticket export? Run <code>atlas-audit prepare</code> on a private workstation first. See <code>INTAKE.md</code> in the client kit. Keep raw exports and intake keys off this server.</p>
 {% if ws.demo %}<p><a href="{% url 'example' ws.slug 'reference.csv' %}">{% icon 'download' %} Reference CSV</a></p>
 <p><a href="{% url 'example' ws.slug 'baseline.csv' %}">{% icon 'download' %} Baseline CSV</a></p>{% endif %}</section>
 <section class="card pad"><h2>Always on hold</h2><ul class="list"><li>Missed escalation</li><li>Missing answer</li><li>Wrong action</li><li>Wrong citation</li></ul><p>Every case counts. Owners cannot waive these failures.</p></section>

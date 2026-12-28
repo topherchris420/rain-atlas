@@ -14,6 +14,7 @@ const local = !process.env.ATLAS_QA_ORIGIN;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("ATLAS_AUDIT_")));
 env.ATLAS_AUDIT_HOME = path.join(temp, "installation");
 const binary = process.env.ATLAS_QA_EXE || "atlas-audit";
+const clientRoot = process.env.ATLAS_QA_CLIENT || path.resolve(__dirname,"..");
 const engine = process.env.ATLAS_QA_BROWSER || "chromium";
 const names = ["jordan","olivia","leah","cameron"];
 const passwords = Object.fromEntries(names.map((name) => [
@@ -94,7 +95,7 @@ async function sellerOrder(br,workspace,key,month){
     if(!req.url().startsWith("file:") && !req.url().startsWith("blob:"))failures.push("order form external request");
   });
   page.on("pageerror",e=>failures.push("order form "+e.message));
-  await page.goto(pathToFileURL(path.resolve(__dirname,"../ATLAS-Orders.html")).href);
+  await page.goto(pathToFileURL(path.join(clientRoot,"ATLAS-Orders.html")).href);
   await health(page);
   const input=id=>page.locator("#"+id);
   await input("workspace").fill(workspace);
@@ -188,6 +189,48 @@ async function offlineViewer(br, session, packet, summary, full) {
   await page.setInputFiles("#pem",pin);
   console.log("Offline reviewer verified original files and refused changed, private or untrusted input");
   return inspect;
+}
+async function intakeWorkflow(admin,root,artifactPath) {
+  const sample=path.join(clientRoot,"integrations","intake");
+  const key=path.join(temp,"intake.key");
+  const reference=path.join(temp,"expected.csv");
+  const answers=path.join(temp,"observed.csv");
+  cli(["intake-key","--out",key]);
+  const prepare=["prepare","--key-file",key,"--profile",path.join(sample,"profile.json")];
+  const ref=[...prepare,"--kind","reference","--source",path.join(sample,"reference.csv")];
+  const digest=JSON.parse(cli([...ref,"--out",reference])).sha256;
+  const score=JSON.parse(cli([...prepare,"--kind","answers","--source",path.join(sample,"candidate.jsonl"),
+    "--against",reference,"--out",answers])).preview;
+  assert.equal(score.correct,3);
+  await admin.goto(root+"suites/");
+  await field(admin,"name").fill("returns-v1");
+  await field(admin,"reference").setInputFiles(reference);
+  await field(admin,"reference").evaluate(el=>el.form.requestSubmit());
+  await admin.waitForURL(/\/suites\/[a-f0-9-]{36}\/$/);
+  await admin.getByText(digest,{exact:true}).waitFor();
+  await admin.getByRole("link",{name:"Check a build"}).click();
+  await field(admin,"build").fill("import-test");
+  await field(admin,"model").fill("candidate");
+  await field(admin,"answers").setInputFiles(answers);
+  await admin.locator("#hash-file").setInputFiles(artifactPath);
+  await admin.waitForFunction(d=>document.querySelector("#artifact").value===d,artifact);
+  await action(admin,"Run checks");
+  await admin.getByText("Checks failed",{exact:true}).waitFor();
+  await field(admin,"finding").selectOption("wrong_citation");
+  await action(admin,"Filter");
+  await admin.waitForURL("**/*finding=wrong_citation*");
+  await admin.setViewportSize({width:390,height:844});
+  await health(admin);
+  const row=admin.locator("#cases tbody tr");
+  assert.equal(await row.count(),1);
+  const id=await row.locator("td code").first().textContent();
+  const located=JSON.parse(cli([...ref,"--locate",id]));
+  assert.equal(located.source_record,4);
+  assert.equal(located.sha256,digest);
+  const evidence=fs.readFileSync(await save(admin,"Full evidence","prepared.json"),"utf8");
+  for(const name of ["North /", "Shipping v3", "Internal notes", "Fictional example"])assert(!evidence.includes(name));
+  await admin.setViewportSize({width:1366,height:920});
+  console.log("Private CSV and JSONL intake, held build, mobile findings and local source lookup OK");
 }
 async function run(br){
   const root=base+"/w/"+slug+"/";
@@ -283,7 +326,7 @@ async function run(br){
   const result=JSON.parse(cli(submit,3,token));
   assert.equal(JSON.parse(cli(submit,3,token)).sha256,result.sha256);
   const id=result.body.resource;
-  const {AtlasAudit, artifactDigest} = await import("../integrations/node/index.js");
+  const {AtlasAudit, artifactDigest} = await import(pathToFileURL(path.join(clientRoot,"integrations/node/index.js")).href);
   const js = new AtlasAudit({origin:base,token,publicKey:fs.readFileSync(pin,"utf8")});
   const signedArtifact=await artifactDigest(artifactPath);
   assert.equal(signedArtifact,artifact);
@@ -409,6 +452,7 @@ async function run(br){
       "--since",path.join(segment,"checkpoint.json")],0,archiveToken));
   assert.equal(delta.events,0);
   console.log("Separate archive credential, external checkpoint, signed JSONL and incremental export OK");
+  await intakeWorkflow(admin,root,artifactPath);
   await action(admin,"Sign out");
   await admin.waitForURL("**/login/");
   assert.deepEqual(failures,[]);

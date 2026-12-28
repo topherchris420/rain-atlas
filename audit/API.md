@@ -6,6 +6,10 @@ the runner, keys, deployment rules or test outputs can undermine this control.
 
 ## Connect a deployment pipeline
 
+If you start from a private export, use [local preparation](INTAKE.md) to make
+`actions.csv` first. Keep the intake key off the server. A successful conversion
+does not authorize release.
+
 1. Ask the operator for `atlas-public.pem`. Check its fingerprint through a
    second channel. The fingerprint is SHA-256 of the raw 32-byte Ed25519 public
    key. The team console shows it under **Integration**.

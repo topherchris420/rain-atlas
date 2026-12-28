@@ -71,6 +71,21 @@ def parser():
     schema.add_argument("--out", type=Path, required=True)
     art = tool("digest", "Calculate a build artifact digest.")
     art.add_argument("path", type=Path)
+    intake = tool("intake-key", "Generate a dedicated, private case preparation key offline.")
+    intake.add_argument("--out", type=Path, required=True, help="New private file on the intake workstation.")
+    prep = tool("prepare", "Convert a private CSV or JSONL export to pseudonymous action rows offline.")
+    prep.add_argument("--source", type=Path, required=True, help="Local .csv or .jsonl file.")
+    prep.add_argument(
+        "--profile", type=Path, required=True, help="Reviewed intake v1 JSON field and action map."
+    )
+    prep.add_argument("--key-file", type=Path, required=True, help="Dedicated key from intake-key.")
+    prep.add_argument("--kind", choices=["reference", "answers"], required=True)
+    prep.add_argument(
+        "--against", type=Path, help="Preview answers against a prepared reference CSV locally."
+    )
+    target = prep.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path, help="New action CSV file.")
+    target.add_argument("--locate", help="Find a prepared case ID in this export without writing a file.")
 
     def trusted(p):
         p.add_argument(
@@ -387,6 +402,22 @@ def main():
             result, code = {"saved": str(args.out)}, 0
         elif args.command == "digest":
             result, code = client.artifact_digest(args.path), 0
+        elif args.command in ("intake-key", "prepare"):
+            from . import intake
+
+            code = 0
+            if args.command == "intake-key":
+                result = intake.keygen(args.out)
+            else:
+                result = intake.prepare(
+                    source=args.source,
+                    profile=args.profile,
+                    key_file=args.key_file,
+                    kind=args.kind,
+                    out=args.out,
+                    locate=args.locate,
+                    against=args.against,
+                )
         elif args.command == "seller-init":
             result, code = config.seller_keys(args.directory), 0
         elif hasattr(args, "public_key"):
@@ -401,6 +432,8 @@ def main():
         return code
     except rules.Refusal as exc:
         print(f"ATLAS Audit · {exc}", file=sys.stderr)
+    except FileExistsError:
+        print("ATLAS Audit · The destination exists. Check it before choosing a new path.", file=sys.stderr)
     except (ValueError, FileNotFoundError) as exc:
         # Decoding errors may include characters from a sensitive input.
         if isinstance(exc, UnicodeError):

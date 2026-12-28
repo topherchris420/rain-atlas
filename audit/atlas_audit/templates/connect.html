@@ -10,6 +10,7 @@
 <p>Request a scoped credential from an owner. Use a secret manager to inject <code>ATLAS_AUDIT_TOKEN</code> on the runner. Keep it out of logs, model inputs and source control.</p>
 {% if is_owner %}<a href="{% url 'team' ws.slug %}">Manage credentials {% icon 'arrow' %}</a>{% endif %}</section>
 <section class="card pad"><h2>2. Submit a build</h2>
+<p>For private CSV or JSONL exports, follow <code>INTAKE.md</code> in the client kit. Use <code>atlas-audit prepare</code> locally to replace case and source IDs. A reviewer can trace an ID back to a local row with <code>--locate</code>.</p>
 <p>Use a build submission credential. Generate the answers with the artifact being evaluated. The runner is responsible for that binding. Submit opaque IDs without customer messages.</p>
 {% for suite in suites %}<details><summary>{{ suite.name }} · Pipeline values</summary><dl class="specs">
 <dt>SUITE_ID</dt><dd>{% include "pin.html" with value=suite.pk label="suite ID" %}</dd>

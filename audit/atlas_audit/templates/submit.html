@@ -21,7 +21,7 @@
 {% if ws.demo %}<section class="card pad"><h2>Try the sample</h2><p>Save a CSV. Use that file as both your candidate actions and the local example artifact.</p><p><a href="{% url 'example' ws.slug 'candidate.csv' %}">{% icon "download" %} Candidate with errors</a></p><p><a href="{% url 'example' ws.slug 'corrected.csv' %}">{% icon "download" %} Corrected candidate</a></p></section>{% endif %}
 <section class="card pad"><h2>What gets checked</h2><p>Use the header below. Every omitted case counts as a missing answer.</p><pre>case_id,action,evidence_id
 T001,send_update,S1
-T002,escalate,</pre><p>Only opaque identifiers belong here. Leave out names, messages and credentials.</p></section>
+T002,escalate,</pre><p>Use opaque IDs. For raw ticket exports, run <code>atlas-audit prepare</code> locally with the same intake key as the reference. Only upload the prepared answers.</p></section>
 <section class="card pad"><h2>Release automation</h2><p>Browser submissions are for manual review. To authorize deployment, submit from your pipeline and check the current gate just before release.</p><a href="{% url 'connect' ws.slug %}">Integration guide {% icon 'arrow' %}</a></section>
 </aside></div>
 {% endblock %}

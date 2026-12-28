@@ -52,6 +52,7 @@ your private home directory separate from any team installation.
 ## Contents
 
 - [First review and evidence](README.md)
+- [Prepare CSV or JSONL exports locally and try six fictional cases](INTAKE.md)
 - [Offline packet verifier](ATLAS-Verify.html)
 - [Team installation, HTTPS, OIDC and recovery](deploy/README.md)
 - [Python, Node, CLI and event archiving](API.md)
@@ -211,9 +212,14 @@ def release(stage, wheels, target):
     for name in (
         "README.md",
         "API.md",
+        "INTAKE.md",
         "BILLING.md",
         "ATLAS-Orders.html",
         "deploy/README.md",
+        "integrations/intake/profile.json",
+        "integrations/intake/reference.csv",
+        "integrations/intake/candidate.jsonl",
+        "integrations/intake/corrected.jsonl",
         "integrations/node/index.js",
         "integrations/node/index.d.ts",
         "integrations/node/package.json",
