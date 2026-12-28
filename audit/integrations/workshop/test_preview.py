@@ -188,3 +188,20 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("out of range", result.stderr)
             self.assertFalse(bad_output.exists())
+
+class DemoTests(unittest.TestCase):
+    def test_bundled_demo_no_overwrite(self):
+        import os, pathlib, subprocess, sys, tempfile
+        root = pathlib.Path(__file__).resolve().parent
+        env = dict(os.environ, PYTHONPATH=str(root.parents[2] / "src"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "demo.html"
+            cmd = [sys.executable, str(root / "demo.py"), str(out)]
+            first = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            page = out.read_text(encoding="utf-8")
+            self.assertIn("Synthetic demo label.", page)
+            self.assertIn("Reported issues / review queue", page)
+            second = subprocess.run(cmd, cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertNotEqual(second.returncode, 0)
+            self.assertEqual(out.read_text(encoding="utf-8"), page)

@@ -154,7 +154,7 @@ def render(report, synthetic_demo=False, queue_page=1):
     parts.append('</main></body></html>')
     return "".join(parts)
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Offline review preview")
     parser.add_argument("paired", help="ATLAS paired CSV")
     parser.add_argument("comparison", help="EAIV comparison JSON")
@@ -162,7 +162,7 @@ def main():
     parser.add_argument("--synthetic-demo", action="store_true", help="label both inputs as simulated")
 
     parser.add_argument("--queue-page", type=int, default=1, help="queue page, 10 per source")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         atlas = workshop.read_bounded(args.paired)
         eaiv = workshop.read_bounded(args.comparison)

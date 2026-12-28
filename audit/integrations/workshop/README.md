@@ -80,7 +80,11 @@ EAIV JSON decimal and exponent numbers are parsed as binary floats. The parser r
 
 
 
-From the repository root, generate the included independent synthetic examples into a new file:
+Quick demo from the repository root, with the ATLAS package on Python's path:
+
+`python audit/integrations/workshop/demo.py preview.html`
+
+Alternatively, from the repository root, generate the included independent synthetic examples into a new file:
 
 `python audit/integrations/workshop/preview.py --synthetic-demo audit/integrations/workshop/fixtures/atlas-synthetic-paired.csv audit/integrations/workshop/fixtures/eaiv-synthetic-comparison.json preview.html`
 
