@@ -90,6 +90,8 @@ Alternatively, from the repository root, generate the included independent synth
 
 The ATLAS fixture comes from its `review pair --demo` at commit 520ead3. It and the EAIV fixture do not describe a shared build. The demo is not hardware evidence.
 
+For a coached orientation through the synthetic example, see the [demo walkthrough](DEMO-WALKTHROUGH.md). It is not a usability test or evidence of customer value.
+
 Run all focused tests: `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v`
 
 ## Review queue
