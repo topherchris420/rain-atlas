@@ -1,3 +1,4 @@
+import json
 import unittest
 import preview
 
@@ -73,7 +74,7 @@ class PreviewTests(unittest.TestCase):
     def test_case_comparison_preserves_missing_empty_and_escapes(self):
         row = {"case_id": "<case>", "expected_action": "review", "previous_action": "", "candidate_action": None, "expected_evidence": "<script>"}
         view = preview.case_comparison(row)
-        self.assertIn("Case &lt;case&gt;", view)
+        self.assertIn("Case &quot;&lt;case&gt;&quot;", view)
         self.assertIn('<th scope="col">Expected</th><th scope="col">Previous</th><th scope="col">Candidate</th>', view)
         self.assertIn('<th scope="row">Action</th><td>&quot;review&quot;</td><td>&quot;&quot;</td><td>null<small>Exact vs expected: different; vs previous: different</small></td>', view)
         self.assertIn('&quot;&lt;script&gt;&quot;', view)
@@ -105,12 +106,13 @@ class PreviewTests(unittest.TestCase):
     def test_queue_includes_persistent_not_fixed(self):
         rows = [{"case_id": "new", "change": "regression"}, {"case_id": "ongoing", "change": "persistent"}, {"case_id": "fixed", "change": "fixed"}, {"case_id": "stable", "change": "stable"}]
         view = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}})
-        self.assertIn("Case new", view)
+        self.assertIn("Case &quot;new&quot;", view)
         self.assertIn("Source change: regression", view)
-        self.assertIn("Case ongoing", view)
+        self.assertIn("Case &quot;ongoing&quot;", view)
         self.assertIn("Source change: persistent", view)
-        self.assertNotIn("Case fixed", view)
-        self.assertNotIn("Case stable", view)
+        self.assertNotIn("Case &quot;fixed&quot;", view)
+        self.assertNotIn("Case &quot;stable&quot;", view)
+
         self.assertIn("Showing 2 of 2", view)
         self.assertIn("ATLAS: regression or persistent; EAIV: regressed", view)
         self.assertIn("Source change: &lt;script&gt;", preview.case_comparison({"change": "<script>"}))
@@ -126,6 +128,24 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("removed: 1", view)
         self.assertIn("other / missing / non-object: 4", view)
         self.assertIn("Other includes unknown or missing status", view)
+
+    def test_escaped_unicode_review_values(self):
+        value = "id\u202eabc"
+        case = preview.case_comparison({"case_id": value, "candidate_action": value})
+        metric = preview.metric_comparison({"metric": value})
+        for view in (case, metric):
+            self.assertNotIn("\u202e", view)
+            self.assertIn("\\u202e", view)
+        literal = preview.case_comparison({"case_id": r"id\u202eabc"})
+        self.assertIn(r"id\\u202eabc", literal)
+
+    def test_display_json_round_trip(self):
+        source = {"é": ["café", "\u202e", "\u2028", "\ud800", r"\u202e", "\n"]}
+        encoded = preview.display_json(source)
+        self.assertIn("café", encoded)
+        for code in ("\u202e", "\u2028", "\ud800", "\n"):
+            self.assertNotIn(code, encoded)
+        self.assertEqual(json.loads(encoded), source)
 
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):

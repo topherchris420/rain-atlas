@@ -4,10 +4,15 @@ import csv
 import html
 import json
 import sys
+import unicodedata
 import workshop
 
 def esc(value):
     return html.escape(str(value), quote=True)
+
+def display_json(value):
+    encoded = json.dumps(value, ensure_ascii=False)
+    return "".join(json.dumps(c, ensure_ascii=True)[1:-1] if unicodedata.category(c) in ("Cc", "Cf", "Cs", "Zl", "Zp") else c for c in encoded)
 
 def items(values):
     return "<ul>" + "".join("<li>" + esc(v) + "</li>" for v in values) + "</ul>"
@@ -19,7 +24,7 @@ def exact_comparison(row, field, baseline):
     return "same" if json.dumps(row[left], sort_keys=True) == json.dumps(row[right], sort_keys=True) else "different"
 
 def case_comparison(row):
-    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p>Source change: ' + esc(row.get("change", "(not present)")) + '</p><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field. Exact comparisons use serialized values with sorted object keys, not review verdicts</caption><thead><tr><th scope="col">Field</th>']
+    out = ['<article class="case"><h4>Case ' + esc(display_json(row["case_id"]) if "case_id" in row else "(not present)") + '</h4><p>Source change: ' + esc(row.get("change", "(not present)")) + '</p><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field. Exact comparisons use serialized values with sorted object keys, not review verdicts</caption><thead><tr><th scope="col">Field</th>']
     for col in ("Expected", "Previous", "Candidate"):
         out.append('<th scope="col">' + col + '</th>')
     out.append('</tr></thead><tbody>')
@@ -27,7 +32,7 @@ def case_comparison(row):
         out.append('<tr><th scope="row">' + field.title() + '</th>')
         for prefix in ("expected", "previous", "candidate"):
             key = prefix + "_" + field
-            value = json.dumps(row[key], ensure_ascii=False) if key in row else "(not present)"
+            value = display_json(row[key]) if key in row else "(not present)"
             out.append('<td>' + esc(value))
             if prefix == "candidate":
                 out.append('<small>Exact vs expected: ' + exact_comparison(row, field, "expected") + '; vs previous: ' + exact_comparison(row, field, "previous") + '</small>')
@@ -40,7 +45,7 @@ def metric_comparison(row):
     fields = (("Suite", "suite"), ("Metric", "metric"), ("Baseline", "baseline"), ("Current", "current"), ("Unit", "unit"), ("Absolute change", "absolute_change"), ("Percent change", "change_pct"), ("Percentage defined", "percentage_defined"), ("Direction", "direction"), ("Status", "status"), ("Provenance", "provenance"))
     out = ['<article class="case"><h4>EAIV metric</h4><table><caption>Source-reported values, not recomputed or verified. JSON values; (not present) means no field.</caption><tbody>']
     for label, key in fields:
-        value = json.dumps(row[key], ensure_ascii=False) if key in row else "(not present)"
+        value = display_json(row[key]) if key in row else "(not present)"
         out.append('<tr><th scope="row">' + label + '</th><td>' + esc(value) + '</td></tr>')
     return "".join(out) + "</tbody></table></article>"
 

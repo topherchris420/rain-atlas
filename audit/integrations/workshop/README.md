@@ -97,6 +97,8 @@ The EAIV breakdown counts all reported status labels, including improved, regres
 
 ATLAS case tables compare serialized candidate values with expected and previous values, with sorted object keys. Missing fields are not comparable; empty strings and null are distinct values. These exact comparisons are not review verdicts.
 
+Case IDs and table values use JSON notation and escape control, format, surrogate, and line or paragraph separator characters. Ordinary Unicode is retained, and literal backslashes remain distinct. Other output, including selected and full source views, may still render such characters; look-alike characters are not identified. Inspect the original inputs.
+
 Use `--queue-page N` to generate a 1-based page (default 1) into a new file.
 The page count follows the longer filtered source; each source is sliced independently,
 so one source can show zero rows. The static HTML has no page controls: rerun the command
