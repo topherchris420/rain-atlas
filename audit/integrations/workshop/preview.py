@@ -163,7 +163,9 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
         parts.append(esc(json.dumps(value, indent=2)))
         parts.append('</pre></details>')
     if pytest_data is not None:
-        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Child bodies and nested details are omitted; attributes may be sensitive; inspect the original.</p>')
+        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Direct testcase child attributes are omitted by default; all included attributes may be sensitive. Child bodies and nested details are omitted; inspect the original.</p>')
+        status = "included by opt-in" if pytest_data["child_attributes_included"] else "omitted"
+        parts.append("<p>Direct testcase child attributes in this inventory: " + status + ".</p>")
         parts.append(pytest_child_summary(pytest_data))
         parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
     parts.append('<h2>ATLAS and EAIV input hashes / SHA-256</h2>')
@@ -192,6 +194,7 @@ def main(argv=None):
     parser.add_argument("--expect-paired-sha256", help="expected paired CSV SHA-256")
     parser.add_argument("--expect-comparison-sha256", help="expected comparison JSON SHA-256")
     parser.add_argument("--expect-pytest-sha256", help="expected pytest XML SHA-256")
+    parser.add_argument("--include-pytest-child-attributes", action="store_true", help="Include potentially sensitive pytest testcase child attributes")
 
     args = parser.parse_args(argv)
     try:
@@ -207,6 +210,7 @@ def main(argv=None):
                 matched.append(label)
         if args.expect_pytest_sha256 is not None and args.pytest_xml is None:
             raise ValueError("--expect-pytest-sha256 requires --pytest-xml")
+        if args.include_pytest_child_attributes and args.pytest_xml is None: raise ValueError("--include-pytest-child-attributes requires --pytest-xml")
 
         pytest_data = None
         if args.pytest_xml is not None:
@@ -215,7 +219,7 @@ def main(argv=None):
                 check_expected_digest(pytest_raw, args.expect_pytest_sha256, "pytest XML")
                 if args.expect_pytest_sha256 is not None:
                     matched.append("pytest XML")
-                pytest_data = pytest_inventory.inventory(pytest_raw)
+                pytest_data = pytest_inventory.inventory(pytest_raw, include_child_attributes=args.include_pytest_child_attributes)
         document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data, matched)
         with open(args.output, "x", encoding="utf-8") as output:
             output.write(document)

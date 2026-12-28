@@ -209,14 +209,25 @@ class PreviewCLITests(unittest.TestCase):
             self.assertIn("Pytest XML inventory / unverified", page)
             self.assertIn("1 case (unverified)", page)
             self.assertIn("failure: 1", page)
+            self.assertIn("Direct testcase child attributes in this inventory: omitted.", page)
 
             self.assertIn("&lt;script&gt;", page)
-            self.assertIn("&lt;img&gt;", page)
+            self.assertNotIn("&lt;img&gt;", page)
             self.assertNotIn("<img>", page)
 
             self.assertNotIn("<script>", page)
             self.assertNotIn("secret", page)
+            opt_out = pathlib.Path(tmp) / "with-attrs.html"
+            result = subprocess.run(cmd[:-1] + ["--pytest-xml", str(xml), "--include-pytest-child-attributes", str(opt_out)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            opt_page = opt_out.read_text(encoding="utf-8")
+            self.assertIn("Direct testcase child attributes in this inventory: included by opt-in.", opt_page)
+            self.assertIn("&lt;img&gt;", opt_page)
+            self.assertNotIn("<img>", opt_page)
             invalid_xml_out = pathlib.Path(tmp) / "invalid-xml.html"
+            missing = subprocess.run(cmd[:-1] + ["--include-pytest-child-attributes", str(invalid_xml_out)], capture_output=True, text=True)
+            self.assertEqual(missing.returncode, 2, missing.stderr)
+            self.assertFalse(invalid_xml_out.exists())
             for raw in (b"<!DOCTYPE testsuites><testsuites/>", b"<testsuites>"):
                 xml.write_bytes(raw)
                 result = subprocess.run(cmd[:-1] + ["--pytest-xml", str(xml), str(invalid_xml_out)], capture_output=True, text=True)

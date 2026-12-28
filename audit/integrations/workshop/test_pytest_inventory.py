@@ -10,7 +10,7 @@ from audit.integrations.workshop import pytest_inventory as inv
 class InventoryTests(unittest.TestCase):
 	def test_inventory(self):
 		raw = b'<testsuites><testsuite name="s"><properties/><testcase name="one" time="1.00"><failure message="secret">private</failure></testcase></testsuite><testsuite><testcase name="two"/></testsuite></testsuites>'
-		data = inv.inventory(raw)
+		data = inv.inventory(raw, include_child_attributes=True)
 		self.assertEqual(data["sha256"], hashlib.sha256(raw).hexdigest())
 		self.assertEqual(data["suites"][0]["attributes"], {"name": "s"})
 		self.assertEqual(data["suites"][0]["other_children"], ["properties"])
@@ -50,13 +50,21 @@ class InventoryTests(unittest.TestCase):
 			root = Path(directory)
 			source = root / "input.xml"
 			output = root / "inventory.json"
-			source.write_bytes(b'<testsuites><testsuite><testcase name="one"/></testsuite></testsuites>')
+			source.write_bytes(b'<testsuites><testsuite><testcase name="one"><failure message="child-sentinel-xyz"/></testcase></testsuite></testsuites>')
 			command = [sys.executable, str(Path(inv.__file__)), str(source), str(output)]
 			first = subprocess.run(command, capture_output=True, text=True)
 			self.assertEqual(first.returncode, 0, first.stderr)
 			data = json.loads(output.read_text(encoding="utf-8"))
 			self.assertEqual(data["cases"][0]["attributes"]["name"], "one")
 			self.assertIn("Unverified", data["notice"])
+			self.assertFalse(data["child_attributes_included"])
+			self.assertNotIn("child-sentinel-xyz", json.dumps(data))
+			opt = root / "included.json"
+			included_run = subprocess.run(command[:-1] + ["--include-child-attributes", str(opt)], capture_output=True, text=True)
+			self.assertEqual(included_run.returncode, 0, included_run.stderr)
+			included = json.loads(opt.read_text(encoding="utf-8"))
+			self.assertTrue(included["child_attributes_included"])
+			self.assertEqual(included["cases"][0]["child_details"][0]["attributes"]["message"], "child-sentinel-xyz")
 			before = output.read_bytes()
 			second = subprocess.run(command, capture_output=True, text=True)
 			self.assertNotEqual(second.returncode, 0)
@@ -78,7 +86,7 @@ class InventoryTests(unittest.TestCase):
 		raw = (b'<testsuites><testsuite><testcase name="x">'
 		       b'<failure message="bad &lt;tag&gt;" type="AssertionError">private<nested hidden="x"/></failure>'
 		       b'<failure message="again"/><skipped/></testcase><testcase/></testsuite></testsuites>')
-		data = inv.inventory(raw)
+		data = inv.inventory(raw, include_child_attributes=True)
 		first, second = data["cases"]
 		self.assertEqual(first["children"], ["failure", "failure", "skipped"])
 		details = first["child_details"]
@@ -88,3 +96,8 @@ class InventoryTests(unittest.TestCase):
 		self.assertEqual(second["child_details"], [])
 		self.assertNotIn("private", json.dumps(data))
 		self.assertNotIn("hidden", json.dumps(data))
+		self.assertTrue(data["child_attributes_included"])
+		default = inv.inventory(raw)
+		self.assertFalse(default["child_attributes_included"])
+		self.assertEqual(default["cases"][0]["child_details"], [{"name": n} for n in first["children"]])
+		self.assertNotIn("again", json.dumps(default))
