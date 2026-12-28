@@ -86,6 +86,9 @@ def main() -> None:
         run(atlas, "ledger", "verify", str(outside / "slice" / "ledger"), cwd=outside, env=env)
         run(atlas, "review", "demo", "--out", "reviews", cwd=outside, env=env)
         run(atlas, "review", "desk", "--out", "desk.html", cwd=outside, env=env)
+        queue = json.loads(run(atlas, "guard", "demo", "--out", "queue", cwd=outside, env=env))
+        assert queue["in_review"] == 3 and queue["blocked"] == 5
+        run(atlas, "guard", "verify", "queue", "--pin", queue["batch_pin"], cwd=outside, env=env)
         run(atlas, "review", "trial", "--out", "trial", cwd=outside, env=env)
         control = json.loads(
             run(

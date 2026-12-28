@@ -6,6 +6,9 @@ All notable changes are recorded here. Versions follow semantic versioning.
 
 ### Offline agent and engineering reviews
 
+- [`atlas guard`](docs/SUPPORT_QUEUE.md) checks proposed support updates,
+  records decisions in a private browser queue and exports accepted local
+  drafts only after rechecking the current ticket and source snapshot.
 - `atlas review desk` builds a single-file browser preview. `trial` and `audit`
   score action and citation IDs against a private key, retain the exception
   rows locally and write a separate aggregate review.

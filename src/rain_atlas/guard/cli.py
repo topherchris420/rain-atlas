@@ -1,0 +1,60 @@
+"""Local operator commands. No credential storage or external actions."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .files import create, finish, verify
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    group = sub.add_parser("guard", help="screen support updates and collect reviewer choices offline")
+    group.set_defaults(func=_run)
+    commands = group.add_subparsers(dest="command", required=True)
+    for name, helper in (
+        ("demo", "create a fictional queue with three eligible and five blocked updates"),
+        ("screen", "check a batch of proposed updates against today's trusted snapshot"),
+        ("finalize", "recheck current facts and export only accepted, eligible drafts"),
+        ("verify", "replay an archived queue and optionally its reviewed drafts"),
+    ):
+        cmd = commands.add_parser(name, help=helper)
+        if name in ("finalize", "verify"):
+            cmd.add_argument("queue", type=Path)
+            cmd.add_argument("--pin", required=True, help="batch_pin saved independently")
+        if name in ("finalize", "screen"):
+            cmd.add_argument(
+                "--context", type=Path, required=True, help="current operator-controlled snapshot"
+            )
+        if name == "screen":
+            cmd.add_argument("--requests", type=Path, required=True, help="agent requests JSON")
+        if name == "finalize":
+            cmd.add_argument("--choices", type=Path, required=True, help="trusted operator choices JSON")
+        if name == "verify":
+            cmd.add_argument("--result", type=Path, help="finalized drafts directory")
+            cmd.add_argument("--result-pin", help="result_pin saved independently")
+        else:
+            cmd.add_argument("--out", type=Path, required=True, help="new private directory")
+
+
+def _run(args: argparse.Namespace) -> int:
+    try:
+        if args.command in ("screen", "demo"):
+            info = (
+                create(args.out, demo=True)
+                if args.command == "demo"
+                else create(args.out, context=args.context, requests=args.requests)
+            )
+            info["queue"] = str(args.out / "queue.html")
+        elif args.command == "finalize":
+            info = finish(args.queue, pin=args.pin, context=args.context, choices=args.choices, out=args.out)
+            info["drafts"] = str(args.out / "drafts.json")
+        else:
+            info = verify(args.queue, pin=args.pin, result=args.result, result_pin=args.result_pin)
+        print(json.dumps(info, indent=2))
+        return 1 if args.command == "screen" and info["blocked"] else 0
+    except (ValueError, OSError, RecursionError) as exc:
+        print(f"guard refused: {exc}", file=sys.stderr)
+        return 2

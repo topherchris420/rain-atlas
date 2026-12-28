@@ -113,6 +113,39 @@ async function check(root) {
       assert.equal(await page.locator("tbody tr").count(), 6);
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dl")).display), "grid");
       await fits();
+      await page.goto(file("queue/queue.html"));
+      assert.equal(await text("#blocked"),"5");
+      assert.equal(await text("#deferred"),"3");
+      await page.click("#accept");
+      await page.click("#next");
+      await page.click("#reject");
+      assert.equal(await text("#accepted"),"1");
+      assert.equal(await text("#rejected"),"1");
+      const votes = await save("#download","operator-choices.json");
+      const record = JSON.parse(votes);
+      assert.deepEqual(record.decisions.map(r => r.decision),["accept","reject","defer"]);
+      const downloadPath = path.join(root,"choices-"+width+".json");
+      await fs.writeFile(downloadPath,votes);
+      await page.click("#blockedOnly");
+      assert.equal(await visible("#actions"),false);
+      assert.match(await text("#problems"),/escalation/);
+      await page.fill("#search","ticket-03");
+      assert.match(await text("#problems"),/last valid date/);
+      await fits();
+      await page.fill("#search","no-results");
+      assert.equal(await visible("#empty"),true);
+      await page.reload();
+      assert.equal(await text("#accepted"),"0");
+      await page.setInputFiles("#restore",downloadPath);
+      await page.waitForFunction(()=>document.getElementById("accepted").textContent==="1");
+      record.decisions[0].request_id="update-02";
+      await page.setInputFiles("#restore",{
+        name:"blocked.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(record)),
+      });
+      await page.waitForSelector("#alert");
+      assert.equal(await text("#accepted"),"1");
+      assert.deepEqual(await save("#download","operator-choices.json"),votes);
+      await fits();
       await page.close();
     }
     assert.deepEqual(problems, []);

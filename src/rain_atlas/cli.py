@@ -941,9 +941,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--builtin", help="built-in skills directory (default: the repository's skills/)")
     sub = parser.add_subparsers(dest="group", required=True)
 
+    from .guard.cli import register as register_guard
     from .review.cli import register as register_review
 
     register_review(sub)
+    register_guard(sub)
 
     p = sub.add_parser("benchmark", help="execute a registered scientific benchmark")
     p.add_argument("--root", required=True)

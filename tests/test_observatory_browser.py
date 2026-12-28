@@ -14,6 +14,8 @@ import pytest
 from conftest import REPO
 from test_ledger import AUTHOR, ok_run, prereg
 
+from rain_atlas.guard.files import create as create_queue
+from rain_atlas.guard.files import finish as finish_queue
 from rain_atlas.ledger.store import Ledger
 from rain_atlas.observatory.export import export
 from rain_atlas.review.desk import render_desk
@@ -58,11 +60,24 @@ def test_review_desk_and_reports_work_from_disk(tmp_path):
     trial(tmp_path / "trial")
     demo(tmp_path / "demo")
     example_pair(tmp_path / "pair")
+    queue = tmp_path / "queue"
+    batch = create_queue(queue, demo=True)
     checker = CHECKER.with_name("review-check.cjs")
     out = subprocess.run(
         ["node", str(checker), str(tmp_path)], cwd=checker.parent, capture_output=True, text=True, timeout=180
     )
     assert out.returncode == 0, out.stderr
+
+    # Read the real offline browser download back through the trusted policy.
+    for width in (1280, 390, 320):
+        result = finish_queue(
+            queue,
+            pin=batch["batch_pin"],
+            context=queue / "context.json",
+            choices=tmp_path / f"choices-{width}.json",
+            out=tmp_path / f"ready-{width}",
+        )
+        assert result["counts"] == {"accept": 1, "reject": 1, "defer": 1, "blocked": 5}
 
 
 def _png() -> bytes:

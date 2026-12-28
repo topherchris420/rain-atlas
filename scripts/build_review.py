@@ -14,6 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "__init__.py",
     "canonical.py",
+    "guard/__init__.py",
+    "guard/cli.py",
+    "guard/example.py",
+    "guard/files.py",
+    "guard/policy.py",
+    "guard/queue.css",
+    "guard/queue.html",
+    "guard/queue.js",
     "ledger/__init__.py",
     "ledger/records.py",
     "ledger/store.py",
@@ -34,10 +42,13 @@ FILES = (
     "review/store.py",
 )
 ENTRY = b"""import argparse
+from rain_atlas.guard.cli import register as register_guard
 from rain_atlas.review.cli import register
 
 parser = argparse.ArgumentParser(prog="atlas")
-register(parser.add_subparsers(required=True))
+sub = parser.add_subparsers(required=True)
+register(sub)
+register_guard(sub)
 args = parser.parse_args()
 raise SystemExit(args.func(args))
 """

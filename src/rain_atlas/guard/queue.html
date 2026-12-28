@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'STYLE_HASH'; script-src 'SCRIPT_HASH'">
+<title>Support review queue | R.A.I.N. ATLAS</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="line">
+  <div class="brand"><b aria-hidden="true"><i></i><i></i><i></i></b>R.A.I.N. ATLAS <span>Support</span></div>
+  <div class="origin"><span id="basis"></span><time id="day"></time></div>
+</header>
+<main>
+  <section class="hero line">
+    <div><h1>Review support updates</h1>
+      <p>Check the ticket, recipient and source. Your choices create local drafts only.</p>
+    </div>
+    <div class="tools"><button id="load">Restore choices</button><input type="file" hidden id="restore" accept=".json,application/json">
+      <button class="primary" id="download">Save choices</button>
+    </div>
+  </section>
+  <p id="alert" role="alert" hidden></p>
+  <div class="totals" aria-label="Review totals" role="status">
+    <div><span>Requests</span><strong id="total"></strong></div>
+    <div class="held"><span>Blocked</span><strong id="blocked"></strong></div>
+    <div><span>Deferred</span><strong id="deferred"></strong></div>
+    <div class="ok"><span>Accepted</span><strong id="accepted"></strong></div>
+    <div><span>Rejected</span><strong id="rejected"></strong></div>
+  </div>
+  <div class="desk">
+    <section class="queue" aria-label="Requests">
+      <div class="filters">
+        <div class="tabs" role="group" aria-label="Queue filter">
+          <button id="review" aria-pressed="true">Review</button>
+          <button id="blockedOnly" aria-pressed="false">Blocked</button>
+          <button id="all" aria-pressed="false">All</button>
+        </div>
+        <input id="search" aria-label="Find a ticket, request or citation" type="search" autocomplete="off" maxlength="64" placeholder="Ticket, request or citation">
+      </div>
+      <div id="list" aria-label="Select a request" role="group"></div>
+      <p id="matches" class="muted" role="status"></p>
+    </section>
+    <section class="details" aria-label="Selected request">
+      <p id="empty" hidden>No requests match this view. Choose another filter or clear the search.</p>
+      <div id="card">
+        <div class="line title">
+          <div><div class="eyebrow" id="request"></div><h2 id="ticket" tabindex="-1"></h2></div>
+          <span id="state" class="badge"></span>
+        </div>
+        <div id="reasons" hidden><h3>Why this request is blocked</h3><ul id="problems"></ul></div>
+        <div class="message">
+          <div class="line"><h3 id="templateTitle">Approved template</h3><code id="template"></code></div>
+          <p id="message"></p>
+        </div>
+        <div class="source line"><span>Source <code id="source"></code></span><span id="window"></span></div>
+        <table aria-label="Proposed values and trusted records">
+          <thead><tr><th scope="col">Check</th><th scope="col">Proposed</th><th scope="col">Required</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+        <div id="actions" role="group" aria-label="Reviewer choice">
+          <button id="reject">Reject</button><button id="defer">Defer</button><button class="primary" id="accept">Accept draft</button>
+        </div>
+        <div class="line step"><p id="decision" role="status"></p><div class="buttons"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+      </div>
+    </section>
+  </div>
+  <p id="saved" role="status"></p>
+  <details>
+    <summary>Private files and replay</summary>
+    <p>Review every eligible request. Unreviewed requests stay deferred. Blocked requests have no decision control. The page uses memory only. Save the choices file before leaving, then restore it on the same queue to resume.</p>
+    <p>Keep the full directory and decisions private. An operator must recheck current facts and the independent batch pin with <code>atlas guard finalize</code>. A choice file does not prove who made the choice. This page sends no messages and opens no network connections.</p>
+    <p>Workspace <code id="workspace"></code> · Policy revision <code id="revision"></code></p>
+    <p>Batch pin <code id="pin"></code></p>
+  </details>
+  <noscript>This review requires JavaScript. Use the offline CLI to inspect the original batch.</noscript>
+</main>
+<footer class="line"><strong>Vers3Dynamics</strong><span>Private review · No automatic actions</span></footer>
+<script>/*JS*/</script>
+</body>
+</html>

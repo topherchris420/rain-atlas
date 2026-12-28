@@ -13,6 +13,21 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
 
+### Review a support queue offline
+
+[Screen proposed updates](docs/SUPPORT_QUEUE.md) using ticket status, destination,
+source validity and approved message templates. Open the private queue to
+accept, reject or defer each eligible draft. A fresh check rebuilds accepted
+drafts from trusted records. No message is sent.
+
+```sh
+python scripts/build_review.py --out atlas-data/support.pyz
+python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
+```
+
+Open `atlas-data/inbox/queue.html` locally. Five fictional requests are blocked.
+Three need a reviewer. The portable build works with Python 3.11+ alone.
+
 ### Audit an agent’s proposed actions offline
 
 A support agent wants to send an update. The reviewer’s key says the case needs

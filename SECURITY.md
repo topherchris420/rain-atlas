@@ -1,5 +1,16 @@
 # Security
 
+## Private support queues
+
+Keep the entire queue, including its HTML page, in a private directory.
+Verify against an independently saved batch pin before opening a queue.
+The agent supplies request identifiers only. Keep the context, clock,
+choices file, pins and draft consumer under operator control.
+`atlas guard` neither authenticates reviewers nor prevents reuse of a choices
+file. Protect that file as an approval input. Recheck fresh facts before
+exporting drafts and enforce access controls at any downstream tool.
+See [Support queue](docs/SUPPORT_QUEUE.md) for the workflow and limits.
+
 ## Offline release reviews
 
 Use a trusted checkout or a separately verified reviewer package. Keep the
