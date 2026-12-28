@@ -16,7 +16,8 @@ class PreviewTests(unittest.TestCase):
         }
         doc = preview.render(report)
         self.assertNotIn(evil, doc)
-        self.assertEqual(doc.count("&lt;/pre&gt;&lt;img"), 4)
+        self.assertEqual(doc.count("&lt;/pre&gt;&lt;img"), 5)
+        self.assertIn("&lt;/pre&gt;&lt;img", preview.eaiv_issues(report["witness"]["eaiv"]))
         self.assertIn("default-src 'none'", doc)
         self.assertNotIn("<script", doc.lower())
         self.assertNotIn("<form", doc.lower())
@@ -331,3 +332,27 @@ class EmittedEAIVTests(unittest.TestCase):
 		self.assertIn("<td>100.0</td>", queue)
 		self.assertIn("<td>50.0</td>", queue)
 		self.assertIn("<td>-50.0</td>", queue)
+		issue_view = page.split("EAIV reported issues", 1)[1].split("Source streams", 1)[0]
+		self.assertIn("missing-metric", issue_view)
+		self.assertIn("no finite numeric candidate value", issue_view)
+
+
+class ReportedIssueTests(unittest.TestCase):
+    def test_bounded_and_escaped(self):
+        issues = [{"message": "<script>x</script>"}] + [{"message": f"item-{n}"} for n in range(11)]
+        html = preview.eaiv_issues({"issues": issues})
+        self.assertIn("Showing 10 of 12", html)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("item-8", html)
+        self.assertLess(html.index("item-0"), html.index("item-8"))
+        self.assertNotIn("item-9", html)
+        self.assertIn("unverified", html)
+        self.assertIn("not a release verdict", html)
+
+    def test_empty_missing_and_nonlist(self):
+        self.assertIn("Showing 0 of 0", preview.eaiv_issues({"issues": []}))
+        for data in ({}, {"issues": None}, {"issues": "no"}):
+            html = preview.eaiv_issues(data)
+            self.assertIn("not a list", html)
+            self.assertNotIn("Showing 0 of 0", html)

@@ -139,6 +139,18 @@ def pytest_child_summary(data):
     return summary + items([f"{k}: {v}" for k, v in counts.items()])
 
 
+def eaiv_issues(data):
+    issues = data.get("issues")
+    notice = ('<h2>EAIV reported issues / unverified</h2>'
+              '<p>Source-reported information may be sensitive and is not a release verdict. '
+              'At most the first 10 entries are shown; inspect the full source for context and any remaining entries.</p>')
+    if not isinstance(issues, list):
+        return notice + '<p>Issues missing or not a list; count unavailable.</p>'
+    shown = issues[:10]
+    return (notice + f'<p>Showing {len(shown)} of {len(issues)} source-reported entries.</p>'
+            + ''.join('<pre>' + esc(json.dumps(issue, indent=2)) + '</pre>' for issue in shown))
+
+
 def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched=()):
     witness = report["witness"]
     counts = witness["atlas_counts"]
@@ -156,6 +168,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
     parts.append('<p>EAIV reported pass: ' + esc(eaiv["passed"]) + '</p></section>')
     parts.append('<section class="card"><h2>02 / Skeptic</h2>' + items(report["skeptic"]) + '</section>')
     parts.append('<section class="card"><h2>03 / Inventor</h2>' + items(report["inventor"]) + '</section></div>')
+    parts.append(eaiv_issues(eaiv))
     parts.append(review_queue(witness, queue_page))
     parts.append('<h2>Source streams / kept separate</h2>')
     for name, value in (("ATLAS paired cases", witness["atlas_cases"]), ("EAIV comparison", eaiv)):
