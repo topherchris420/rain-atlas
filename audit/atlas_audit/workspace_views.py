@@ -150,6 +150,13 @@ def team(request, ws):
 @workspace("log", methods=MUTABLE)
 def log(request, ws):
     if request.method == "POST":
+        if field(request, "operation") == "report":
+            period = field(request, "period")
+            raw, event = operations.monthly_review(ws.pk, request.user, period)
+            response = download(raw, f"atlas-{ws.slug}-{period}-{event.resource}.html")
+            response["X-Atlas-Head"] = event.digest
+            response["X-Atlas-Report"] = str(event.resource)
+            return response
         if field(request, "operation") == "verify":
             with journal.locked(ws.pk) as current:
                 access.authorize(current, request.user)

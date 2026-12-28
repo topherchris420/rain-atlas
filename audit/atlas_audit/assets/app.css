@@ -75,6 +75,7 @@ button:disabled { opacity: .55; cursor: progress }
 .full { width: 100% }
 .actions,.title-line,.heading,.card-head,.filters,.pages,.rowlink,.account,.top,.top-info,.pin,.boxicon,.instance,.reason,.check,.rail-head,.standhead,.brand,.workspace,.eyebrow,.back { display: flex; align-items: center; gap: 10px }
 .actions,.title-line,.heading,.card-head,.filters,.specs,.pages { flex-wrap: wrap }
+.actions.month-selection { align-items: flex-end }
 .title-line { gap: 13px }
 .shell { min-height: 100vh }
 #rail { background: var(--nav); color: #e5eeed; display: flex; flex-direction: column; height: 100vh; height: 100dvh; width: var(--rail); padding: 27px 17px 19px; position: fixed; z-index: 5; inset: 0 auto 0 0; overflow-y: auto }

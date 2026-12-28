@@ -17,6 +17,16 @@
 <p>Pin the key through a trusted channel before accepting any export. The log contains IDs, digests, counts and decisions. Private records can be pruned after {{ retention }} days. Signed metadata remains.</p>
 <a href="{% url 'public-key' %}">{% icon 'download' %} Download public key</a></details>
 </section>
+{% if can_manage %}
+<section class="card pad">
+<h2>Monthly audit report</h2>
+<p>Review build outcomes, human decisions, gate checks and support activity in a printable report. Each download records the report digest in the signed log.</p>
+<form class="actions month-selection" method="post">{% csrf_token %}
+<label>Month in UTC <input type="month" name="period" required min="{{ ws.created_at|date:'Y-m' }}" max="{{ today|date:'Y-m' }}" value="{{ today|date:'Y-m' }}"></label>
+<button name="operation" value="report">{% icon 'download' %} Download report</button></form>
+<p class="small">For independent verification, export the full JSONL history after downloading the report. Keep its checkpoint separately. The report includes the command to reproduce it.</p>
+</section>
+{% endif %}
 <section class="card">
 <form class="filters"><label><span class="sr">Event type</span><select name="kind"><option value="">All events</option>{% for v in kinds %}<option value="{{ v }}"{% if kind == v %} selected{% endif %}>{{ v|title_event }}</option>{% endfor %}</select></label><button>Filter</button>
 {% if kind %}<a href="{% url 'log' ws.slug %}">Clear</a>{% endif %}</form>
@@ -26,6 +36,7 @@
 <td>{% if e.kind|slice:":4" == "run." %}<a href="{% url 'build' ws.slug e.resource %}">{{ e.kind|title_event }}</a>
 {% elif e.kind|slice:":6" == "suite." %}<a href="{% url 'suite' ws.slug e.resource %}">{{ e.kind|title_event }}</a>
 {% elif e.kind|slice:":10" == "screening." %}<a href="{% url 'screening' ws.slug e.resource %}">{{ e.kind|title_event }}</a>
+{% elif e.kind == "report.exported" and can_manage %}<span class="pin">{{ e.kind|title_event }} · {{ e.receipt.body.data.period }} <button type="button" class="plain" data-copy="{{ e.resource }}" aria-label="Copy report ID for event {{ e.number }}" title="Copy report ID">{% icon 'copy' %}</button></span>
 {% else %}{{ e.kind|title_event }}{% endif %}</td>
 <td>{{ e.by|brief }}</td><td class="date">{{ e.at|date:"M j, Y H:i:s" }}</td>
 <td><span class="pin"><code>{{ e.digest|brief }}</code><button type="button" data-copy="{{ e.digest }}" class="plain" aria-label="Copy event {{ e.number }} digest">{% icon 'copy' %}</button></span></td>

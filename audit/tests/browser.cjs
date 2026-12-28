@@ -290,11 +290,22 @@ async function run(br){
   await auditor.goto(root+"events/");
   await action(auditor,"Verify history");
   await auditor.locator(".notice.success").waitFor();
+  const monthly=await save(auditor,"Download report","month.html");
+  const detail=fs.readFileSync(monthly,"utf8");
+  const reportId=detail.match(/<dt>Report ID<\/dt><dd>([0-9a-f-]{36})<\/dd>/)[1];
+  assert(!detail.includes("ticket-01") && !detail.includes("Fictional shipping template"));
   const log=await save(auditor,"Export JSONL","events.jsonl");
   await auditor.reload();
   const [workspace,head]=await auditor.locator("dd .pin code").allTextContents();
   const verifiedLog=JSON.parse(cli(["verify-history",log,"--workspace",workspace,"--head",head,"--public-key",pin]));
   assert(verifiedLog.verified_events>=15);
+  const checked=path.join(temp,"reproduced.html");
+  const logArgs=["verify-history",log,"--workspace",workspace,"--public-key",pin,"--report-id",reportId,"--report",checked,"--head"];
+  cli([...logArgs,"sha256:"+"0".repeat(64)],2);
+  assert(!fs.existsSync(checked));
+  assert.equal(JSON.parse(cli([...logArgs,head])).report_id,reportId);
+  assert.deepEqual(fs.readFileSync(checked),fs.readFileSync(monthly));
+  console.log("Monthly report reproduced byte for byte from the signed log and independent checkpoint");
   if(local){
     const seller=path.join(temp,"seller");
     const order=path.join(temp,"service-order.json");

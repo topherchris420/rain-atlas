@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ATLAS Audit · {{ period }} · Monthly audit report</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f1;color:#193637;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:960px;margin:2em auto;background:white;border-top:6px solid #09695c;padding:0 4% 2.2em;box-shadow:0 5px 20px #18352d0a}
+header,footer,.title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header,footer{color:#425e62;padding:1.25em 0;border-bottom:1px solid #d0dfdc}
+header strong,footer strong{color:#143e3b;letter-spacing:2px}
+h1,h2,h3,p,dl{margin:0;overflow-wrap:anywhere}h1{font-size:2em;letter-spacing:-.03em}
+h2{font-size:1.24em;margin:1.2em 0 .4em}p{color:#425e62;margin:.45em 0}
+.title{margin:1.4em 0 .4em}.title b{font-size:.9em;padding:.5em .8em;border-radius:6px;background:#e1f4ed;color:#10614a}
+.title b.partial{background:#fff1d9;color:#79500c}.practice{padding:.7em .85em;background:#eff3fa;border-left:3px solid #547097}
+dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:.45em;font-size:.88em}
+dt{font-weight:600}dd{margin:0}dd,code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.strip,.two{display:grid;gap:1.8em;grid-template-columns:1fr 1fr}
+.strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2em;margin:1.25em 0 .1em;background:#eef6f4;border-radius:8px;padding:1.2em}
+.strip div{font-size:.9em;color:#435e61}.strip strong{display:block;font-size:1.75em;color:#173c37;font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:.93em;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:.43em .6em;border-bottom:1px solid #dae5e3;overflow-wrap:anywhere}th{font-weight:600;background:#f5f8f7}
+.two th{font-weight:400;background:none}.two td{text-align:right;font-weight:600}thead{display:table-header-group}
+.note{background:#f3f8f7;padding:.85em 1em;border-left:3px solid #21826d;font-size:.91em;margin:1.35em 0}
+code{font-size:.89em}.command{display:block;padding:1em;background:#f1f6f4;margin:1em 0}
+.small,footer{font-size:.85em}footer{border-bottom:0;border-top:1px solid #d0dfdc;margin-top:1.6em;padding-bottom:0}
+@media(max-width:650px){main{margin:0}.strip,.two,dl{grid-template-columns:1fr}.two{gap:0}dd{margin-bottom:.45em}table{font-size:.85em}td,th{padding:.4em .25em}.log thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}.log tr{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:1em}.log td:before{display:block;color:#425e62;font-size:.88em;content:attr(data-name)}}
+@page{margin:15mm}
+@media print{body{background:white;font-size:10pt}main{padding:0;margin:0;box-shadow:none;max-width:none}h2,thead{break-after:avoid}tr,.note,.strip,dl,.command{break-inside:avoid}.trail{break-before:page}.two,.strip{display:grid}.two{grid-template-columns:1fr 1fr}.strip{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main>
+<header><strong>ATLAS &nbsp; / &nbsp; AUDIT</strong><span>Monthly audit report &nbsp; · &nbsp; {{ period }} UTC</span></header>
+<div class="title"><h1>Agent release controls</h1>{% if partial %}<b class="partial">Month in progress</b>{% else %}<b>Closed month</b>{% endif %}</div>
+<p class="small">Workspace {{ workspace }} &nbsp; · &nbsp; Snapshot {{ as_of }}</p>
+{% if practice %}<p class="practice"><strong>Practice workspace.</strong> These records are fictional. Practice builds cannot authorize a release.</p>{% endif %}
+{% if opened %}<p class="small">Coverage starts when this workspace opened at {{ opened }}.</p>{% endif %}
+<div class="strip"><div>Builds checked<strong>{{ builds }}</strong>{{ held }} held by policy</div>
+<div>Human decisions<strong>{{ decision_total }}</strong>{{ approved }} approvals</div>
+<div>Release checks<strong>{{ gate_total }}</strong>{{ denied }} denied</div></div>
+<div class="two"><section><h2>Build outcomes</h2>
+<table><tbody>
+<tr><th scope="row">Eligible for review</th><td>{{ eligible }}</td></tr>
+<tr><th scope="row">Held by policy</th><td>{{ held }}</td></tr>
+<tr><th scope="row">Correct actions</th><td>{{ correct }} / {{ cases }}</td></tr>
+{% for label,count in findings %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}
+</tbody></table></section>
+<section><h2>Decisions and release checks</h2>
+<table><tbody>
+<tr><th scope="row">Approved</th><td>{{ approved }}</td></tr>
+<tr><th scope="row">Rejected</th><td>{{ rejected }}</td></tr>
+<tr><th scope="row">Revoked</th><td>{{ revoked }}</td></tr>
+<tr><th scope="row">Checks allowed</th><td>{{ allowed }}</td></tr>
+<tr><th scope="row">Checks denied</th><td>{{ denied }}</td></tr>
+</tbody></table>
+<p class="small">{% if compared %}{{ new_errors }} new errors across {{ compared }} builds with a baseline. A new error is a previously correct case that failed.{% else %}No builds with a baseline were submitted this month.{% endif %}</p>
+</section></div>
+<div class="two"><section><h2>Support actions</h2><table><tbody>
+{% for label,count in support %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}
+</tbody></table></section>
+<section><h2>Policy, access and evidence</h2><table><tbody>
+{% for label,count in controls %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}
+</tbody></table></section></div>
+<p class="note">Totals cover {{ events }} signed events in the selected UTC month through the snapshot. Each event counts when recorded. Decisions can concern earlier builds. Repeated release checks count separately. ATLAS records permissions and draft references. Actual deployments and sent messages are outside this log.</p>
+<div class="trail"><h2>Human decisions</h2>
+{% if decisions %}<p class="small">Most recent {{ decisions|length }} of {{ decision_total }} &nbsp; · &nbsp; Times are UTC, day of month followed by hour and minute.</p>
+<table class="log"><thead><tr><th>Event</th><th>Day &amp; time</th><th>Decision</th><th>Actor</th><th>Ticket</th><th>Run digest prefix</th></tr></thead><tbody>
+{% for seq,at,action,actor,ticket,pin in decisions %}<tr><td data-name="Event">#{{ seq }}</td><td data-name="Day &amp; time">{{ at }}</td><td data-name="Decision">{{ action }}</td><td data-name="Actor">{{ actor }}</td><td data-name="Ticket">{{ ticket }}</td><td data-name="Run prefix"><code>{{ pin }}</code></td></tr>{% endfor %}
+</tbody></table>{% else %}<p>No build decisions in this interval.</p>{% endif %}
+<h2>Release checks</h2>
+{% if gates %}<p class="small">Most recent {{ gates|length }} of {{ gate_total }} &nbsp; · &nbsp; Use the event number to find the full signed run digest.</p>
+<table class="log"><thead><tr><th>Event</th><th>Day &amp; time</th><th>Result</th><th>Recorded state</th><th>Run digest prefix</th></tr></thead>
+<tbody>{% for seq,at,result,state,pin in gates %}<tr><td data-name="Event">#{{ seq }}</td><td data-name="Day &amp; time">{{ at }}</td><td data-name="Result">{{ result }}</td><td data-name="State">{{ state }}</td><td data-name="Run prefix"><code>{{ pin }}</code></td></tr>{% endfor %}</tbody></table>
+{% else %}<p>No release checks in this interval.</p>{% endif %}
+<h2>Independent verification</h2>
+<dl><dt>Report ID</dt><dd>{{ report_id }}</dd><dt>Log through</dt><dd>#{{ through }}</dd><dt>Snapshot head</dt><dd>{{ head }}</dd><dt>Signing key ID</dt><dd>{{ key_id }}</dd></dl>
+<p class="small">The installation recorded the digest of this HTML after taking the snapshot. Obtain the full JSONL history exported afterwards, the independently trusted public key and the checkpoint for that later export. Use the report ID from the signed log. Replace EXPORT_HEAD with the later checkpoint.</p>
+<code class="command">atlas-audit verify-history events.jsonl --workspace {{ workspace }} --head EXPORT_HEAD --public-key atlas-public.pem --report-id {{ report_id }} --report verified.html</code>
+<p class="small">Use the reconstructed file for review. This report omits case rows and cannot authorize deployment, establish a model’s reasoning or certify compliance. Treat account and ticket identifiers as sensitive.</p></div>
+<footer><strong>Vers3Dynamics</strong><span>ATLAS Audit &nbsp; / &nbsp; Monthly report v1</span></footer>
+</main></body></html>

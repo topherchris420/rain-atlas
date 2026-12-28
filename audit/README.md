@@ -108,11 +108,36 @@ a required step in the protected deployment path. A reviewer can revoke approval
 and an owner can retire a suite. A saved report only describes the decision at
 export time. The customer controls the pipeline and deployment permissions.
 
-For support operations, **Support preflight** compares proposed tool calls with a
-dated catalog of tickets and approved templates. A separate person selects
+In **Support checks**, compare proposed tool calls with a dated catalog of
+tickets and approved templates. A separate person selects
 eligible proposals. The [Python client](API.md#support-preflight) checks fresh
 references against the host's current recipients and exact template bytes. No
 agent tool is invoked and no message is sent.
+
+## Review a month of activity
+
+An owner or auditor can open **Event log**, select a UTC month and choose
+**Download report**. The printable HTML summarizes build results, human decisions,
+release checks, support activity and access changes. Each decision or check counts
+in the month it occurred, even if the build was submitted earlier. The detail
+tables show the latest 12 decisions and checks. Totals include all verified
+records in the interval. ATLAS cannot tell whether an allowed build was deployed.
+
+Keep the report with the full JSONL export taken **after** the report. Record
+the later export’s exact head separately. Copy the report ID from the signed
+**Report exported** row. Obtain the public key and workspace UUID independently.
+The command below verifies the full log, rebuilds the HTML from the original
+snapshot, and compares its digest with the signed export record before saving.
+
+```bash
+atlas-audit verify-history events.jsonl --public-key atlas-public.pem \
+  --workspace "$WORKSPACE_ID" --head "$EXPORT_HEAD" \
+  --report-id "$REPORT_ID" --report verified.html
+```
+
+Review the reconstructed file. The snapshot head printed in the report predates
+its export record. It cannot substitute for the later export head. Treat report
+and log identifiers as sensitive, including reviewer IDs and change tickets.
 
 ## What the evidence establishes
 

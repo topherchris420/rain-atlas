@@ -88,6 +88,8 @@ def parser():
     chain.add_argument("file", type=Path)
     chain.add_argument("--head", required=True)
     chain.add_argument("--workspace", required=True, help="Workspace UUID")
+    chain.add_argument("--report-id", help="Rebuild a monthly report using its signed export record.")
+    chain.add_argument("--report", type=Path, help="Save a reconstructed monthly report to a new HTML file.")
 
     def segment(p):
         p.add_argument("--workspace", required=True, help="Workspace UUID")
@@ -268,6 +270,19 @@ def _offline(args):
             return billing.verify_request(payload, trusted), 0
         return billing.verify_usage(payload, trusted), 0
     if args.command == "verify-history":
+        if args.report or args.report_id is not None:
+            from . import monthly
+
+            rules.require(args.report and args.report_id, "Supply both --report-id and --report.")
+            result, raw = monthly.reproduce(
+                lambda: _lines(args.file),
+                trusted,
+                workspace=args.workspace,
+                head=rules.digest(args.head),
+                report_id=args.report_id,
+            )
+            config.store_secret(args.report, raw)
+            return result, 0
         n = proofs.verify_history(
             _lines(args.file), trusted, workspace=args.workspace, expected_head=rules.digest(args.head)
         )

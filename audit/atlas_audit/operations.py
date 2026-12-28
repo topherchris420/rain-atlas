@@ -215,6 +215,42 @@ def export_history(workspace_id, user):
         return ws
 
 
+def monthly_review(workspace_id, user, period):
+    """Review a fixed prefix without blocking new submissions during signature verification."""
+    from . import monthly
+    from .engine.canonical import sha256_bytes
+
+    roles = {access.Role.OWNER, access.Role.AUDITOR}
+    with journal.locked(workspace_id) as ws:
+        access.authorize(ws, user, roles)
+        start, end = billing.month(period)
+        now = timezone.now()
+        require(start <= now and ws.created_at < end, "Choose a month since the workspace was created.")
+        snapshot = {
+            "schema": monthly.SCHEMA,
+            "period": period,
+            "through": ws.sequence,
+            "head": ws.head,
+            "as_of": journal.stamp(now),
+        }
+    report_id = uuid4()
+    raw = monthly.render(journal.history(ws), settings.PUBLIC_KEY, str(ws.pk), str(report_id), snapshot)
+    with journal.locked(workspace_id) as current:
+        actor = access.authorize(current, user, roles)
+        anchor = Event.objects.get(workspace=current, number=ws.sequence)
+        journal.checked(anchor, workspace=current)
+        check(anchor.digest == ws.head and current.sequence >= ws.sequence)
+        event = journal.record(
+            current,
+            actor.actor,
+            "report.exported",
+            report_id,
+            {**snapshot, "report_sha256": sha256_bytes(raw)},
+        )
+        check(event.at >= now)
+    return raw, event
+
+
 def _private_keys(ws, model, joins):
     return model.objects.filter(workspace=ws, purged=None).select_related(*joins).order_by("event_id")
 

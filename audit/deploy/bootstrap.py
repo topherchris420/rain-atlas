@@ -125,8 +125,10 @@ def main():
             if b"PRIVATE KEY" in value:
                 raise ValueError("Supply the public trust bundle only.")
             ssl.create_default_context(cadata=value.decode("ascii"))
+        elif not value.strip().isascii() or not value.strip().decode("ascii").isprintable():
+            raise ValueError("Supply the provider secret as one printable ASCII value.")
         temp = ROOT / ("oidc-" + secrets.token_hex(12))
-        config.store_secret(temp, value.strip() + b"\n")
+        config.store_secret(temp, value.strip() + (b"\n" if is_ca else b""))
         temp.replace(ROOT / ("oidc-ca.pem" if is_ca else "oidc.secret"))
     elif command in ("init", "migrate", "account", "prune", "cleanup", "trust-seller"):
         status = subprocess.run(["atlas-audit", command, *args], check=False).returncode

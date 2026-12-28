@@ -116,12 +116,14 @@ def verify_next(receipt, trusted, workspace, count, previous, last):
     return receipt["sha256"], event["at"]
 
 
-def verify_history(events, trusted, *, expected_head, workspace):
+def verify_history(events, trusted, *, expected_head, workspace, visit=None):
     previous = BEGIN
     count = 0
     last = ""
     for count, receipt in enumerate(events, 1):
         previous, last = verify_next(receipt, trusted, workspace, count, previous, last)
+        if visit is not None:
+            visit(receipt["body"])
     check(count and previous == expected_head)
     return count
 
