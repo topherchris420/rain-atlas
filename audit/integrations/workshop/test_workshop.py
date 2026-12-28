@@ -32,6 +32,12 @@ class WorkshopTests(unittest.TestCase):
         self.assertRaisesRegex(ValueError, "empty ATLAS", workshop.atlas_rows, self.raw.splitlines(keepends=True)[0])
         self.assertRaisesRegex(ValueError, "duplicate JSON", workshop.eaiv_summary, b'{"x":1,"x":2}')
         self.assertRaisesRegex(ValueError, "non-finite", workshop.eaiv_summary, b'{"x":NaN}')
+        self.assertRaisesRegex(ValueError, "out of range", workshop.eaiv_summary, EAIV.replace(b'"changes": []', b'"changes": [{"current": 1e999}]'))
+        self.assertRaisesRegex(ValueError, "out of range", workshop.eaiv_summary, EAIV.replace(b'"changes": []', b'"changes": [{"current": 1e-999}]'))
+        self.assertRaisesRegex(ValueError, "out of range", workshop.eaiv_summary, EAIV.replace(b'"changes": []', b'"changes": [{"current": -1e-999}]'))
+        data, _ = workshop.eaiv_summary(EAIV.replace(b'"changes": []', b'"changes": [{"current": 1e-300, "baseline": 0e-999}]'))
+        self.assertEqual(data["changes"][0]["current"], 1e-300)
+        self.assertEqual(data["changes"][0]["baseline"], 0.0)
 
 
 import pathlib

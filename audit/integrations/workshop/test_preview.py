@@ -139,3 +139,10 @@ class PreviewCLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("queue page must be between", result.stderr)
             self.assertFalse(invalid.exists())
+            bad = pathlib.Path(tmp) / "bad.json"
+            bad.write_bytes(b'{"baseline":"b","current":"c","compatibility":{"level":"comparable","issues":[]},"passed":false,"issues":[],"changes":[{"current":1e999}]}')
+            bad_output = output.with_name("bad.html")
+            result = subprocess.run(cmd[:-2] + [str(bad), str(bad_output)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("out of range", result.stderr)
+            self.assertFalse(bad_output.exists())

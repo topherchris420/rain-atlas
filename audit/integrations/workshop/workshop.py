@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import sys
 
 LIMIT = 2_000_000
@@ -57,8 +58,15 @@ def unique_pairs(pairs):
 def reject_constant(value):
     raise ValueError("non-finite JSON number")
 
+def finite_float(value):
+    number = float(value)
+    mantissa = value.lower().split("e", 1)[0]
+    if not math.isfinite(number) or (number == 0.0 and any(c in "123456789" for c in mantissa)):
+        raise ValueError("JSON number out of range")
+    return number
+
 def eaiv_summary(raw):
-    data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+    data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_pairs, parse_constant=reject_constant, parse_float=finite_float)
     if not isinstance(data, dict) or not isinstance(data.get("compatibility"), dict):
         raise ValueError("invalid EAIV comparison")
     if not isinstance(data.get("passed"), bool) or not isinstance(data.get("changes"), list):
