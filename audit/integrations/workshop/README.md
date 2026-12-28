@@ -106,6 +106,8 @@ The preview selects up to 10 per page among ATLAS cases labeled regression or pe
 
 The EAIV breakdown counts all reported status labels, including improved, regressed, unchanged, informational, added, and removed. Unknown or missing statuses and non-object entries are grouped as other. These are unverified source labels, not a verdict; inspect the full EAIV source for details.
 
+Beside that breakdown, a collapsed excerpt shows the source-reported EAIV `counts` value, or notes if the field is absent. It is unverified and capped at 2,048 serialized characters; the full source remains below. The excerpt, change labels and `pass` are not reconciled.
+
 
 ATLAS case tables compare serialized candidate values with expected and previous values, with sorted object keys. Missing fields are not comparable; empty strings and null are distinct values. These exact comparisons are not review verdicts.
 

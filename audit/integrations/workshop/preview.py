@@ -63,6 +63,16 @@ def eaiv_status_counts(changes):
     counts["other / missing / non-object"] = other
     return counts
 
+def eaiv_counts_excerpt(data):
+    if "counts" not in data:
+        return '<p>EAIV source-reported counts (unverified): counts field absent.</p>'
+    serialized = json.dumps(data["counts"], indent=2)
+    out = '<details><summary>EAIV source-reported counts (unverified)</summary><pre>'
+    out += esc(serialized[:2048]) + '</pre>'
+    if len(serialized) > 2048:
+        out += '<p>Excerpt truncated at 2,048 serialized characters; inspect the full EAIV source.</p>'
+    return out + '</details>'
+
 def review_queue(witness, page=1):
     atlas = [r for r in witness["atlas_cases"] if r.get("change") in ("regression", "persistent")]
     changes = witness["eaiv"].get("changes", [])
@@ -73,6 +83,7 @@ def review_queue(witness, page=1):
     start = (page - 1) * 10
     out = ['<h2 id="review-queue" tabindex="-1">Reported issues / review queue</h2>', '<p>ATLAS: regression or persistent; EAIV: regressed. Source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
     out.append('<p>EAIV labels across all changes (unverified): ' + '; '.join(f'{esc(k)}: {v}' for k, v in eaiv_status_counts(changes).items()) + '.</p>')
+    out.append(eaiv_counts_excerpt(witness["eaiv"]))
     out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):

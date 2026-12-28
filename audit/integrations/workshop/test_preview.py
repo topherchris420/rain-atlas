@@ -539,3 +539,22 @@ class ReconciliationNoticeTests(unittest.TestCase):
 			self.assertIn("Hold the release", page)
 			self.assertIn("Source labels only, not verified or linked", page)
 			self.assertIn("EAIV pass, source counts and change labels are not reconciled here", page)
+			queue = page.split('id="review-queue"', 1)[1].split('id="source-streams"', 1)[0]
+			self.assertIn("EAIV source-reported counts (unverified)", queue)
+			self.assertIn("&quot;regressed&quot;: 0", queue)
+			self.assertIn("regressed: 1", queue)
+
+class SourceCountsExcerptTests(unittest.TestCase):
+	def test_counts_excerpt(self):
+		excerpt = preview.eaiv_counts_excerpt({"counts": {"regressed": 0, "tag": "<tag>"}})
+		self.assertIn("EAIV source-reported counts (unverified)", excerpt)
+		self.assertIn("&quot;regressed&quot;: 0", excerpt)
+		self.assertIn("&lt;tag&gt;", excerpt)
+		self.assertNotIn("<tag>", excerpt)
+		self.assertIn("counts field absent", preview.eaiv_counts_excerpt({}))
+		self.assertIn("<pre>null</pre>", preview.eaiv_counts_excerpt({"counts": None}))
+		long = preview.eaiv_counts_excerpt({"counts": "a" * 2100 + "tail-sentinel"})
+		self.assertIn("Excerpt truncated", long)
+		self.assertNotIn("tail-sentinel", long)
+		self.assertNotIn("Excerpt truncated", preview.eaiv_counts_excerpt({"counts": "a" * 2046}))
+		self.assertIn("Excerpt truncated", preview.eaiv_counts_excerpt({"counts": "a" * 2047}))
