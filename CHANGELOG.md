@@ -6,9 +6,9 @@ All notable changes are recorded here. Versions follow semantic versioning.
 
 ### Offline agent and engineering reviews
 
-- `guard catalog` and `guard project` compare coverage for two CSV exports
-  on dates a week apart. `guard coverage` checks the full current snapshot.
-  The browser and command line export matching counts, findings and routes.
+- `guard catalog` and `guard project` check two CSV exports on the selected
+  date and each of the next seven days. Inspect temporary gaps and overlaps
+  and export daily records. `guard coverage` checks the full current snapshot.
 - [`atlas guard`](docs/SUPPORT_QUEUE.md) checks proposed support updates,
   records decisions in a private browser queue and exports accepted local
   drafts only after rechecking the current ticket and source snapshot.

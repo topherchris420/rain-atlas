@@ -18,6 +18,7 @@ from .files import _hash, _save_new
 TICKETS = "case_id topic state"
 BULLETINS = "evidence_id topic status valid_from valid_through"
 CHANGES = ("case_id", "topic", "change", "coverage", "evidence_id", "next_coverage", "next_evidence_id")
+DAILY = ("as_of", "case_id", "topic", "coverage", "eligible", "evidence_id", "interrupted")
 LAST_START = date.max - timedelta(days=7)
 
 
@@ -48,15 +49,40 @@ def _parse(raw: bytes, fields: str, label: str) -> dict:
 
 
 def project(tickets: bytes, bulletins: bytes, *, day: date) -> dict:
-    """Compare two endpoints keeping tickets, topics and status fixed between them."""
+    """Check each date from day through day + 7 with ticket state and approval status fixed."""
     if day > LAST_START:
         raise ValueError(f"choose a date on or before {LAST_START}")
     cases = _parse(tickets, TICKETS, "ticket")
     sources = _parse(bulletins, BULLETINS, "bulletin")
     policy._check_statuses(cases, sources)
 
-    present = _classify(cases, sources, day, basis="projection")
-    future = _classify(cases, sources, day + timedelta(days=7), basis="projection")
+    snapshots = [_classify(cases, sources, day + timedelta(days=i), basis="projection") for i in range(8)]
+    present, future = snapshots[0], snapshots[-1]
+
+    # A ticket can have one eligible bulletin at both ends and lose it in between.
+    # Replacing a bulletin without an intervening gap or overlap is uninterrupted.
+    def matched(snapshot: dict) -> set[str]:
+        return {r["case_id"] for r in snapshot["items"] if r["coverage"] == "unique"}
+
+    lost_between = {r["case_id"] for s in snapshots[1:-1] for r in s["items"] if r["coverage"] != "unique"}
+    interrupted = matched(present) & matched(future) & lost_between
+    present["summary"]["week"] = {
+        "interrupted": len(interrupted),
+        "by_day": {s["summary"]["as_of"]: s["summary"]["coverage"] for s in snapshots},
+    }
+    present["daily"] = [
+        {
+            "as_of": s["summary"]["as_of"],
+            "case_id": row["case_id"],
+            "topic": cases[row["case_id"]]["topic"],
+            "coverage": row["coverage"],
+            "eligible": row["eligible"],
+            "evidence_id": row["evidence_id"],
+            "interrupted": "yes" if row["case_id"] in interrupted else "no",
+        }
+        for s in snapshots
+        for row in s["items"]
+    ]
     changes = []
     counts: Counter = Counter()
     for now, later in zip(present["items"], future["items"], strict=True):
@@ -92,6 +118,7 @@ def export_projection(out: Path, tickets: Path, bulletins: Path, as_of: str) -> 
     result = project(data, records, day=day)
     contents = _outputs(result)
     contents["changes.csv"] = _csv(result["changes"], CHANGES)
+    contents["daily.csv"] = _csv(result["daily"], DAILY)
     _save_new(out, contents)
     return {
         **result["summary"],
@@ -127,8 +154,9 @@ invoice-11,billing,approved,2025-12-01,2026-01-14
 invoice-12,billing,revoked,2026-01-12,2026-02-15
 invoice-13,billing,approved,2026-01-18,2026-04-30
 status-06,service,approved,2026-01-01,2026-01-19
-status-07,service,approved,2026-01-20,2026-04-30
+status-07,service,approved,2026-01-21,2026-04-30
 renewal-4,renewals,approved,2026-01-01,2026-03-31
+renewal-5,renewals,approved,2026-01-17,2026-01-18
 """
     return "\n".join(rows) + "\n", records
 
@@ -144,6 +172,7 @@ def _projection_script() -> str:
         "tickets": TICKETS.split(),
         "bulletins": BULLETINS.split(),
         "changes": CHANGES,
+        "daily": DAILY,
         "cases": HEADER,
         "maxFile": contract.MAX_FILE,
         "maxRows": policy.MAX_ROWS,

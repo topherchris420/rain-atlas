@@ -17,7 +17,8 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 Start with [two small CSVs](docs/SUPPORT_QUEUE.md#find-gaps-from-two-csv-exports).
 Load ticket topics and bulletin dates in a local browser. See which tickets
-will lose their only source in a week and download the affected IDs. Omit
+lose their only source during the next week, inspect temporary conflicts
+and download the affected IDs with exact dates. Omit
 message text and contact information. The example needs no data or account.
 
 [Check catalog coverage](docs/SUPPORT_QUEUE.md#check-catalog-coverage-before-choosing-a-model)

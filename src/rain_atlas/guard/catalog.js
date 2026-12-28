@@ -21,7 +21,7 @@ const advice = {
 };
 const flags = {expired:"Expired", early:"Upcoming", revoked:"Revoked"};
 const limit = 6, sourceLimit = 4;
-let tickets, bulletins, report, selected, start, local, visible, offset, sourceOffset, sequence = 0;
+let tickets, bulletins, report, selected, inspected, start, local, visible, offset, sourceOffset, sequence = 0;
 function download(name, body, type = "text/csv") {
   const url = URL.createObjectURL(new Blob([body], {type:type + ";charset=utf-8"}));
   const link = document.createElement("a");
@@ -40,7 +40,7 @@ function sources() {
   show("sourceCount", rows.length + (rows.length === 1 ? " bulletin" : " bulletins"));
   for (const row of rows.slice(sourceOffset, sourceOffset + sourceLimit)) {
     const entry = document.createElement("div"), id = document.createElement("div");
-    const broken = issues(row, report.summary.as_of);
+    const broken = issues(row, inspected);
     entry.className = "record split";
     id.append(text("strong", row.evidence_id));
     if (broken.length) {
@@ -53,6 +53,38 @@ function sources() {
   show("rangeSources", (sourceOffset + 1) + "–" + Math.min(sourceOffset + sourceLimit, rows.length) + " of " + rows.length);
   $("previousSource").disabled = sourceOffset === 0;
   $("nextSource").disabled = sourceOffset + sourceLimit >= rows.length;
+}
+const month = new Intl.DateTimeFormat("en", {timeZone:"UTC", month:"short"});
+const monthOf = day => month.format(new Date(day + "T00:00:00Z"));
+function firstInterruption(id) {
+  if (report.interrupted.has(id)) return report.history.get(id).find(row => !row.evidence_id);
+}
+function inspectDay(row) {
+  inspected = row.as_of;
+  for (const b of $("days").children) b.setAttribute("aria-pressed", b.value === inspected);
+  show("inspection", inspected + " · " + names[row.coverage] + (row.evidence_id ? " · " + row.evidence_id : ""));
+  show("advice", advice[row.coverage]);
+  sourceOffset = 0;
+  sources();
+}
+function showDays(id) {
+  const rows = report.history.get(id);
+  const buttons = $("days");
+  buttons.replaceChildren();
+  for (const row of rows) {
+    const b = document.createElement("button");
+    const issue = ["no_topic", "no_current", "multiple"].includes(row.coverage);
+    b.className = issue ? "issue" : row.evidence_id ? "good" : "off";
+    b.value = row.as_of;
+    const label = names[row.coverage] + (row.evidence_id ? " · " + row.evidence_id : "");
+    const shortMonth = monthOf(row.as_of), date = row.as_of.slice(8) + (issue ? " !" : "");
+    b.title = row.as_of + " · " + label;
+    b.append(text("span", shortMonth + " "), date);
+    b.setAttribute("aria-label", shortMonth + " " + date + " " + row.as_of.slice(0,4) + " · " + label);
+    b.onclick = () => inspectDay(row);
+    buttons.append(b);
+  }
+  inspectDay(firstInterruption(id) || rows[0]);
 }
 function detail(row) {
   selected = row;
@@ -67,7 +99,6 @@ function detail(row) {
   show("future", report.summary.outlook.as_of);
   show("current", row.evidence_id || names[row.coverage]);
   show("later", next.evidence_id || names[next.coverage]);
-  show("advice", advice[row.coverage]);
   const movement = report.movement.get(row.case_id);
   const notes = {
     lost:next.coverage === "multiple" ? "Multiple bulletins cover the later date. Check their approval windows." :
@@ -75,10 +106,12 @@ function detail(row) {
     gained:"One bulletin qualifies on the later date. Recheck the catalog before using it.",
     replaced:"A different bulletin qualifies on the later date. Review the replacement wording."
   };
-  show("change", notes[movement] || "");
-  $("change").hidden = !movement;
-  sourceOffset = 0;
-  sources();
+  const note = report.interrupted.has(row.case_id) ?
+    "Coverage is interrupted. Select a date marked with an exclamation point to inspect the gap or conflict." :
+    notes[movement] || "";
+  show("change", note);
+  $("change").hidden = !note;
+  showDays(row.case_id);
 }
 function page() {
   const list = $("list");
@@ -90,7 +123,10 @@ function page() {
     b.className = "item";
     label.append(text("span", row.case_id), text("small", ticket.topic));
     const tone = kind === "unique" ? "good" : ticket.state === "open" ? "issue" : "";
-    b.append(label, text("span", names[kind], "tag " + tone));
+    const first = $("filter").value === "interrupted" && firstInterruption(row.case_id);
+    const issue = first && (first.coverage === "multiple" ? "Conflict" : "Gap");
+    const status = first ? monthOf(first.as_of) + " " + first.as_of.slice(8) + " · " + issue : names[kind];
+    b.append(label, text("span", status, "tag " + (first ? "issue" : tone)));
     b.onclick = () => {
       detail(row);
       if (matchMedia("(max-width:740px)").matches) $("detail").scrollIntoView({block:"nearest"});
@@ -108,6 +144,7 @@ function filter() {
   visible = report.items.filter(r => {
     const ticket = tickets.get(r.case_id);
     const matches = kind === "all" || r.coverage === kind || report.movement.get(r.case_id) === kind ||
+      (kind === "interrupted" && report.interrupted.has(r.case_id)) ||
       (kind === "gap" && ["no_topic","no_current"].includes(r.coverage)) ||
       (kind === "restricted" && ticket.state !== "open");
     return matches && [r.case_id, ticket.topic].some(s => s.toLowerCase().includes(query));
@@ -141,6 +178,7 @@ function update(day) {
   for (const [id, number] of Object.entries(values)) $(id).querySelector("b").textContent = number;
   show("outcome", "Tickets with one match on " + outlook.as_of + " · " + outlook.review_updates + " of " + tickets.size);
   for (const key of ["lost", "gained", "replaced"]) show(key, outlook[key] + " " + key);
+  show("interrupted", report.summary.week.interrupted + " interrupted");
   choose("all");
 }
 function load(texts, day, own) {
@@ -218,6 +256,7 @@ $("sampleBulletins").onclick = () => download("bulletins.csv", config.samples[1]
 $("routes").onclick = () => download("routes.csv", catalogCSV(["case_id","action","evidence_id"], report.items));
 $("cases").onclick = () => download("cases.csv", catalogCSV(config.cases, report.items));
 $("changes").onclick = () => download("changes.csv", catalogCSV(config.changes, report.changes));
+$("daily").onclick = () => download("daily.csv", catalogCSV(config.daily, report.daily));
 $("totals").onclick = () => {
   const sort = (_, obj) => obj && typeof obj === "object" ?
     Object.fromEntries(Object.entries(obj).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)) : obj;

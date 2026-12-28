@@ -20,8 +20,14 @@ python -I atlas-data/catalog.pyz guard catalog --out atlas-data/bulletins.html
 Select **8 lost** to inspect tickets that have one matching source today in
 the example and none or several a week later. The count with one match drops
 from 12 to 11. Eight lose a match, seven gain one and three switch bulletins.
-The two dates have the same tickets and approval statuses. This compares the
-endpoints only. It can miss a temporary gap or overlap between them.
+Ticket states, topics and approval statuses stay fixed throughout the week.
+
+Select **4 interrupted**. These tickets have one match on both dates but
+lose that coverage in between. Three service tickets have no bulletin on
+January 20. One renewal ticket has competing sources on January 17 and 18.
+Open a ticket to see its first interruption. Select any date to inspect
+the sources on that day without changing the overall report. The three
+service tickets also change sources, so these counts overlap.
 
 Choose **Use my files** for two downloadable examples. The fictional start
 date is 2026-01-15. For your own records, select a date and use opaque IDs.
@@ -39,14 +45,21 @@ double quotes around it. No extra columns, comments or empty rows. Preserve
 leading zeroes and date strings when exporting from a spreadsheet.
 
 **Export results** covers every ticket even under a filter. The counts file
-omits identifiers. Keep `cases.csv`, `routes.csv` and `changes.csv` private.
-Changes identify gains, losses and replacements of a single eligible source.
+omits identifiers and includes totals for each day. Keep all CSV files private.
+`cases.csv` and `routes.csv` use the starting date. In `changes.csv`,
+the rows identify gains, losses and replacements of a single eligible source.
 If neither date has a single match, the case stays out of the changes file.
 Use `routes.csv` as an answer export in [Agent audit](RELEASE_REVIEW.md).
 Set a separate human answer key first. **Clear files** returns to the example.
 Downloads remain on disk.
 
-Reproduce the four downloads with the same files and first date. Use a fresh
+`daily.csv` includes one row per ticket and date, ordered by date then ID.
+Filter `interrupted` to `yes` and `coverage` to `multiple` or `no_current`
+to find the specific days a match is interrupted. The flag applies to the
+whole ticket. The `eligible` column counts active sources on the topic,
+even when the ticket is closed or marked for escalation.
+
+Reproduce all five downloads with the same files and first date. Use a fresh
 output directory. The command also prints the input and output digests.
 
 ```sh

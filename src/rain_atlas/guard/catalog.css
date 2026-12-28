@@ -49,6 +49,7 @@ label { font-weight:650 }
 .outlook { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:16px 20px; border-top:none; border-radius:0 0 12px 12px; margin-bottom:19px }
 .outlook h2 { font-size:1rem }
 #outcome { margin-top:3px }
+#meaning { width:100%; color:var(--muted); font-size:.88rem }
 .outlook button { min-height:36px; font-weight:560; font-size:.86rem; padding:7px 10px }
 #lost { color:var(--warm); background:#fff3ea; border-color:#edceb9 }
 #gained { color:var(--green); background:var(--wash); border-color:#c1ddcf }
@@ -74,6 +75,17 @@ label { font-weight:650 }
 .compare strong { display:block; margin-top:4px; font-size:1.05rem }
 #advice { font-size:.97rem }
 #change { color:var(--muted); font-size:.9rem; margin-top:9px; padding-left:10px; border-left:3px solid #9ebcb3 }
+#days { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; margin:16px 0 13px }
+#days button { padding:5px 1px; font-size:.95rem; line-height:1.2; border-color:transparent }
+#days button[aria-pressed=true] { border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor }
+#days button:hover { border-color:currentColor }
+#days button:focus-visible { outline-offset:2px }
+#days span { display:block; font-size:.75rem; font-weight:500; margin-bottom:2px }
+#days .off { color:var(--muted); background:#edf1f2 }
+#inspection { display:block; font-size:.93rem; margin-bottom:4px }
+@media (min-width:741px) and (max-width:935px), (max-width:440px) {
+  #days { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
 .caption { margin:21px 0 7px; font-size:.83rem }
 .caption h3,.record strong { color:var(--ink) }
 .record { border-top:1px solid var(--line); padding:10px 0; gap:6px }

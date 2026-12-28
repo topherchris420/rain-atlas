@@ -26,7 +26,7 @@ def test_rates_can_mask_lost_and_replaced_sources():
     result = catalog.project(TICKETS, BULLETINS, day=example.DAY)
     summary = result["summary"]
     assert summary["basis"] == "projection"
-    assert (summary["cases"], summary["sources"], summary["review_updates"]) == (24, 12, 12)
+    assert (summary["cases"], summary["sources"], summary["review_updates"]) == (24, 13, 12)
     assert summary["outlook"] == {
         "as_of": "2026-01-22",
         "review_updates": 11,
@@ -44,6 +44,32 @@ def test_rates_can_mask_lost_and_replaced_sources():
     assert not {"case-022", "case-023", "case-024"} & changes.keys()
 
 
+def test_daily_rows_retain_both_an_expiry_gap_and_a_temporary_conflict():
+    result = catalog.project(TICKETS, BULLETINS, day=example.DAY)
+    assert len(result["daily"]) == 8 * 24
+    assert result["summary"]["week"]["interrupted"] == 4
+    affected = {row["case_id"] for row in result["daily"] if row["interrupted"] == "yes"}
+    assert affected == {"case-016", "case-017", "case-018", "case-021"}
+    rows = [r for r in result["daily"] if r["case_id"] == "case-016"]
+    assert [r["coverage"] for r in rows] == ["unique"] * 5 + ["no_current", "unique", "unique"]
+    assert rows[5]["as_of"] == "2026-01-20" and rows[5]["evidence_id"] == ""
+    rows = [r for r in result["daily"] if r["case_id"] == "case-021"]
+    assert rows[0]["evidence_id"] == rows[-1]["evidence_id"] == "renewal-4"
+    assert [(r["as_of"], r["eligible"]) for r in rows if r["coverage"] == "multiple"] == [
+        ("2026-01-17", 2),
+        ("2026-01-18", 2),
+    ]
+    assert not any(r["case_id"] == "case-021" for r in result["changes"])
+    # Making a replacement immediately effective is continuous coverage.
+    fixed = BULLETINS.replace(b"2026-01-21", b"2026-01-20").replace(
+        b"renewals,approved,2026-01-17", b"renewals,revoked,2026-01-17"
+    )
+    clean = catalog.project(TICKETS, fixed, day=example.DAY)
+    assert clean["summary"]["week"]["interrupted"] == 0
+    assert clean["summary"]["outlook"] == result["summary"]["outlook"]
+    assert clean["changes"] == result["changes"]
+
+
 def test_minimal_exports_match_the_policy_without_recipient_template_or_message():
     ctx, _ = example.fixtures()
     tickets = _csv(ctx["cases"], tuple(catalog.TICKETS.split()))
@@ -55,12 +81,16 @@ def test_minimal_exports_match_the_policy_without_recipient_template_or_message(
         expected = coverage(ctx, day=day)
         assert result["items"] == expected["items"]
         assert result["summary"]["coverage"] == expected["summary"]["coverage"]
-        later = day + timedelta(days=7)
-        ctx["as_of"] = str(later)
-        assert (
-            result["summary"]["outlook"]["review_updates"]
-            == coverage(ctx, day=later)["summary"]["review_updates"]
-        )
+        for step in range(8):
+            when = day + timedelta(days=step)
+            ctx["as_of"] = str(when)
+            actual = [r for r in result["daily"] if r["as_of"] == str(when)]
+            full = coverage(ctx, day=when)
+            assert result["summary"]["week"]["by_day"][str(when)] == full["summary"]["coverage"]
+            for a, b in zip(actual, full["items"], strict=True):
+                assert all(a[k] == b[k] for k in ("case_id", "coverage", "eligible", "evidence_id"))
+            if step == 7:
+                assert result["summary"]["outlook"]["review_updates"] == full["summary"]["review_updates"]
 
 
 def test_projection_accepts_quoted_identifiers_crlf_bom_and_leap_days():
@@ -108,6 +138,8 @@ def test_maximum_size_and_empty_or_invalid_files():
     )
     report = catalog.project(batch, sources, day=example.DAY)
     assert report["summary"]["coverage"]["multiple"] == 2048
+    assert len(report["daily"]) == 16384
+    assert report["summary"]["week"]["interrupted"] == 0
     assert not report["changes"]
     for raw in (batch + b"one-more,topic,open\n", b"", b"\xff", b"X" * (2**21 + 1), b"x" * 401 + b"\nrow"):
         with pytest.raises(ValueError):
@@ -126,7 +158,7 @@ def test_cli_does_not_overwrite_files_or_mix_snapshots(tmp_path, capsys):
     assert main([*args, "--as-of", str(example.DAY)]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["tickets_sha256"] == "sha256:" + hashlib.sha256(TICKETS).hexdigest()
-    assert set(result["files"]) == {"routes.csv", "changes.csv", "cases.csv", "coverage.json"}
+    assert set(result["files"]) == {"routes.csv", "changes.csv", "cases.csv", "coverage.json", "daily.csv"}
     for name, digest in result["files"].items():
         body = (files[2] / name).read_bytes()
         assert digest == "sha256:" + hashlib.sha256(body).hexdigest()
@@ -191,6 +223,7 @@ def test_browser_projection_and_downloads_match_python_across_calendar_edges_and
                     result["cases.csv"].decode(),
                     result["routes.csv"].decode(),
                     _csv(data["changes"], catalog.CHANGES).decode(),
+                    _csv(data["daily"], catalog.DAILY).decode(),
                 ]
             )
     js = catalog._projection_script()
@@ -201,7 +234,8 @@ console.log(JSON.stringify(dataset.map(([t,b,day]) => {
   try {
     const x = projectCatalog(parseCatalog(t,"tickets"), parseCatalog(b,"bulletins"), day);
     return [x.summary, catalogCSV(config.cases,x.items),
-            catalogCSV(["case_id","action","evidence_id"],x.items), catalogCSV(config.changes,x.changes)];
+            catalogCSV(["case_id","action","evidence_id"],x.items), catalogCSV(config.changes,x.changes),
+            catalogCSV(config.daily,x.daily)];
   } catch { return null; }
 })));"""
     script = tmp_path / "check.cjs"

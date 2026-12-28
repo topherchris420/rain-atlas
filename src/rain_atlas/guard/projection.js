@@ -95,15 +95,28 @@ function projectCatalog(cases, sources, day) {
     const evidence_id = coverage === "unique" ? id : "";
     return {case_id, coverage, sources, eligible, expired, early, revoked, action, evidence_id};
   }
-  const today = counts(day), future = counts(horizon), items = [], changes = [];
+  const days = Array.from({length:8}, (_,i) => changeDate(day, i));
+  const indices = days.map(counts);
+  const items = [], changes = [], history = new Map(), interrupted = new Set();
+  const empty = () => ({unique:0, multiple:0, no_current:0, no_topic:0, escalation:0, closed:0});
+  const by_day = Object.fromEntries(days.map(d => [d, empty()]));
   const next = new Map(), movement = new Map();
-  const coverage = {unique:0, multiple:0, no_current:0, no_topic:0, escalation:0, closed:0};
+  const coverage = by_day[day];
   const outlook = {as_of:horizon, review_updates:0, gained:0, lost:0, replaced:0};
   for (const case_id of [...cases.keys()].sort()) {
-    const entry = cases.get(case_id), now = classify(entry, today), later = classify(entry, future);
+    const entry = cases.get(case_id);
+    const rows = indices.map((index, i) => {
+      const row = classify(entry, index);
+      by_day[days[i]][row.coverage]++;
+      return {...row, as_of:days[i], topic:entry.topic};
+    });
+    const now = rows[0], later = rows[7];
+    const gap = now.evidence_id && later.evidence_id && rows.some(r => !r.evidence_id);
+    if (gap) interrupted.add(case_id);
+    for (const row of rows) row.interrupted = gap ? "yes" : "no";
+    history.set(case_id, rows);
     next.set(case_id, later);
     items.push(now);
-    coverage[now.coverage]++;
     if (later.evidence_id) outlook.review_updates++;
     if (now.evidence_id === later.evidence_id) continue;
     const change = !now.evidence_id ? "gained" : !later.evidence_id ? "lost" : "replaced";
@@ -114,8 +127,9 @@ function projectCatalog(cases, sources, day) {
   }
   const summary = {schema:"atlas.support-coverage/v1", basis:"projection", as_of:day,
     cases:cases.size, sources:sources.size, coverage, review_updates:coverage.unique,
-    escalations:cases.size - coverage.unique, outlook};
-  return {summary, items, changes, next, topics, movement};
+    escalations:cases.size - coverage.unique, outlook, week:{interrupted:interrupted.size, by_day}};
+  const daily = days.flatMap((_,i) => items.map(row => history.get(row.case_id)[i]));
+  return {summary, items, changes, next, topics, movement, daily, history, interrupted};
 }
 
 // IDs and enums cannot contain separators, quotes, newlines or spreadsheet formula prefixes.

@@ -40,6 +40,25 @@ async function test(root, engine) {
       await page.click("#replaced");
       assert.equal(await text("current"), "status-06");
       assert.equal(await text("later"), "status-07");
+      assert.equal(await text("interrupted"),"4 interrupted");
+      await page.click("#interrupted");
+      assert.equal(await text("range"), "1–4 of 4");
+      assert.match(await text("list"), /Jan 20 · Gap/);
+      assert.match(await text("list"), /Jan 17 · Conflict/);
+      assert.match(await text("inspection"), /2026-01-20 · No active source/);
+      assert.match(await text("records"),/Expired/);
+      assert.match(await text("records"),/Upcoming/);
+      assert.equal(await page.locator("#days button").count(),8);
+      await page.click('#days button[value="2026-01-21"]');
+      assert.equal(await text("inspection"), "2026-01-21 · One match · status-07");
+      assert.match(await text("records"),/Current/);
+      await page.click('#list button[value="case-021"]');
+      assert.equal(await text("inspection"), "2026-01-17 · Conflict");
+      assert.equal(await page.locator("#days .issue").count(),2);
+      await page.click('#days button[value="2026-01-19"]');
+      assert.equal(await text("inspection"), "2026-01-19 · One match · renewal-4");
+      assert.equal(await text("unique b"), "12");
+      await fits();
       await page.click("#multiple");
       assert.equal(await text("current"), "Conflict");
       assert.equal(await text("later"), "track-34");
@@ -70,7 +89,7 @@ async function test(root, engine) {
       await page.click("#restricted");
       await page.click("#export");
       for (const [id, name] of [["cases","cases.csv"],["routes","routes.csv"],
-                                ["changes","changes.csv"],["totals","coverage.json"]]) await save(id,name);
+                                ["changes","changes.csv"],["daily","daily.csv"],["totals","coverage.json"]]) await save(id,name);
       await page.click("#done");
       if (width === 320) {
         const long = "x".repeat(64);

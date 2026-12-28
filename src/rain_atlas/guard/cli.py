@@ -23,7 +23,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     tool.add_argument("--format", choices=FORMATS, required=True)
     browser = commands.add_parser("catalog", help="build a local coverage preview for two CSV exports")
     browser.add_argument("--out", type=Path, required=True, help="new self-contained HTML file")
-    report = commands.add_parser("project", help="compare coverage on two dates seven days apart")
+    report = commands.add_parser("project", help="check daily coverage through the next seven days")
     report.add_argument("--tickets", type=Path, required=True, help="CSV with case_id,topic,state")
     report.add_argument("--bulletins", type=Path, required=True, help="CSV of bulletin metadata")
     report.add_argument("--as-of", required=True, help="first date as YYYY-MM-DD")

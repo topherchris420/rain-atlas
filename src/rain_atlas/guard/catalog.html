@@ -36,13 +36,15 @@
     <button id="gap" data-filter="gap"><span>No match</span><b></b><small>Missing or inactive</small></button>
     <button id="restricted" data-filter="restricted"><span>Ticket limits</span><b></b><small>Escalate or closed</small></button>
   </section>
-  <section class="outlook" aria-label="Compare two dates">
-    <div><h2>Seven days later</h2><p id="outcome" aria-live="polite"></p></div>
+  <section class="outlook" aria-label="Compare coverage over the next seven days">
+    <div><h2>Seven-day outlook</h2><p id="outcome" aria-live="polite"></p></div>
     <div class="row">
       <button data-filter="lost" id="lost"></button>
       <button data-filter="gained" id="gained"></button>
       <button data-filter="replaced" id="replaced"></button>
+      <button data-filter="interrupted" id="interrupted" aria-describedby="meaning"></button>
     </div>
+    <p id="meaning">Interrupted tickets have one match at both ends and a gap or conflict in between. Some also switch sources.</p>
   </section>
   <div class="panels">
     <section class="panel" aria-label="Review ticket list">
@@ -55,6 +57,7 @@
           <option value="restricted">Ticket limits</option><option value="escalation">Escalate only</option>
           <option value="closed">Closed</option><option value="lost">Match lost</option>
           <option value="gained">Match gained</option><option value="replaced">Source replaced</option>
+          <option value="interrupted">Interrupted</option>
         </select>
         <input id="find" type="search" aria-label="Find ticket ID or topic" placeholder="Ticket or topic" autocomplete="off" spellcheck="false" maxlength="64">
       </div>
@@ -70,8 +73,12 @@
         <div><span id="now"></span><strong id="current"></strong></div>
         <div><span id="future"></span><strong id="later"></strong></div>
       </div>
-      <p id="advice"></p>
       <p id="change" hidden></p>
+      <div id="days" role="group" aria-label="Inspect a date for this ticket"></div>
+      <div role="status" aria-atomic="true">
+        <strong id="inspection"></strong>
+        <p id="advice"></p>
+      </div>
       <div class="split caption"><h3 id="sourceCount"></h3><span>Dates are inclusive</span></div>
       <div id="records"></div>
       <div class="pager split" id="more">
@@ -109,7 +116,8 @@
   </div>
   <div class="block"><h3>Private records</h3>
     <p>Load routes as answers in Agent audit. Use an independent reviewer key. Findings explain the current date. Changes show gains, losses and replacements seven days later.</p>
-    <div class="row"><button id="routes" class="primary">Save routes</button><button id="cases">Save findings</button><button id="changes">Save changes</button></div>
+    <p>Daily coverage includes each ticket on the starting date and on all seven following dates.</p>
+    <div class="row"><button id="routes" class="primary">Save routes</button><button id="cases">Save findings</button><button id="changes">Save changes</button><button id="daily">Save daily coverage</button></div>
   </div>
 </dialog>
 <script>/*JS*/</script>
