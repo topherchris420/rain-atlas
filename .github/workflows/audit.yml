@@ -97,6 +97,9 @@ jobs:
           echo "ATLAS_QA_AXE=$PWD/tests/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       - name: Check role-specific journeys, downloads and accessibility in three engines
         run: |
+          # Firefox requires the process user to own HOME. The runner's
+          # mounted GitHub home belongs to a different user inside the image.
+          export HOME="$(mktemp -d)"
           for browser in chromium firefox webkit; do
             ATLAS_QA_BROWSER="$browser" node tests/browser.cjs
           done
