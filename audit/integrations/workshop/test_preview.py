@@ -33,6 +33,7 @@ class PreviewTests(unittest.TestCase):
         changes[0].update({"absolute_change": 2, "change_pct": None, "percentage_defined": False, "direction": -1})
         queue = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": changes}})
         self.assertIn("&quot;percentage_defined&quot;: false", queue)
+        self.assertIn("<h4>EAIV metric</h4>", queue)
         self.assertIn("&quot;change_pct&quot;: null", queue)
         self.assertIn("&quot;absolute_change&quot;: 2", queue)
         self.assertIn("&quot;direction&quot;: -1", queue)
@@ -60,6 +61,18 @@ class PreviewTests(unittest.TestCase):
         self.assertIn('Exact vs expected: not comparable; vs previous: not comparable</small></td>', view)
 
         self.assertIn('role="region" aria-label="Case comparison" tabindex="0"', view)
+
+    def test_metric_comparison_preserves_source_values(self):
+        row = {"baseline": 0, "current": None, "percentage_defined": False, "unit": "<script>", "provenance": {"source": "<img>"}}
+        view = preview.metric_comparison(row)
+        self.assertIn('Baseline</th><td>0</td>', view)
+        self.assertIn('Current</th><td>null</td>', view)
+        self.assertIn('Percent change</th><td>(not present)</td>', view)
+        self.assertIn('Percentage defined</th><td>false</td>', view)
+        self.assertIn("&lt;script&gt;", view)
+        self.assertIn("&lt;img&gt;", view)
+        self.assertNotIn("<script>", view)
+        self.assertIn("not recomputed or verified", view)
 
     def test_exact_comparisons(self):
         row = {"expected_action": "x", "previous_action": "y", "candidate_action": "x"}

@@ -36,6 +36,14 @@ def case_comparison(row):
     out.append('</tbody></table></div></article>')
     return "".join(out)
 
+def metric_comparison(row):
+    fields = (("Suite", "suite"), ("Metric", "metric"), ("Baseline", "baseline"), ("Current", "current"), ("Unit", "unit"), ("Absolute change", "absolute_change"), ("Percent change", "change_pct"), ("Percentage defined", "percentage_defined"), ("Direction", "direction"), ("Status", "status"), ("Provenance", "provenance"))
+    out = ['<article class="case"><h4>EAIV metric</h4><table><caption>Source-reported values, not recomputed or verified. JSON values; (not present) means no field.</caption><tbody>']
+    for label, key in fields:
+        value = json.dumps(row[key], ensure_ascii=False) if key in row else "(not present)"
+        out.append('<tr><th scope="row">' + label + '</th><td>' + esc(value) + '</td></tr>')
+    return "".join(out) + "</tbody></table></article>"
+
 def review_queue(witness):
     atlas = [r for r in witness["atlas_cases"] if r.get("change") == "regression"]
     changes = witness["eaiv"].get("changes", [])
@@ -50,7 +58,8 @@ def review_queue(witness):
             if name == "ATLAS cases":
                 out.append('<details><summary>Selected source fields</summary><pre>' + esc(json.dumps(summary, indent=2)) + '</pre></details>')
             else:
-                out.append('<pre>' + esc(json.dumps(summary, indent=2)) + '</pre>')
+                out.append(metric_comparison(row))
+                out.append('<details><summary>Selected source fields</summary><pre>' + esc(json.dumps(summary, indent=2)) + '</pre></details>')
         out.append('</section>')
     out.append('<p>' + str(len(changes) - len(eaiv)) + ' other EAIV entries are not included in this queue.</p>')
     return "".join(out)
@@ -83,8 +92,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 .case th{font-weight:700}.case small{display:block;margin-top:8px;color:var(--muted);font-size:.88rem}
 .table-scroll{overflow-x:auto}.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .scroll-hint{display:none;color:var(--muted);font-size:.82rem}
-@media(max-width:720px){.scroll-hint{display:block}.case table{min-width:36rem}}
-@media(max-width:720px){.case th:first-child{position:sticky;left:0;background:#fff;z-index:1;width:6rem}}
+@media(max-width:720px){.scroll-hint{display:block}.table-scroll table{min-width:36rem}}
+@media(max-width:720px){.table-scroll th:first-child{position:sticky;left:0;background:#fff;z-index:1;width:6rem}}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
