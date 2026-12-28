@@ -48,12 +48,20 @@ class PreviewTests(unittest.TestCase):
         view = preview.case_comparison(row)
         self.assertIn("Case &lt;case&gt;", view)
         self.assertIn('<th scope="col">Expected</th><th scope="col">Previous</th><th scope="col">Candidate</th>', view)
-        self.assertIn('<th scope="row">Action</th><td>&quot;review&quot;</td><td>&quot;&quot;</td><td>null</td>', view)
+        self.assertIn('<th scope="row">Action</th><td>&quot;review&quot;</td><td>&quot;&quot;</td><td>null<small>Exact vs expected: different; vs previous: different</small></td>', view)
         self.assertIn('&quot;&lt;script&gt;&quot;', view)
         self.assertNotIn("<script>", view)
-        self.assertIn('<th scope="row">Finding</th><td>(not present)</td><td>(not present)</td><td>(not present)</td>', view)
+        self.assertIn('<th scope="row">Finding</th><td>(not present)</td><td>(not present)</td><td>(not present)<small>', view)
+        self.assertIn('Exact vs expected: not comparable; vs previous: not comparable</small></td>', view)
 
         self.assertIn('role="region" aria-label="Case comparison" tabindex="0"', view)
+
+    def test_exact_comparisons(self):
+        row = {"expected_action": "x", "previous_action": "y", "candidate_action": "x"}
+        self.assertIn("Exact vs expected: same; vs previous: different", preview.case_comparison(row))
+        self.assertIn("not comparable</small></td>", preview.case_comparison({}))
+        row = {"expected_action": True, "candidate_action": 1}
+        self.assertEqual(preview.exact_comparison(row, "action", "expected"), "different")
 
 class PreviewCLITests(unittest.TestCase):
     def test_demo_and_no_overwrite(self):

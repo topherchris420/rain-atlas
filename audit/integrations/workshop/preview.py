@@ -12,8 +12,14 @@ def esc(value):
 def items(values):
     return "<ul>" + "".join("<li>" + esc(v) + "</li>" for v in values) + "</ul>"
 
+def exact_comparison(row, field, baseline):
+    left, right = baseline + "_" + field, "candidate_" + field
+    if left not in row or right not in row:
+        return "not comparable"
+    return "same" if json.dumps(row[left], sort_keys=True) == json.dumps(row[right], sort_keys=True) else "different"
+
 def case_comparison(row):
-    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field</caption><thead><tr><th scope="col">Field</th>']
+    out = ['<article class="case"><h4>Case ' + esc(row.get("case_id", "(not present)")) + '</h4><p class="scroll-hint">Scroll horizontally to compare all columns.</p><div class="table-scroll" role="region" aria-label="Case comparison" tabindex="0"><table><caption>JSON values; (not present) means no field. Exact comparisons use serialized values with sorted object keys, not review verdicts</caption><thead><tr><th scope="col">Field</th>']
     for col in ("Expected", "Previous", "Candidate"):
         out.append('<th scope="col">' + col + '</th>')
     out.append('</tr></thead><tbody>')
@@ -22,7 +28,10 @@ def case_comparison(row):
         for prefix in ("expected", "previous", "candidate"):
             key = prefix + "_" + field
             value = json.dumps(row[key], ensure_ascii=False) if key in row else "(not present)"
-            out.append('<td>' + esc(value) + '</td>')
+            out.append('<td>' + esc(value))
+            if prefix == "candidate":
+                out.append('<small>Exact vs expected: ' + exact_comparison(row, field, "expected") + '; vs previous: ' + exact_comparison(row, field, "previous") + '</small>')
+            out.append('</td>')
         out.append('</tr>')
     out.append('</tbody></table></div></article>')
     return "".join(out)
@@ -71,7 +80,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 .case table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.95rem}
 .case caption{text-align:left;color:var(--muted);font-size:.82rem;margin-bottom:8px}
 .case th,.case td{border-top:1px solid var(--line);padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-.case th{font-weight:700}
+.case th{font-weight:700}.case small{display:block;margin-top:8px;color:var(--muted);font-size:.88rem}
 .table-scroll{overflow-x:auto}.table-scroll:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .scroll-hint{display:none;color:var(--muted);font-size:.82rem}
 @media(max-width:720px){.scroll-hint{display:block}.case table{min-width:36rem}}
