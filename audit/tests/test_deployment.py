@@ -1,7 +1,10 @@
+import runpy
 from copy import deepcopy
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.test import override_settings
@@ -130,3 +133,49 @@ class Deployment(WorkspaceCase):
             Identity.objects.filter(user=self.reviewer).delete()
             with self.assertRaises(rules.Refusal):
                 deployment.activate(fresh, "CHG-77")
+
+    @override_settings(HTTPS=True, TRUSTED_PROXY="127.0.0.1", LOGIN_MODE="oidc", OIDC=provider)
+    def test_client_requires_fresh_report_and_latest_workspace_lock(self):
+        from atlas_audit.client import Client
+
+        probe = runpy.run_path(str(Path(__file__).resolve().parents[1] / "deploy/check_site.py"))
+        self.bind()
+        _, token = access.issue(self.ws.pk, self.owner, "verify", "archive", 1)
+        with patch("atlas_audit.deployment._runtime", return_value=True):
+            first = deployment.activate(deployment.production_check(), "CHG-1")
+            report = deployment.production_check()
+            second = deployment.activate(report, "CHG-2", first["sha256"])
+            applied = deployment.production_check()
+            probe["verify_report"](applied, settings.PUBLIC_KEY, second["sha256"])
+            with self.assertRaises(rules.Refusal):
+                probe["verify_report"](report, settings.PUBLIC_KEY, second["sha256"])
+            with (
+                patch("time.time", return_value=applied["body"]["checked_at"] + 601),
+                self.assertRaises(rules.Refusal),
+            ):
+                probe["verify_report"](applied, settings.PUBLIC_KEY, second["sha256"])
+
+            def respond(request):
+                response = self.client.post(
+                    request.url.path,
+                    request.content,
+                    content_type="application/json",
+                    HTTP_AUTHORIZATION=request.headers["Authorization"],
+                    secure=True,
+                )
+                return httpx.Response(
+                    response.status_code,
+                    content=response.content,
+                    headers={"content-type": "application/json"},
+                )
+
+            service = Client(
+                "https://audit.example.test",
+                token,
+                settings.PUBLIC_KEY,
+                transport=httpx.MockTransport(respond),
+            )
+            summary = probe["inspect_history"](service, str(self.ws.id), second["sha256"])
+            self.assertEqual(summary["workspace"], str(self.ws.id))
+            with self.assertRaisesRegex(rules.Refusal, "expected current policy"):
+                probe["inspect_history"](service, str(self.ws.id), first["sha256"])

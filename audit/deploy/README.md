@@ -217,6 +217,38 @@ independently held policy digest. Use a new ticket and the exact prior digest.
 ./atlas production-check > applied.json
 ```
 
+## Check the site from a client
+
+After locking, run an acceptance check through the customer-facing HTTPS
+origin. Choose a non-practice workspace that existed when the policy was
+locked. Supply a short-lived **Event archive** credential through the
+`ATLAS_AUDIT_TOKEN` environment variable using your secret manager. Use a
+trusted client host and encrypted temporary storage. The check downloads
+signed history into a private temporary directory and removes it on exit.
+Get the public key, approved policy digest and expected OIDC configuration
+from independent records. Use the installed client kit and a fresh
+`./atlas production-check > applied.json` from the operator.
+
+```bash
+python -I deploy/check_site.py --origin "$ORIGIN" --workspace "$WORKSPACE_ID" \
+  --report applied.json --policy "$APPROVED_POLICY_SHA256" --public-key atlas-public.pem \
+  --authorization-endpoint "$AUTHORIZATION_ENDPOINT" --client-id "$CLIENT_ID" \
+  --acr "$REQUIRED_ACR" > site-result.json
+```
+
+Use the exact trusted HTTPS origin and authorization endpoint. Add
+`--ca-file roots.pem` for a private site CA. The tool verifies a passing report
+no more than ten minutes old, readiness, HTTPS headers, the host-only session
+cookie and the initial OIDC redirect, including PKCE. It verifies a fresh
+signed workspace history and checks that its latest policy event matches
+the approved digest. It never follows the redirect. The archive credential
+goes only to the site's history endpoint. Remove or revoke it afterward.
+
+Require exit code zero and retain the JSON summary as a local observation.
+The summary itself is unsigned. This check does not sign in, prove MFA was
+performed, authorize deployment, or replace independent history checkpoints.
+Test actual sign-in and offboarding with the organization's identity provider.
+
 ## Configure and monitor
 
 | Variable | Default | Effect |
