@@ -4,6 +4,17 @@ All notable changes are recorded here. Versions follow semantic versioning.
 
 ## Unreleased
 
+### Offline agent and engineering reviews
+
+- `atlas review desk` builds a single-file browser preview. `trial` and `audit`
+  score action and citation IDs against a private key, retain the exception
+  rows locally and write a separate aggregate review.
+- `demo`, `fingerprint`, `check`, `verify` and `compare` evaluate proposed
+  measurements against operator policies and replay decisions on the ATLAS
+  ledger. The demo uses recorded synthetic CIRCLE, DRR and Twin controls.
+- `scripts/build_review.py` packages only the offline reviewer for Python 3.11+
+  without third-party dependencies. [Usage and limits](docs/RELEASE_REVIEW.md).
+
 ### Portfolio claims check (`rain_atlas.claims`)
 
 - `atlas claims verify` rechecks the published claims of other repositories

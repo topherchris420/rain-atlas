@@ -1,5 +1,27 @@
 # Security
 
+## Offline release reviews
+
+Use a trusted checkout or a separately verified reviewer package. Keep the
+reference key, policy, build identity, original captures and pins under the
+reviewer's control. Accept only answer data and proposals from an agent.
+Use a private working directory with no concurrent writers. Check OS access
+controls, especially on shared machines and Windows. The tool does not
+encrypt files, sign records or enforce retention.
+
+The browser desk keeps case IDs in memory and can download a private
+exceptions CSV. Use a trusted browser profile and clear the files after use.
+The recorded review omits raw cases, yet identifiers, metrics and hashes
+can still be sensitive. Inspect exports before sharing. Digests are not a
+substitute for authentication or anonymization.
+
+`atlas review` runs no plugins or producer commands and takes no release
+action. Its ledger verifies consistency with stored receipts. Keep the
+head independently to detect wholesale replacement. The separate developer
+script `scripts/review_pilot.py` executes three installed sibling projects
+and must only be run on trusted checkouts. See the
+[review guide](docs/RELEASE_REVIEW.md) for the verification boundary.
+
 ## What the executor does and does not protect against
 
 ATLAS runs each skill in a separate Python process with:

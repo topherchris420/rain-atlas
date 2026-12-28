@@ -13,6 +13,26 @@ R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
 
+### Audit an agent’s proposed actions offline
+
+A support agent wants to send an update. The reviewer’s key says the case needs
+escalation. [Run an action audit](docs/RELEASE_REVIEW.md) to catch that mistake,
+inspect the case privately and share a report with the case identifiers removed.
+The browser preview and recorded audit work without a server or model credentials.
+
+```sh
+python scripts/build_review.py --out atlas-data/atlas.pyz
+python -I atlas-data/atlas.pyz review desk --out atlas-data/preview.html
+python -I atlas-data/atlas.pyz review trial --out atlas-data/trial
+```
+
+Open `atlas-data/preview.html` to try the two scripted controls or load your own
+CSVs. Open `atlas-data/trial/index.html` to compare the recorded decisions.
+Python 3.11+ is sufficient. A match still requires a human decision.
+
+For an engineering release, [compare a proposal to CIRCLE, DRR and Lop Nur Twin
+measurements](docs/RELEASE_REVIEW.md#check-a-release-proposal).
+
 ![Offline R.A.I.N. ATLAS observatory showing a challenged synchronization claim, its evidence, reproduction and verdict](docs/demonstration/evidence-explorer.png)
 
 *This is a screenshot of the actual offline observatory, not a product mockup. The [recorded demonstration](docs/demonstration/) is a standalone HTML review snapshot: clone or download the repository, then open `docs/demonstration/index.html` locally.*

@@ -51,6 +51,8 @@ def main() -> None:
         assert len(manifests) >= MIN_SKILLS, f"wheel carries {len(manifests)} skills, expected {MIN_SKILLS}"
         assert not [n for n in names if "__pycache__" in n], "wheel contains bytecode caches"
         for required in (
+            "rain_atlas/review/pilot.json",
+            "rain_atlas/review/report.css",
             "rain_atlas/observatory/viewer.html",
             "rain_atlas/orrery/data/de421_2026.json",
             "rain_atlas/memory/vendor/mem0/LICENSE",
@@ -81,6 +83,21 @@ def main() -> None:
         run(atlas, "skills", "test", cwd=outside, env=env)
         run(atlas, "rain", "slice", "--root", str(outside / "slice"), cwd=outside, env=env)
         run(atlas, "ledger", "verify", str(outside / "slice" / "ledger"), cwd=outside, env=env)
+        run(atlas, "review", "demo", "--out", "reviews", cwd=outside, env=env)
+        run(atlas, "review", "desk", "--out", "desk.html", cwd=outside, env=env)
+        run(atlas, "review", "trial", "--out", "trial", cwd=outside, env=env)
+        run(
+            atlas,
+            "review",
+            "verify",
+            "trial/support-01/review",
+            "--evidence",
+            "trial/support-01/private",
+            cwd=outside,
+            env=env,
+        )
+        for subject in ("bench-01", "bench-02"):
+            run(atlas, "review", "verify", str(Path("reviews") / subject), cwd=outside, env=env)
         print(f"ok: {wheel.name} installs and runs outside the checkout ({len(listed)} skills)")
 
 

@@ -16,6 +16,8 @@ from test_ledger import AUTHOR, ok_run, prereg
 
 from rain_atlas.ledger.store import Ledger
 from rain_atlas.observatory.export import export
+from rain_atlas.review.desk import render_desk
+from rain_atlas.review.store import demo, trial
 
 CHECKER = REPO / "tests" / "web" / "browser-check.cjs"
 DEMONSTRATION = REPO / "docs" / "demonstration" / "index.html"
@@ -48,6 +50,17 @@ def _check(index) -> dict:
     )
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
+
+
+def test_review_desk_and_reports_work_from_disk(tmp_path):
+    (tmp_path / "desk.html").write_bytes(render_desk())
+    trial(tmp_path / "trial")
+    demo(tmp_path / "demo")
+    checker = CHECKER.with_name("review-check.cjs")
+    out = subprocess.run(
+        ["node", str(checker), str(tmp_path)], cwd=checker.parent, capture_output=True, text=True, timeout=180
+    )
+    assert out.returncode == 0, out.stderr
 
 
 def _png() -> bytes:
