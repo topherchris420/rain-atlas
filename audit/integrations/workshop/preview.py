@@ -167,6 +167,7 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
         parts.append('<div class="notice"><strong>Synthetic demo label.</strong> The caller labeled ATLAS and EAIV inputs synthetic; this is not verified. The label does not establish a shared build or hardware validation.</div>')
 
     parts.append('<div class="notice"><strong>Review only.</strong> No approval, gate change or release decision.<br>')
+    parts.append('EAIV decimal and exponent numbers are parsed as binary floats and may be rounded; consult the original JSON for exact numeric text.<br>')
     parts.append('Build relationship unverified. Hashes identify bytes, not authenticity. Questions are fixed prompts, not agents.</div>')
     parts.append("<p>Caller-supplied SHA-256 expectations matched: " + esc(", ".join(matched) if matched else "none") + ". Other inputs had no expectation. Comparison does not authenticate or establish a common build.</p>")
     parts.append('<nav aria-label="Report sections"><a href="#overview">Overview</a> <a href="#reported-issues">EAIV issues</a> <a href="#review-queue">Review queue</a> <a href="#source-streams">Source streams</a> ')

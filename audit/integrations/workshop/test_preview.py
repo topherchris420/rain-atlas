@@ -391,3 +391,31 @@ class IssueExcerptTests(unittest.TestCase):
 		page = preview.render(report)
 		self.assertNotIn("tail-sentinel", page.split('id="reported-issues"', 1)[1].split('id="review-queue"', 1)[0])
 		self.assertIn("tail-sentinel", page.split('id="source-streams"', 1)[1])
+
+class NumericPrecisionTests(unittest.TestCase):
+	def test_render_warns_about_float_rounding(self):
+		import json
+		eaiv = json.loads('{"compatibility":{"level":"comparable"},"passed":true,"changes":[],"issues":[{"numeric_marker":1.0000000000000001}]}')
+		report = {"witness":{"atlas_counts":{},"atlas_cases":[],"eaiv":eaiv},"skeptic":[],"inventor":[],"sha256":{}}
+		page = preview.render(report)
+		self.assertIn("&quot;numeric_marker&quot;: 1.0", page)
+		self.assertNotIn("1.0000000000000001", page)
+		warning = "EAIV decimal and exponent numbers are parsed as binary floats and may be rounded; consult the original JSON for exact numeric text."
+		self.assertIn(warning, page)
+		self.assertLess(page.index(warning), page.index('id="reported-issues"'))
+	def test_cli_warns_and_rounds_input(self):
+		import pathlib, subprocess, sys, tempfile
+		root = pathlib.Path(__file__).parent
+		with tempfile.TemporaryDirectory() as tmp:
+			source = pathlib.Path(tmp) / "precision.json"
+			output = pathlib.Path(tmp) / "precision.html"
+			source.write_text('{"baseline":"b","current":"c","compatibility":{"level":"comparable","issues":[]},"passed":true,"changes":[],"issues":[{"numeric_marker":1.0000000000000000001}]}', encoding="utf-8")
+			cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo", str(root / "fixtures" / "atlas-synthetic-paired.csv"), str(source), str(output)]
+			result = subprocess.run(cmd, capture_output=True, text=True)
+			self.assertEqual(result.returncode, 0, result.stderr)
+			page = output.read_text(encoding="utf-8")
+			warning = "EAIV decimal and exponent numbers are parsed as binary floats and may be rounded; consult the original JSON for exact numeric text."
+			self.assertIn(warning, page)
+			self.assertLess(page.index(warning), page.index('id="reported-issues"'))
+			self.assertIn("&quot;numeric_marker&quot;: 1.0", page)
+			self.assertNotIn("1.0000000000000000001", page)

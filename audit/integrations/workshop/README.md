@@ -10,6 +10,8 @@ It does not approve releases or change the ATLAS gate. The files are not verifie
 
 
 
+EAIV decimal and exponent numbers are parsed as binary floats and may be rounded. JSON output and the preview's source stream reserialize parsed data rather than preserving original numeric text; consult the original EAIV input when exact text matters.
+
 ## Run
 
 From the repository root, with Python:
