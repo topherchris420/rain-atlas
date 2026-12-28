@@ -356,3 +356,17 @@ class ReportedIssueTests(unittest.TestCase):
             html = preview.eaiv_issues(data)
             self.assertIn("not a list", html)
             self.assertNotIn("Showing 0 of 0", html)
+class NavigationTests(unittest.TestCase):
+	def test_section_links(self):
+		import re
+		report = {"witness": {"atlas_counts": {}, "atlas_cases": [], "eaiv": {"compatibility": {"level": "comparable"}, "passed": True, "changes": [], "issues": []}}, "skeptic": [], "inventor": [], "sha256": {}}
+		for data in (None, {"cases": [], "child_attributes_included": False}):
+			page = preview.render(report, pytest_data=data)
+			nav = page.split('<nav aria-label="Report sections">', 1)[1].split('</nav>', 1)[0]
+			links = re.findall(r'href="([^"]+)"', nav)
+			expected = ["#overview", "#reported-issues", "#review-queue", "#source-streams"] + (["#pytest-inventory"] if data is not None else []) + ["#input-hashes"]
+			self.assertEqual(links, expected)
+			self.assertTrue(all(page.count('id="' + x[1:] + '"') == 1 for x in links))
+			self.assertTrue(all('<h2 id="' + x[1:] + '" tabindex="-1">' in page for x in links))
+			self.assertEqual('id="pytest-inventory"' in page, data is not None)
+			self.assertLess(page.index("Build relationship unverified"), page.index("<nav "))

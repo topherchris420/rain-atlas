@@ -71,7 +71,7 @@ def review_queue(witness, page=1):
     if not isinstance(page, int) or isinstance(page, bool) or not 1 <= page <= pages:
         raise ValueError(f"queue page must be between 1 and {pages}")
     start = (page - 1) * 10
-    out = ['<h2>Reported issues / review queue</h2>', '<p>ATLAS: regression or persistent; EAIV: regressed. Source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
+    out = ['<h2 id="review-queue" tabindex="-1">Reported issues / review queue</h2>', '<p>ATLAS: regression or persistent; EAIV: regressed. Source labels only, not verified or linked across sources. Up to 10 per source per page, in source order. Omitted fields and other records remain in the source streams below.</p>']
     out.append('<p>EAIV labels across all changes (unverified): ' + '; '.join(f'{esc(k)}: {v}' for k, v in eaiv_status_counts(changes).items()) + '.</p>')
     out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
@@ -121,6 +121,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 @media(max-width:720px){.scroll-hint{display:block}.table-scroll table{min-width:36rem}}
 @media(max-width:720px){.table-scroll th:first-child{position:sticky;left:0;background:#fff;z-index:1;width:6rem}}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
+nav[aria-label="Report sections"]{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+nav a:focus-visible,h2[tabindex="-1"]:focus{outline:3px solid var(--accent);outline-offset:3px}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
 <h1>Review workshop</h1>
@@ -141,7 +143,7 @@ def pytest_child_summary(data):
 
 def eaiv_issues(data):
     issues = data.get("issues")
-    notice = ('<h2>EAIV reported issues / unverified</h2>'
+    notice = ('<h2 id="reported-issues" tabindex="-1">EAIV reported issues / unverified</h2>'
               '<p>Source-reported information may be sensitive and is not a release verdict. '
               'At most the first 10 entries are shown; inspect the full source for context and any remaining entries.</p>')
     if not isinstance(issues, list):
@@ -162,7 +164,11 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
     parts.append('<div class="notice"><strong>Review only.</strong> No approval, gate change or release decision.<br>')
     parts.append('Build relationship unverified. Hashes identify bytes, not authenticity. Questions are fixed prompts, not agents.</div>')
     parts.append("<p>Caller-supplied SHA-256 expectations matched: " + esc(", ".join(matched) if matched else "none") + ". Other inputs had no expectation. Comparison does not authenticate or establish a common build.</p>")
-    parts.append('<div class="grid"><section class="card"><h2>01 / Witness</h2><p>Reported ATLAS movements</p>')
+    parts.append('<nav aria-label="Report sections"><a href="#overview">Overview</a> <a href="#reported-issues">EAIV issues</a> <a href="#review-queue">Review queue</a> <a href="#source-streams">Source streams</a> ')
+    if pytest_data is not None:
+        parts.append('<a href="#pytest-inventory">Pytest inventory</a> ')
+    parts.append('<a href="#input-hashes">Input hashes</a></nav>')
+    parts.append('<div class="grid"><section class="card"><h2 id="overview" tabindex="-1">01 / Witness</h2><p>Reported ATLAS movements</p>')
     parts.append(items(f"{k}: {v}" for k, v in counts.items()))
     parts.append('<p>EAIV reported compatibility: ' + esc(eaiv["compatibility"]["level"]) + '</p>')
     parts.append('<p>EAIV reported pass: ' + esc(eaiv["passed"]) + '</p></section>')
@@ -170,18 +176,18 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
     parts.append('<section class="card"><h2>03 / Inventor</h2>' + items(report["inventor"]) + '</section></div>')
     parts.append(eaiv_issues(eaiv))
     parts.append(review_queue(witness, queue_page))
-    parts.append('<h2>Source streams / kept separate</h2>')
+    parts.append('<h2 id="source-streams" tabindex="-1">Source streams / kept separate</h2>')
     for name, value in (("ATLAS paired cases", witness["atlas_cases"]), ("EAIV comparison", eaiv)):
         parts.append('<details><summary>' + esc(name) + '</summary><pre>')
         parts.append(esc(json.dumps(value, indent=2)))
         parts.append('</pre></details>')
     if pytest_data is not None:
-        parts.append('<h2>Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Direct testcase child attributes are omitted by default; all included attributes may be sensitive. Child bodies and nested details are omitted; inspect the original.</p>')
+        parts.append('<h2 id="pytest-inventory" tabindex="-1">Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Direct testcase child attributes are omitted by default; all included attributes may be sensitive. Child bodies and nested details are omitted; inspect the original.</p>')
         status = "included by opt-in" if pytest_data["child_attributes_included"] else "omitted"
         parts.append("<p>Direct testcase child attributes in this inventory: " + status + ".</p>")
         parts.append(pytest_child_summary(pytest_data))
         parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
-    parts.append('<h2>ATLAS and EAIV input hashes / SHA-256</h2>')
+    parts.append('<h2 id="input-hashes" tabindex="-1">ATLAS and EAIV input hashes / SHA-256</h2>')
     parts.append(items(f"{k}: {v}" for k, v in report["sha256"].items()))
     parts.append('</main></body></html>')
     return "".join(parts)
