@@ -117,11 +117,22 @@ def review_queue(witness, page=1):
             out.append(f'<nav id="queue-{slug}-index" tabindex="-1" aria-label="{name} on this page">')
             out.append('<p>Jump to a record on this page:</p><ul class="record-links" role="list">')
             key = "case_id" if slug == "atlas" else "metric"
+            copy_lines = [
+                f"{name}: selected records only, queue page {page} of {pages}.",
+            "Selection: ATLAS regression or persistent." if slug == "atlas" else "Selection: EAIV regressed.",
+            "ATLAS data record positions count parsed CSV records, not physical lines." if slug == "atlas" else "EAIV positions count entries in the changes array.",
+                "Unverified; snapshot-relative positions are not authenticated. Identify the input snapshot separately. Labels may be truncated; this is not review completion, approval or source linkage.",
+            ]
             for i, (source_pos, row) in enumerate(current, start + 1):
                 label = display_json(row[key]) if key in row else "(not present)"
                 label = label if len(label) <= 80 else label[:80] + "... (truncated)"
+                position_label = "ATLAS data record" if slug == "atlas" else "EAIV changes array entry"
+                copy_lines.append(f"{position_label} {source_pos}, {key}: {label}")
                 out.append(f'<li><a href="#queue-{slug}-record-{i}">{i}: {esc(label)}</a></li>')
             out.append('</ul></nav>')
+            out.append(f'<details class="copy-list"><summary>Copy {name} list on this page</summary>')
+            out.append('<p>May be sensitive. Select all in the read-only field and copy manually; it sends nothing.</p>')
+            out.append(f'<label for="queue-{slug}-copy">Current-page {name} list</label><textarea id="queue-{slug}-copy" readonly>' + esc("\n".join(copy_lines)) + '</textarea></details>')
         for i, (source_pos, row) in enumerate(current, start + 1):
             out.append(f'<div id="queue-{slug}-record-{i}" tabindex="-1">')
             out.append('<p>' + ("ATLAS data record " if slug == "atlas" else "EAIV changes array entry ") + str(source_pos) + '</p>')
@@ -179,6 +190,7 @@ nav[aria-label="Report sections"] a:hover,nav[aria-label="Queue sources"] a:hove
 a[href^="#queue-"][href$="-index"]{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}a[href^="#queue-"][href$="-index"]:hover{background:#edf2ff}a[href^="#queue-"][href$="-index"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 section a[href="#review-queue"]{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;overflow-wrap:anywhere}
 section a[href="#review-queue"]:hover{background:#edf2ff}section a[href="#review-queue"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.copy-list{margin:16px 0}.copy-list label{display:block;font-weight:700;margin:8px 0}.copy-list textarea{display:block;box-sizing:border-box;width:100%;min-height:16em;resize:vertical;padding:12px;font:0.9rem/1.4 monospace;color:var(--ink);background:#fff;border:1px solid var(--line)}.copy-list textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
 <h1>Review workshop</h1>

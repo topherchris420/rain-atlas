@@ -156,7 +156,7 @@ class PreviewTests(unittest.TestCase):
         report = {"witness": witness, "skeptic": [], "inventor": [], "sha256": {"atlas_paired": "a", "eaiv_comparison": "b"}}
         doc = preview.render(report)
         self.assertNotIn("\u202e", doc)
-        self.assertEqual(doc.count(r"\u202e"), 11)
+        self.assertEqual(doc.count(r"\u202e"), 13)
 
     def test_pytest_child_summary(self):
         children = [[], ["failure", "failure", "skipped", "system-out"], ["error"], ["skipped"]]
@@ -704,3 +704,36 @@ class SourcePositionTests(unittest.TestCase):
 		self.assertIn("not physical CSV lines", first)
 		self.assertIn("snapshot", first)
 		self.assertNotIn('id="queue-eaiv-record-', second)
+
+class CopyListTests(unittest.TestCase):
+    def test_page_scope_escaping_and_snapshot_positions(self):
+        atlas = [{"change": "fixed", "case_id": "excluded"}] + [{"change": "regression", "case_id": "item-" + str(i)} for i in range(11)]
+        changes = [None, {"status": "regressed", "metric": "</textarea>\u202e" + "x" * 100}, {"status": "unchanged", "metric": "hidden"}]
+        witness = {"atlas_cases": atlas, "eaiv": {"changes": changes}}
+        first = preview.review_queue(witness, 1)
+        second = preview.review_queue(witness, 2)
+        a1 = first.split('id="queue-atlas-copy" readonly>', 1)[1].split("</textarea>", 1)[0]
+        a2 = second.split('id="queue-atlas-copy" readonly>', 1)[1].split("</textarea>", 1)[0]
+        e1 = first.split('id="queue-eaiv-copy" readonly>', 1)[1].split("</textarea>", 1)[0]
+        self.assertEqual(first.count("</textarea>"), 2)
+        self.assertNotIn('id="queue-eaiv-copy"', second)
+        self.assertIn("ATLAS data record 12", a2)
+        self.assertIn("item-10", a2)
+        self.assertNotIn("item-9", a2)
+        self.assertNotIn("excluded", a1)
+        self.assertNotIn("item-10", a1)
+        self.assertIn("page 2", a2)
+        self.assertIn("selected records only", a2)
+        self.assertIn("not authenticated", a2)
+        self.assertIn("EAIV changes array entry 2", e1)
+        self.assertIn("&lt;/textarea&gt;", e1)
+        self.assertIn("\\u202e", e1)
+        self.assertNotIn("\u202e", e1)
+        self.assertIn("(truncated)", e1)
+        self.assertNotIn("hidden", e1)
+        self.assertIn("snapshot-relative", a2)
+        self.assertIn("not review completion", a2)
+        self.assertIn("Selection: ATLAS regression or persistent.", a1)
+        self.assertIn("Selection: EAIV regressed.", e1)
+        self.assertIn("not physical lines", a1)
+        self.assertIn("entries in the changes array", e1)
