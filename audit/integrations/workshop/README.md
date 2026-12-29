@@ -16,7 +16,7 @@ EAIV decimal and exponent numbers are parsed as binary floats and may be rounded
 
 From the repository root, with Python:
 
-`python audit\integrations\workshop\workshop.py PATH_TO_CHANGES.csv PATH_TO_COMPARISON.json`
+`python audit/integrations/workshop/workshop.py PATH_TO_CHANGES.csv PATH_TO_COMPARISON.json`
 
 
 
@@ -35,8 +35,8 @@ This discovers the full workshop unittest suite, including parser, preview, laun
 
 
 
-From the repository root, the producer-export tests need ATLAS source on Python's path. If needed, set it before running the command: Windows cmd `set PYTHONPATH=src`; PowerShell `$env:PYTHONPATH='src'`; POSIX shell `export PYTHONPATH=src`.
-The launcher tests also require Python's Tkinter module.
+From the repository root, the full test suite needs ATLAS source on Python's path. If needed, set it before running the command: Windows cmd `set PYTHONPATH=src`; PowerShell `$env:PYTHONPATH='src'`; POSIX shell `export PYTHONPATH=src`.
+The launcher window requires Python's Tkinter module; its tests exercise generation, not the window.
 
 
 
@@ -176,7 +176,7 @@ A match compares the bytes read with a caller-supplied value; it does not authen
 
 Baseline metrics: `mean_ms=10`, `fps=100`, `attempts=1`, `gone_ms=1`, `stable_ms=2`. Candidate: `mean_ms=5`, `fps=50`, `attempts=1`, `new_ms=1`, `stable_ms=2`. Labels were `synthetic baseline` and `synthetic candidate`. The snapshot has one each of informational, regressed, improved, unchanged, added and removed. The preview test checks these labels, the regression selection and retention of selected non-regression data.
 
-This one snapshot and selected checks do not establish compatibility with all EAIV versions or real exports, provenance, hardware validity or customer value. Run all workshop tests from the repository root with `python -m unittest discover -s audit\integrations\workshop -p "test_*.py" -v` after putting `src` on Python's path.
+This one snapshot and selected checks do not establish compatibility with all EAIV versions or real exports, provenance, hardware validity or customer value. Run all workshop tests from the repository root with `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v` after putting `src` on Python's path.
 
 The preview shows up to the first 10 EAIV-reported issue entries in source order with a total count, before the regression queue. The entries may be sensitive and are unverified, not a release verdict or a complete summary. Inspect the full EAIV source for context and any remaining entries. Each shown entry is JSON-serialized and clipped at 2,048 serialized characters before HTML escaping; truncated excerpts are labeled. The full EAIV source remains in the report, so the excerpt cap does not bound the full report size.
 
