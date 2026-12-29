@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Workspace controls</h1><p>Each restriction stays in force until an owner requests removal and a separate reviewer confirms it.</p></div></div>
+<div class="columns">
+<section class="card pad"><h2>Release pause</h2>
+<p>Stop new deployment permissions and reviewed draft downloads. Submissions, reviews and billing continue. A pause cannot recall a permission or draft already returned.</p>
+{% if can_pause %}<form class="fields" method="post">{% csrf_token %}
+<input type="hidden" name="category" value="pause">
+<label>Incident ID<input name="ticket" maxlength="64" required placeholder="INC-812" autocomplete="off"></label>
+<button name="operation" value="place" class="danger">Pause releases and drafts</button></form>
+{% else %}<p>Owners and reviewers can pause releases.</p>{% endif %}</section>
+<section class="card pad"><h2>Evidence hold</h2>
+<p>Block deletion through the retention command across this workspace. Preserve backups and externally held copies separately. A hold cannot recover deleted data.</p>
+{% if can_hold %}<form class="fields" method="post">{% csrf_token %}
+<input type="hidden" name="category" value="preserve">
+<label>Matter ID<input name="ticket" maxlength="64" required placeholder="CASE-317" autocomplete="off"></label>
+<button name="operation" value="place" class="primary">Preserve evidence</button></form>
+{% else %}<p>Owners and auditors can preserve evidence.</p>{% endif %}</section>
+</div>
+<section class="card pad"><h2>Active restrictions</h2>
+<p>Use opaque ticket IDs only. Each matter has its own signed record. When the last pause ends, any still-valid approvals can take effect again. Revoke individual approvals first if necessary.</p>
+{% for item in items %}
+<div class="control-row">
+<div><h3>{{ item.title }} · {{ item.ticket }}</h3>
+<p>Placed by {{ item.placed.actor }} on {{ item.placed.at|date:"M j, Y H:i" }} UTC</p>
+{% if item.pending %}<p><strong>Removal requested</strong> · {{ item.request_ticket }} by {{ item.change.actor }}</p>{% endif %}</div>
+{% if is_owner or is_reviewer and item.pending %}
+<form class="fields" method="post">{% csrf_token %}<input type="hidden" name="pin" value="{{ item.pin }}">
+{% if not item.pending %}<label>Change ticket<input required name="ticket" maxlength="64" autocomplete="off"></label>
+<button name="operation" value="request">Request removal</button>
+{% elif is_owner %}<button name="operation" value="cancel">Cancel request</button>
+{% elif subject != item.change.actor %}<button name="operation" value="clear" class="danger">Confirm removal of {{ item.ticket }}</button>
+{% else %}<p>Another reviewer must confirm this request.</p>{% endif %}</form>{% endif %}
+</div>
+{% empty %}<div class="empty">No active restrictions.</div>{% endfor %}
+<a href="{% url 'log' ws.slug %}">View signed history {% icon 'arrow' %}</a></section>
+{% endblock %}

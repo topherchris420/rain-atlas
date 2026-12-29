@@ -55,6 +55,7 @@ your private home directory separate from any team installation.
 - [Prepare CSV or JSONL exports locally and try six fictional cases](INTAKE.md)
 - [Offline packet verifier](ATLAS-Verify.html)
 - [Team installation, HTTPS, OIDC and recovery](deploy/README.md)
+- [Check the installed site from the client network](deploy/README.md#check-the-site-from-a-client)
 - [Python, Node, CLI and event archiving](API.md)
 - [OpenAPI 3.1 machine interface](openapi.json)
 - [Offline seller order form](ATLAS-Orders.html)
@@ -216,6 +217,7 @@ def release(stage, wheels, target):
         "BILLING.md",
         "ATLAS-Orders.html",
         "deploy/README.md",
+        "deploy/check_site.py",
         "integrations/intake/profile.json",
         "integrations/intake/reference.csv",
         "integrations/intake/candidate.jsonl",

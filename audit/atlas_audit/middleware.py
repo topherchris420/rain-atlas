@@ -60,7 +60,9 @@ def budget(group, value, count, seconds):
 
 
 def problem(request, status, error, detail):
-    if request.path_info.startswith("/api/"):
+    if status == 503 and request.path_info == "/health/ready":
+        response = JsonResponse({"status": "unavailable"}, status=503)
+    elif request.path_info.startswith("/api/"):
         response = JsonResponse(
             {"error": error, "message": detail, "request_id": getattr(request, "trace", "")}, status=status
         )
@@ -136,7 +138,21 @@ class Boundary:
         elif request.path_info.startswith("/api/") and "HTTP_ORIGIN" in request.META:
             response = forbidden(request)
         else:
-            response = self.get_response(request)
+            from .deployment import enforce
+
+            try:
+                if request.path_info != "/health/live":
+                    enforce(startup=True)
+            except Exception as exc:
+                request.failure = type(exc).__name__
+                response = problem(
+                    request,
+                    503,
+                    "unavailable",
+                    "Installation unavailable. Ask the operator to check recovery and configuration.",
+                )
+            else:
+                response = self.get_response(request)
         response["Content-Security-Policy"] = CSP
         response["X-Content-Type-Options"] = "nosniff"
         response["X-Frame-Options"] = "DENY"

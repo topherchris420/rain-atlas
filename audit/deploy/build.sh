@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")/.."
 root="$PWD"
 base=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
-tag=vers3dynamics/atlas-audit:0.2.0rc1
+tag=vers3dynamics/atlas-audit:0.2.0rc2
 context="$(mktemp -d)"
 trap 'rm -rf -- "$context"' EXIT
 mkdir "$context/wheelhouse"

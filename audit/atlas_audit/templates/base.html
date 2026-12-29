@@ -24,6 +24,7 @@
 {% include "nav.html" with name="suites" label="Test suites" %}
 {% include "nav.html" with name="support" label="Support checks" %}
 <p class="group">Governance</p>
+{% include "nav.html" with name="controls" label="Controls" %}
 {% include "nav.html" with name="log" label="Event log" %}
 {% if can_manage %}{% include "nav.html" with name="usage" label="Usage" %}{% endif %}
 {% if is_owner %}{% include "nav.html" with name="team" label="Access" %}{% endif %}
@@ -47,6 +48,8 @@
 {% endif %}
 <main id="content" tabindex="-1">
 {% if messages %}{% for message in messages %}<div role="status" class="notice {{ message.tags }}">{% icon 'info' %}<span>{{ message }}</span></div>{% endfor %}{% endif %}
+{% if limits.pause or limits.preserve %}<div class="notice" role="status">{% icon 'shield' %}<span>
+{% if limits.pause %}Releases and support drafts are paused. {% endif %}{% if limits.preserve %}Evidence deletion is on hold. {% endif %}<a href="{% url 'controls' ws.slug %}">View controls</a></span></div>{% endif %}
 {% block content %}{% endblock %}
 </main>
 {% if ws %}<footer><span>Vers3Dynamics &nbsp; / &nbsp; ATLAS Audit {{ version }}</span><span>All times in UTC</span></footer></div></div>{% endif %}

@@ -189,3 +189,14 @@ class Throttle(models.Model):
 
     def __str__(self):
         return "Request limit"
+
+
+class Installation(models.Model):
+    """Singleton operated by the database owner. The runtime has SELECT only."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True)
+    policy = models.JSONField(null=True)
+    recovering = models.BooleanField(default=False)
+
+    def __str__(self):
+        return "Installation policy"
