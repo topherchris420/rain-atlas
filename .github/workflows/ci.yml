@@ -25,6 +25,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
       - run: uv run ruff check src tests scripts
+      - run: uv run ruff check --select F audit/integrations/workshop
       - run: uv run ruff format --check src tests scripts
       - run: uv run mypy
       - run: uv run atlas skills validate skills
