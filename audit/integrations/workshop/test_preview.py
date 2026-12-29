@@ -609,3 +609,22 @@ class QueueNavigationTests(unittest.TestCase):
 			self.assertIn('<h3 id="queue-atlas" tabindex="-1">ATLAS cases</h3>', queue)
 			self.assertIn('<h3 id="queue-eaiv" tabindex="-1">EAIV metrics</h3>', queue)
 			self.assertLess(queue.index('id="queue-atlas"'), queue.index('id="queue-eaiv"'))
+class QueueRangeTests(unittest.TestCase):
+	def test_selected_positions_on_atlas_pages(self):
+		cases = [(0, 1, "No selected records on this page"), (1, 1, "Selected positions 1-1 of 1"), (10, 1, "Selected positions 1-10 of 10"), (11, 2, "Selected positions 11-11 of 11"), (21, 2, "Selected positions 11-20 of 21"), (21, 3, "Selected positions 21-21 of 21")]
+		for total, page, expected in cases:
+			with self.subTest(total=total, page=page):
+				rows = [{"case_id": str(i), "change": "regression"} for i in range(total)]
+				queue = preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}}, page)
+				atlas = queue.split('id="queue-atlas"', 1)[1].split('id="queue-eaiv"', 1)[0]
+				self.assertIn(expected, atlas)
+
+	def test_sources_are_independently_sliced(self):
+		atlas = [{"change": "regression"} for _ in range(11)]
+		changes = [{"status": "improved"}, {"status": "regressed"}]
+		witness = {"atlas_cases": atlas, "eaiv": {"changes": changes}}
+		first = preview.review_queue(witness, 1).split('id="queue-eaiv"', 1)[1]
+		second = preview.review_queue(witness, 2).split('id="queue-eaiv"', 1)[1]
+		self.assertIn("Selected positions 1-1 of 1", first)
+		self.assertIn("No selected records on this page", second)
+		self.assertIn("Showing 0 of 1", second)

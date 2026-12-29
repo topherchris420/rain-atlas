@@ -103,6 +103,9 @@ def review_queue(witness, page=1):
     out.append('<nav aria-label="Queue sources"><a href="#queue-atlas">ATLAS cases on this page</a> <a href="#queue-eaiv">EAIV metrics on this page</a></nav>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
         out.append('<section><h3 id="queue-' + ("atlas" if name == "ATLAS cases" else "eaiv") + '" tabindex="-1">' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')
+        count = len(rows[start:start + 10])
+        position = f"Selected positions {start + 1}-{start + count} of {len(rows)} (source order)." if count else "No selected records on this page."
+        out.append('<p>' + position + '</p>')
         for row in rows[start:start + 10]:
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
