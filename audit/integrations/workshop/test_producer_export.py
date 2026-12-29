@@ -1,4 +1,5 @@
-"""Pinned EAIV producer-format smoke; hypothetical inputs only."""
+"""Synthetic producer-format smoke tests; no shared-build claim."""
+import os
 import pathlib
 import subprocess
 import sys
@@ -35,3 +36,33 @@ class ProducerExportTests(unittest.TestCase):
             for label, value in rows:
                 self.assertIn(f'<th scope="row">{label}</th><td>{value}</td>', record)
             self.assertNotIn('id="queue-eaiv-record-2"', doc)
+
+    def test_atlas_demo_export_in_preview(self):
+        root = pathlib.Path(__file__).resolve().parent
+        repo = root.parents[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            pair = pathlib.Path(tmp) / "pair"
+            output = pathlib.Path(tmp) / "preview.html"
+            producer = subprocess.run(
+                [sys.executable, "-m", "rain_atlas.cli", "review", "pair", "--demo", "--out", str(pair)],
+                cwd=repo, capture_output=True, text=True,
+                env={**os.environ, "PYTHONPATH": str(repo / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")})
+            self.assertEqual(producer.returncode, 1, producer.stderr)
+            self.assertIn('"status": "HOLD"', producer.stdout)
+            changes = pair / "private" / "changes.csv"
+            self.assertTrue(changes.is_file())
+            cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo",
+                   str(changes), str(root / "fixtures" / "eaiv-export-e378223.json"), str(output)]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            doc = output.read_text(encoding="utf-8")
+            self.assertEqual(doc.count('id="queue-atlas-record-'), 4)
+            first = doc.split('id="queue-atlas-record-1"', 1)[1].split("</article>", 1)[0]
+            self.assertIn("ticket-05", first)
+            self.assertIn("Source change: regression", first)
+            second = doc.split('id="queue-atlas-record-2"', 1)[1].split("</article>", 1)[0]
+            self.assertIn("ticket-06", second)
+            self.assertIn("Source change: persistent", second)
+        for index, ticket in enumerate(("ticket-05", "ticket-06", "ticket-07", "ticket-09"), 1):
+            record = doc.split(f'id="queue-atlas-record-{index}"', 1)[1].split("</article>", 1)[0]
+            self.assertIn(ticket, record)

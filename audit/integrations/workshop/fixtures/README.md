@@ -13,6 +13,10 @@ current = _report({"mean_ms": 12.0}, provenance="simulated")
 print(to_json(compare_runs(baseline, current)), end="")
 ```
 
-The output was written as UTF-8. `test_producer_export.py` feeds the pinned sample and an unrelated synthetic ATLAS fixture to the local preview and checks the rendered EAIV record. The suite does not run the producer.
+The output was written as UTF-8. `test_producer_export.py` feeds the pinned sample and an unrelated synthetic ATLAS fixture to the local preview and checks the rendered EAIV record. The suite does not run the EAIV producer.
 
 This is one producer-format compatibility check, not evidence of real hardware, a shared build, verified provenance, customer use, or compatibility with every EAIV version.
+
+## ATLAS demo smoke
+
+`test_producer_export.py` also runs this checkout's `python -m rain_atlas.cli review pair --demo`, then feeds its generated `private/changes.csv` and the unrelated EAIV sample to the preview. It checks the synthetic HOLD result and four selected ATLAS records. This is a current-demo format check, not evidence of a shared build, real customer use, or compatibility with every ATLAS version.
