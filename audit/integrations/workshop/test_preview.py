@@ -558,3 +558,41 @@ class SourceCountsExcerptTests(unittest.TestCase):
 		self.assertNotIn("tail-sentinel", long)
 		self.assertNotIn("Excerpt truncated", preview.eaiv_counts_excerpt({"counts": "a" * 2046}))
 		self.assertIn("Excerpt truncated", preview.eaiv_counts_excerpt({"counts": "a" * 2047}))
+
+
+class JSONFormattingTests(unittest.TestCase):
+	def test_compacts_excessive_indentation_without_losing_data(self):
+		ordinary = {"note": "<tag>", "items": [1, None]}
+		self.assertEqual(preview.source_json(ordinary), json.dumps(ordinary, indent=2))
+		nested = json.loads("[" * 100 + '"<tag>"' + "]" * 100)
+		value = [nested] * 50
+		compact = json.dumps(value, separators=(",", ":"))
+		rendered = preview.source_json(value)
+		self.assertEqual(rendered, compact)
+		self.assertEqual(json.loads(rendered), value)
+		import html, pathlib, workshop
+		root = pathlib.Path(__file__).parent
+		eaiv = json.loads((root / "fixtures" / "eaiv-synthetic-comparison.json").read_text(encoding="utf-8"))
+		eaiv["counts"] = value
+		raw = json.dumps(eaiv).encode("utf-8")
+		paired = (root / "fixtures" / "atlas-synthetic-paired.csv").read_bytes()
+		report = workshop.workshop(paired, raw)
+		page = preview.render(report)
+		self.assertIn(html.escape(json.dumps(eaiv, separators=(",", ":"))), page)
+		self.assertLess(len(page), 150000)
+		self.assertIn("&lt;tag&gt;", page)
+
+	def test_recursion_during_render_creates_no_output(self):
+		import contextlib, io, pathlib, tempfile
+		from unittest.mock import patch
+		root = pathlib.Path(__file__).parent
+		paired = root / "fixtures" / "atlas-synthetic-paired.csv"
+		eaiv = root / "fixtures" / "eaiv-synthetic-comparison.json"
+		with tempfile.TemporaryDirectory() as tmp:
+			out = pathlib.Path(tmp) / "preview.html"
+			stderr = io.StringIO()
+			with patch.object(preview, "source_json", side_effect=RecursionError("synthetic")), contextlib.redirect_stderr(stderr):
+				status = preview.main([str(paired), str(eaiv), str(out)])
+			self.assertEqual(status, 2)
+			self.assertFalse(out.exists())
+			self.assertIn("synthetic", stderr.getvalue())

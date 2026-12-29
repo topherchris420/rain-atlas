@@ -63,10 +63,24 @@ def eaiv_status_counts(changes):
     counts["other / missing / non-object"] = other
     return counts
 
+def source_json(value):
+    """Use compact JSON when indentation expands the representation excessively."""
+    compact = json.dumps(value, separators=(",", ":"))
+    budget = 4 * len(compact)
+    chunks = []
+    size = 0
+    for chunk in json.JSONEncoder(indent=2).iterencode(value):
+        size += len(chunk)
+        if size > budget:
+            return compact
+        chunks.append(chunk)
+    return "".join(chunks)
+
+
 def eaiv_counts_excerpt(data):
     if "counts" not in data:
         return '<p>EAIV source-reported counts (unverified): counts field absent.</p>'
-    serialized = json.dumps(data["counts"], indent=2)
+    serialized = source_json(data["counts"])
     out = '<details><summary>EAIV source-reported counts (unverified)</summary><pre>'
     out += esc(serialized[:2048]) + '</pre>'
     if len(serialized) > 2048:
@@ -93,10 +107,10 @@ def review_queue(witness, page=1):
                 out.append(case_comparison(row))
             summary = {k: row[k] for k in fields if k in row}
             if name == "ATLAS cases":
-                out.append('<details><summary>Selected source fields</summary><pre>' + esc(json.dumps(summary, indent=2)) + '</pre></details>')
+                out.append('<details><summary>Selected source fields</summary><pre>' + esc(source_json(summary)) + '</pre></details>')
             else:
                 out.append(metric_comparison(row))
-                out.append('<details><summary>Selected source fields</summary><pre>' + esc(json.dumps(summary, indent=2)) + '</pre></details>')
+                out.append('<details><summary>Selected source fields</summary><pre>' + esc(source_json(summary)) + '</pre></details>')
         out.append('</section>')
     out.append('<p>' + str(len(changes) - len(eaiv)) + ' other EAIV entries are not included in this queue.</p>')
     return "".join(out)
@@ -161,7 +175,7 @@ def eaiv_issues(data):
         return notice + '<p>Issues missing or not a list; count unavailable.</p>'
     shown = issues[:10]
     def excerpt(issue):
-        serialized = json.dumps(issue, indent=2)
+        serialized = source_json(issue)
         marker = '<p>Excerpt truncated at 2,048 serialized characters; inspect the full source.</p>' if len(serialized) > 2048 else ''
         return '<pre>' + esc(serialized[:2048]) + '</pre>' + marker
 
@@ -197,14 +211,14 @@ def render(report, synthetic_demo=False, queue_page=1, pytest_data=None, matched
     parts.append('<h2 id="source-streams" tabindex="-1">Source streams / kept separate</h2>')
     for name, value in (("ATLAS paired cases", witness["atlas_cases"]), ("EAIV comparison", eaiv)):
         parts.append('<details><summary>' + esc(name) + '</summary><pre>')
-        parts.append(esc(json.dumps(value, indent=2)))
+        parts.append(esc(source_json(value)))
         parts.append('</pre></details>')
     if pytest_data is not None:
         parts.append('<h2 id="pytest-inventory" tabindex="-1">Pytest XML inventory / unverified</h2><p>Not linked to the other inputs; no outcome or provenance is established. Direct testcase child attributes are omitted by default; all included attributes may be sensitive. Child bodies and nested details are omitted; inspect the original.</p>')
         status = "included by opt-in" if pytest_data["child_attributes_included"] else "omitted"
         parts.append("<p>Direct testcase child attributes in this inventory: " + status + ".</p>")
         parts.append(pytest_child_summary(pytest_data))
-        parts.append('<details><summary>Inventory</summary><pre>' + esc(json.dumps(pytest_data, indent=2)) + '</pre></details>')
+        parts.append('<details><summary>Inventory</summary><pre>' + esc(source_json(pytest_data)) + '</pre></details>')
     parts.append('<h2 id="input-hashes" tabindex="-1">ATLAS and EAIV input hashes / SHA-256</h2>')
     parts.append(items(f"{k}: {v}" for k, v in report["sha256"].items()))
     parts.append('</main></body></html>')

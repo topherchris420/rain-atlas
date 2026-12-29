@@ -86,6 +86,8 @@ EAIV JSON decimal and exponent numbers are parsed as binary floats. The parser r
 
 
 
+JSON views use compact serialization when indentation would exceed four times the compact character count. This preserves parsed values, but does not cap total report size or memory use. Capped excerpts still clip the serialized output.
+
 Quick demo from the repository root with Python and the bundled fixtures; no PYTHONPATH setup is needed for this demo:
 
 `python audit/integrations/workshop/demo.py preview.html`
