@@ -302,7 +302,12 @@ def main(argv=None):
 
         document = render(workshop.workshop(atlas, eaiv), args.synthetic_demo, args.queue_page, pytest_data, matched)
         io_role = "HTML output"
-        with open(args.output, "x", encoding="utf-8") as output:
+        try:
+            output = open(args.output, "x", encoding="utf-8")
+        except FileExistsError as exc:
+            print(f"preview: I/O error (FileExistsError, errno {exc.errno}) during HTML output: already exists; choose a new path. No file was overwritten.", file=sys.stderr)
+            return 2
+        with output:
             output.write(document)
     except OSError as exc:
         print(f"preview: I/O error ({type(exc).__name__}, errno {exc.errno}) during {io_role}", file=sys.stderr)

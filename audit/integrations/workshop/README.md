@@ -102,6 +102,16 @@ For a coached orientation through the synthetic example, see the [demo walkthrou
 
 Run all focused tests: `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v`
 
+## Local file-picker launcher
+
+With Python and Tkinter available, run from the repository root:
+
+`python audit/integrations/workshop/launcher.py`
+
+Choose an ATLAS paired CSV, an EAIV comparison JSON, and a new HTML output path. Optionally select a pytest XML and enter a queue page (default 1). Check "Label as synthetic demo" only for synthetic inputs; the label does not verify them.
+
+The launcher reads locally; it does not send inputs or open the output automatically. It refuses an existing output. Other I/O failures after creation begins may leave an incomplete file. Protect output like the inputs. Expected digests and pytest child attributes are CLI-only. Inputs are unverified and not bound to a common build; the report is not an approval.
+
 ## Review queue
 
 The preview selects up to 10 per page among ATLAS cases labeled regression or persistent and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
