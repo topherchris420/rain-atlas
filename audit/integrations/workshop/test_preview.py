@@ -671,3 +671,16 @@ class RecordIndexTests(unittest.TestCase):
         self.assertIn("...", index)
         self.assertLess(len(index), 400)
         self.assertEqual(first.count('<ul class="record-links" role="list">'), 2)
+
+    def test_source_sections_return_to_queue(self):
+        cases = [{"change": "regression"}] * 11
+        changes = [{"status": "regressed"}]
+        for witness, page in (({"atlas_cases": [], "eaiv": {"changes": []}}, 1), ({"atlas_cases": cases, "eaiv": {"changes": changes}}, 2)):
+            doc = preview.review_queue(witness, page)
+            self.assertEqual(doc.count('id="review-queue" tabindex="-1"'), 1)
+            link = '<a href="#review-queue">Back to review queue</a>'
+            self.assertEqual(doc.count(link), 2)
+            atlas = doc.split('id="queue-atlas"', 1)[1].split('id="queue-eaiv"', 1)[0]
+            eaiv = doc.split('id="queue-eaiv"', 1)[1]
+            self.assertIn(link, atlas)
+            self.assertIn(link, eaiv)

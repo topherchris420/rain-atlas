@@ -106,6 +106,7 @@ def review_queue(witness, page=1):
     out.append('<nav aria-label="Queue sources"><a href="#queue-atlas">ATLAS cases on this page</a> <a href="#queue-eaiv">EAIV metrics on this page</a></nav>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
         out.append('<section><h3 id="queue-' + ("atlas" if name == "ATLAS cases" else "eaiv") + '" tabindex="-1">' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')
+        out.append('<p><a href="#review-queue">Back to review queue</a></p>')
         count = len(rows[start:start + 10])
         position = f"Selected positions {start + 1}-{start + count} of {len(rows)} (source order)." if count else "No selected records on this page."
         out.append('<p>' + position + '</p>')
@@ -174,6 +175,8 @@ nav[aria-label="Queue sources"]{display:flex;flex-wrap:wrap;gap:12px;margin:16px
 nav[aria-label="Report sections"] a,nav[aria-label="Queue sources"] a,.record-links a{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 nav[aria-label="Report sections"] a:hover,nav[aria-label="Queue sources"] a:hover,.record-links a:hover{background:#edf2ff}
 a[href^="#queue-"][href$="-index"]{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}a[href^="#queue-"][href$="-index"]:hover{background:#edf2ff}a[href^="#queue-"][href$="-index"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section a[href="#review-queue"]{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;overflow-wrap:anywhere}
+section a[href="#review-queue"]:hover{background:#edf2ff}section a[href="#review-queue"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
 <h1>Review workshop</h1>
