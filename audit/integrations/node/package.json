@@ -1,0 +1,11 @@
+{
+  "name": "@vers3dynamics/atlas-audit",
+  "version": "0.2.0-rc.1",
+  "description": "Server-side ATLAS Audit build checks for Node.js",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "type": "module",
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
+  "files": ["index.js", "index.d.ts"]
+}

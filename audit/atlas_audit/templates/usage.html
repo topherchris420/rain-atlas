@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Usage</h1><p>Monthly totals from the signed workspace history. Periods use UTC.</p></div>
+<form class="actions" method="post">{% csrf_token %}<input type="hidden" name="period" value="{{ period }}"><button class="primary">{% icon "download" %} Signed statement</button></form></div>
+<section class="card">
+<form class="filters"><label><span class="sr">Usage month</span><input required type="month" min="{{ minimum }}" max="{{ maximum }}" value="{{ period }}" name="period"></label>
+<button>View month</button><span class="pill {% if closed %}APPROVED{% else %}PENDING{% endif %}">{% if closed %}Closed period{% else %}Month in progress{% endif %}</span></form>
+<div class="totals">
+<div><span>Metered checks</span><strong>{{ totals.units|pretty }}</strong><small>{% if ws.demo %}Practice usage excluded{% else %}Cases plus proposals{% endif %}</small></div>
+<div><span>Build cases</span><strong>{{ totals.cases|pretty }}</strong><small>{{ totals.builds|pretty }} build{{ totals.builds|pluralize }}</small></div>
+<div><span>Support proposals</span><strong>{{ totals.requests|pretty }}</strong><small>{{ totals.batches|pretty }} batch{{ totals.batches|pluralize:"es" }}</small></div>
+</div>
+</section>
+<div class="columns">
+<section class="card">
+<div class="card-head"><h2>Daily activity</h2></div>
+{% if daily %}<div class="table-wrap" tabindex="0" role="region" aria-label="Daily activity">
+<table><thead><tr><th>Date</th><th>Cases</th><th>Proposals</th><th>Metered</th></tr></thead><tbody>
+{% for dt,tot in daily.items %}<tr><td>{{ dt }}</td><td>{{ tot.cases|pretty }}</td><td>{{ tot.requests|pretty }}</td><td><strong>{{ tot.units|pretty }}</strong></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty">No activity in this month.</div>{% endif %}
+</section>
+<aside class="card pad"><h2>How it’s counted</h2><p>Each submitted build counts every reference case. Each screening counts every proposal, including blocked requests.</p><p>Retries using the same idempotency key, reviews, exports and gate checks add no units.</p>
+<p>Statements contain totals, a workspace UUID and a checkpoint. They stay here until you share them. Metered invoicing requires a closed, non-practice month.</p><a href="{% url 'log' ws.slug %}">View event log {% icon 'arrow' %}</a></aside>
+</div>
+<section class="card pad"><h2>Order details</h2>
+<dl class="specs"><dt>Workspace UUID</dt><dd>{% include "pin.html" with value=ws.pk label="workspace ID" %}</dd>
+<dt>Public key ID</dt><dd>{% include "pin.html" with value=key_id label="key ID" %}</dd></dl>
+<p>Pricing and payment terms come from a separate order. Downloads never trigger a charge.</p>
+{% if invoice_state %}<p>Last verified invoice for {{ period }} &nbsp; <span class="pill {% if invoice_state.status == 'paid' %}APPROVED{% else %}PENDING{% endif %}">{{ invoice_state.status|title }}</span> {% if not invoice_state.live %} · Stripe test mode{% endif %}</p>{% endif %}
+{% if is_owner and not trusted and not ws.demo %}<p>To review service offers and invoices, ask your installation operator to verify and pin the seller’s public key.</p>{% endif %}</section>
+{% if is_owner and trusted and not ws.demo %}
+<section class="card pad"><h2>Fixed-fee service</h2>
+<p>Check a signed offer and review the fee for {{ period }}. You can request an invoice for this month without sharing usage totals.</p>
+<form class="fields" method="post" enctype="multipart/form-data">{% csrf_token %}
+<input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="operation" value="offer">
+<label>Signed service offer<input type="file" name="offer" accept=".json,application/json" required></label>
+<div><button>{% icon 'shield' %} Review offer</button></div></form></section>
+<section class="card pad" id="invoice"><h2>Verify a seller invoice</h2>
+<p>Provide the original signed offer or metered order and the seller’s signed notice for {{ period }}. ATLAS checks your terms, billing evidence and trusted seller key before showing a payment link.</p>
+<form class="fields" method="post" enctype="multipart/form-data">{% csrf_token %}
+<input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="operation" value="check-invoice">
+<div class="duo"><label>Offer or order JSON<input type="file" name="order" accept=".json,application/json" required></label>
+<label>Signed invoice notice<input type="file" name="notice" accept=".json,application/json" required></label></div>
+<button class="primary">{% icon 'shield' %} Review invoice</button></form></section>{% endif %}
+{% endblock %}

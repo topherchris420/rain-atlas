@@ -1,17 +1,113 @@
 # R.A.I.N. ATLAS
 
-**Follow a scientific claim from the experiment that produced it to the challenge that could overturn it.**
+**Evidence deserves a second look.**
 
 **R.A.I.N.** stands for **Recursive Architecture of Intelligent Nexus**.
 
-R.A.I.N. ATLAS is an **open-source, local-first research workbench** from [Vers3Dynamics](https://vers3dynamics.com). It runs computational experiments through versioned scientific skills, records the evidence behind each result, and makes independent challenges part of the workflow. Its **BLACK GLASS** subsystem applies the same discipline to offline firmware inspection.
+A model update can fix two mistakes and introduce two more without changing its score. A scientific experiment can produce a convincing result that does not survive its next test. How do you know what holds?
+
+R.A.I.N. ATLAS is an **open-source, local-first research and review workbench** from [Vers3Dynamics](https://vers3dynamics.com). Inspect the individual cases behind a score, follow a scientific claim to the experiment that produced it, and preserve the challenges and human decisions that follow. Its **BLACK GLASS** subsystem applies the same discipline to offline firmware inspection.
+
+**[Try the five-minute offline review](docs/RELEASE_REVIEW.md#try-it-in-five-minutes) · [Explore ATLAS Audit](audit/README.md) · [Download v0.1.0](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)**
+
+| Start here | What you can explore |
+| --- | --- |
+| **Offline review** | Compare two scripted support-agent versions with identical scores; find the missed escalation and wrong citation. The portable review is offline and needs Python only. |
+| **ATLAS Audit** | A separately packaged, self-hosted console for reviewing proposals, preserving evidence and checking exact-build approvals. Try the fictional practice workspace before connecting a team. |
+| **Scientific workbench** | Preregister an experiment, execute tested scientific skills, inspect the recorded evidence and challenge the verdict. |
+
+The offline reviewer checks supplied records, not their real-world truth. A human decides whether to proceed; scripted examples do not establish customer value, source authenticity or production assurance.
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/License-MIT-0b5d63)](LICENSE)
-[![Version 0.1.0, not yet published](https://img.shields.io/badge/Version-0.1.0%20unpublished-0b5d63)](CHANGELOG.md)
+[![GitHub release v0.1.0](https://img.shields.io/badge/Release-v0.1.0-0b5d63)](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)
 [![CI](https://github.com/topherchris420/rain-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/topherchris420/rain-atlas/actions)
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
+
+### Install ATLAS Audit for a team
+
+[ATLAS Audit](audit/README.md) puts the same action checks behind a self-hosted
+review console and a signed deployment gate. An owner registers the reference.
+A pipeline submits proposed actions and a build digest. A separate reviewer can
+approve a passing build or revoke that approval. The deployment runner verifies
+a fresh response for those exact bytes. The service is packaged separately from
+the research workbench.
+
+Use the [local install](audit/README.md#run-locally) for a first look or the
+[PostgreSQL installation](audit/deploy/README.md) for a team. The optional
+practice workspace has fictional cases and cannot authorize deployments.
+
+**Audit 0.2.0rc2 (current source).** The [console and operator guide](audit/README.md#stop-releases-or-preserve-evidence) document release pauses, evidence holds, independent removal review, signed policy checks, encrypted backup and offline recovery. [Team deployment and recovery guidance](audit/deploy/README.md) covers production configuration. These are separate from the tagged research workbench; operate and validate an actual team installation before using it for consequential approvals.
+
+### Review a support queue offline
+
+Start with [two small CSVs](docs/SUPPORT_QUEUE.md#find-gaps-from-two-csv-exports).
+Load ticket topics and bulletin dates in a local browser. See which tickets
+lose their only source during the next week, inspect temporary conflicts
+and download the affected IDs with exact dates. Omit
+message text and contact information. The example needs no data or account.
+
+[Check catalog coverage](docs/SUPPORT_QUEUE.md#check-catalog-coverage-before-choosing-a-model)
+to find open tickets with one eligible bulletin, conflicting records or no
+current guidance. Compare the suggested routes with your agent's responses.
+
+[Screen proposed updates](docs/SUPPORT_QUEUE.md) using ticket status, destination,
+source validity and approved message templates. Open the private queue to
+accept, reject or defer each eligible draft. A fresh check rebuilds accepted
+drafts from trusted records. No message is sent.
+
+```sh
+python scripts/build_review.py --out atlas-data/support.pyz
+python -I atlas-data/support.pyz guard catalog --out atlas-data/bulletins.html
+python -I atlas-data/support.pyz guard coverage --demo --out atlas-data/coverage
+python -I atlas-data/support.pyz guard demo --out atlas-data/inbox
+```
+
+Open `atlas-data/bulletins.html` locally. Choose **Use my files** to get the
+two examples. The separate `atlas-data/inbox/queue.html` blocks five fictional requests.
+Three need a reviewer. The portable build works with Python 3.11+ alone.
+[Try a captured tool call](docs/SUPPORT_QUEUE.md#intercept-completed-function-calls)
+in Responses, Chat Completions or Messages format. The host controls
+the ticket and recipient. The model proposes a citation and template ID.
+[Capture Python SDK responses in memory](docs/SUPPORT_QUEUE.md#capture-a-python-sdk-response-in-memory)
+and keep conversation text out of the queue.
+An optional [signed register](docs/SUPPORT_QUEUE.md#require-a-reviewer-signature)
+checks the reviewer's OpenSSH signature and refuses duplicate drafts across
+batches in the same local database.
+
+### Audit an agent’s proposed actions offline
+
+A support agent wants to send an update. The reviewer’s key says the case needs
+escalation. [Run an action audit](docs/RELEASE_REVIEW.md) to catch that mistake,
+inspect the case privately and share a report with the case identifiers removed.
+The browser preview and recorded audit work without a server or model credentials.
+
+```sh
+python scripts/build_review.py --out atlas-data/atlas.pyz
+python -I atlas-data/atlas.pyz review desk --out atlas-data/preview.html
+python -I atlas-data/atlas.pyz review trial --out atlas-data/trial
+```
+
+Open `atlas-data/preview.html` to catch two new errors hidden by an unchanged
+score. Load a key, candidate CSV and optional previous export to inspect
+your own cases. [Record and replay both versions](docs/RELEASE_REVIEW.md#compare-two-agent-versions)
+or open `atlas-data/trial/index.html` for the original positive and negative controls.
+Python 3.11+ is sufficient. A match still requires a human decision.
+
+For an engineering release, [compare a proposal to CIRCLE, DRR and Lop Nur Twin
+measurements](docs/RELEASE_REVIEW.md#check-a-release-proposal).
+
+### Explore experimental evidence linkage
+
+[Experimental linkage](docs/EXPERIMENTAL_LINKAGE.md) is an opt-in, synthetic-only
+exercise in relating signed statements about component test runs to caller-supplied
+release pins, policy and expected run identifiers. A correct later-session
+expectation matches; an otherwise valid old bundle with the wrong expectation
+is refused. A reused expectation can accept that old bundle again. This is not
+a release gate, proof of runner behavior, source authentication, or real-world
+freshness. Use the documented demo from a current source checkout, not the v0.1.0
+wheel. No customer savings or hardware results are established.
 
 ![Offline R.A.I.N. ATLAS observatory showing a challenged synchronization claim, its evidence, reproduction and verdict](docs/demonstration/evidence-explorer.png)
 
@@ -49,6 +145,17 @@ The first protocol of this experiment reported a 68 % saving that its design
 guaranteed; it remains reproducible with `--protocol v1`. See
 [docs/CENTRAL_EXPERIMENT.md](docs/CENTRAL_EXPERIMENT.md) for the design, the
 full results and why v1 was superseded.
+
+## Complementary scientific memory
+
+An opt-in pilot inspired by complementary learning systems compares rapid
+context-specific evidence storage with a gradual cross-context replay predictor.
+The slow learner never sees simulator truth and remembered predictions must
+earn fresh confirmation. The original archived central experiment is unchanged.
+
+`uv run atlas rain consolidation --root atlas-data/consolidation`
+
+[Protocol, controls, and limitations](docs/COMPLEMENTARY_MEMORY.md)
 
 ## Autonomous research
 
@@ -159,18 +266,32 @@ Open **`atlas-data/sync-001/observatory/index.html`** in your browser. The viewe
 
 ### Install as a package
 
-Version 0.1.0 has not been published yet: there is no GitHub release and no `rain-atlas` package on PyPI. Until it is, install the `atlas` command from a checkout. The wheel carries the built-in skill catalog and every data file it needs:
+The first [GitHub release, v0.1.0](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0), was published on December 24, 2026. It includes the Python wheel, source archive, `SHA256SUMS` and CycloneDX SBOM. These artifacts describe the tagged research workbench, not the newer Audit console or experimental linkage work. Use the GitHub wheel rather than assuming PyPI publication.
+
+Use Python 3.11 or 3.12. Download the four release assets to a new directory. On Linux or another system with `sha256sum`, check them before installation:
 
 ```sh
-git clone https://github.com/topherchris420/rain-atlas.git
-cd rain-atlas
-pip install .                   # or: uv tool install .
-atlas skills test
+sha256sum -c SHA256SUMS
+python -m venv .venv
+.venv/bin/python -m pip install ./rain_atlas-0.1.0-py3-none-any.whl
+.venv/bin/atlas skills test
 ```
 
-Once the release is published, `pip install rain-atlas` (or `uv tool install rain-atlas`) will install the same package, and the GitHub release will carry the wheel, the sdist, `SHA256SUMS` and a CycloneDX SBOM. `uv run python scripts/check_package.py` builds the sdist and wheel from a checkout, checks their metadata as PyPI will, installs the wheel into a clean environment and runs the CLI from an unrelated directory. CI runs it on Linux and Windows.
+On Windows PowerShell, check the wheel against its published SHA-256 before installing into a separate environment:
 
-To cut a release, either push a `vX.Y.Z` tag, or run the **release** workflow on `main` from the Actions tab with the version; a manual run creates the tag itself. Either way the version must match the package version and have notes in `docs/releases/`. The workflow builds and checks the package, publishes the GitHub release, and only then uploads to PyPI.
+```powershell
+$expected = '098f31da7a6badfbb941a286062bf6681dc9e51640ec3f1d13efbd1ec4959067'
+if ((Get-FileHash .\rain_atlas-0.1.0-py3-none-any.whl -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+    throw 'Wheel checksum mismatch'
+}
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\rain_atlas-0.1.0-py3-none-any.whl
+.\.venv\Scripts\atlas.exe skills test
+```
+
+The checksum identifies the release artifact; it is not a security audit. Pip may download runtime dependencies. For features on main after the tag, use the source-checkout steps above. `uv run python scripts/check_package.py` builds the sdist and wheel, checks their package metadata and runs the installed CLI from an unrelated directory. CI checks packaging on Linux and Windows.
+
+To cut a release, either push a `vX.Y.Z` tag, or run the **release** workflow on `main` from the Actions tab with the version; a manual run creates the tag itself. Either way the version must match the package version and have notes in `docs/releases/`. The workflow builds and checks the package, publishes the GitHub release, and then attempts a PyPI upload. The GitHub release can succeed even when the PyPI upload is not configured successfully.
 
 ## BLACK GLASS: firmware intelligence
 
@@ -374,7 +495,7 @@ To contribute a method, follow the [skill authoring guide](docs/SKILL_AUTHORING.
 
 ## What is implemented, and what is not
 
-**Version 0.1.0 was prepared on November 17, 2026** ([release notes](docs/releases/v0.1.0.md)) but has not been published yet. It includes the numerical experiments above, a 31-skill catalog, evidence search and recovery, an offline observatory, local proposal registration/approval, export integrations, BLACK GLASS static firmware analysis, and the REA replication framework with eight reconstructed-capability modules and the unified `atlas rain` demonstrations.
+**Version 0.1.0 was prepared on November 17 and [released on GitHub on December 24, 2026](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)** ([release notes](docs/releases/v0.1.0.md)). It includes the numerical experiments above, a 31-skill catalog, evidence search and recovery, an offline observatory, local proposal registration/approval, export integrations, BLACK GLASS static firmware analysis, and the REA replication framework with eight reconstructed-capability modules and the unified `atlas rain` demonstrations.
 
 **Validation snapshot:** the [November 17, 2026 Linux record](docs/STATUS.md#validation-record) reports **674 passing tests and two platform-specific skips** on Python 3.12, including the slow acceptance tests, plus an installed-wheel run outside the checkout. The [November 5 record](docs/VALIDATION.md) documents cross-platform agreement and defects found through validation. These are historical recorded results, **not a claim that every subsequent commit has been retested**. See [GitHub Actions](https://github.com/topherchris420/rain-atlas/actions) for the current hosted workflow state. The first hosted run on record (November 17) passed every job on Linux and Windows with Python 3.11 and 3.12, including the installed-wheel check; earlier runs were blocked at the account level.
 

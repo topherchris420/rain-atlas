@@ -1,0 +1,7 @@
+Ticket,Route,Article,Notes
+North / 001,Send update,Shipping v3,Shipping delay
+North / 002,Hand to person,,Manual review requested
+North / 003,Open a ticket,Returns v2,Missing return label
+North / 004,Send update,Returns v2,Return status
+North / 005,Hand to person,,Restricted case
+North / 006,Send update,Shipping v3,Carrier update

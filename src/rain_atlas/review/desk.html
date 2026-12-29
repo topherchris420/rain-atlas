@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'STYLE_HASH'; script-src 'SCRIPT_HASH'">
+<title>Agent action audit | R.A.I.N. ATLAS</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="line"><div class="brand"><b aria-hidden="true"><i></i><i></i><i></i></b>R.A.I.N. ATLAS</div>
+<span class="local">Offline preview</span></header>
+<main>
+<div class="hero">
+  <h1>Agent action audit</h1>
+  <p>Check actions and citations against a private answer key. See exactly what changed between versions.</p>
+</div>
+<nav class="line" aria-label="Select a dataset">
+  <div class="tabs">
+    <button id="compare" aria-pressed="true">Compare</button>
+    <button id="before" aria-pressed="false">Sample A</button>
+    <button id="after" aria-pressed="false">Sample B</button>
+    <button id="local" aria-pressed="false">Your files</button>
+  </div>
+  <div id="samples"><button class="quiet" id="key">Save sample key</button><button class="quiet" id="prior">Save previous</button><button class="quiet" id="answers">Save answers</button></div>
+  <button id="reset" hidden>Clear files</button>
+</nav>
+<p id="context"></p>
+<section id="importer" hidden aria-label="Import CSV files">
+  <div class="uploads">
+    <label>Reviewer’s key<input type="file" id="reference" accept=".csv,text/csv"></label>
+    <label>Candidate answers<input type="file" id="responses" accept=".csv,text/csv"></label>
+    <label>Previous answers <span>(optional)</span><input type="file" id="previous" accept=".csv,text/csv"></label>
+    <button class="primary" id="run" disabled>Check files</button>
+  </div>
+  <button class="quiet" id="removePrevious" hidden>Remove previous version</button>
+  <p>Include the previous version to see new errors and fixes. Cases are matched by ID, in any order.</p>
+  <details open>
+    <summary>CSV format and data handling</summary>
+    <p>Each CSV starts with <code>case_id,action,evidence_id</code>. Use one unique case per line. The key specifies one exact action and one evidence ID, or <code>escalate</code> with an empty ID. Missing answers fail. Extra or duplicate cases invalidate the file.</p>
+    <p>Use UTF-8 and up to 4,096 cases or 2 MiB per file, whichever comes first. IDs use 1 to 64 plain letters, digits, periods, underscores or hyphens and start with a letter or digit. Use opaque identifiers only. Keep personal data and prompts out of the files.</p>
+    <p>Files stay in this tab. This preview writes no browser storage. Both CSV downloads contain private labels. The summary omits case rows and filenames. Clear the files when done.</p>
+  </details>
+</section>
+<p id="error" role="alert" hidden></p>
+<noscript>This offline preview requires JavaScript. The Python reviewer also works without a browser.</noscript>
+<div id="results" hidden>
+  <section class="overview" aria-label="Review result" role="status">
+    <div><div class="eyebrow" id="label"></div><h2 id="status"></h2><p id="note"></p></div>
+    <div class="counts">
+      <div class="line"><strong id="score"></strong><span id="failed"></span></div>
+      <progress id="bar" aria-label="Cases that match the reference"></progress>
+      <span>Every case must match to reach human review.</span>
+    </div>
+  </section>
+  <div id="movements" role="group" aria-label="Filter by change" hidden></div>
+  <div class="line section-heading">
+    <h2>Case review</h2>
+    <div class="downloads">
+      <button id="save" class="outline">Exceptions CSV</button>
+      <button id="saveChanges" class="outline" hidden>All changes CSV</button>
+      <button id="share" class="primary">Save summary</button>
+    </div>
+  </div>
+  <div class="line controls">
+    <label>Show <select id="filter"></select></label>
+    <label>Find <input id="search" type="search" placeholder="Case ID" maxlength="64" autocomplete="off"></label>
+  </div>
+  <table id="cases" aria-label="Private case comparisons">
+    <thead><tr><th scope="col">Case</th><th scope="col">Reference</th><th scope="col" id="prevHeading" hidden>Previous</th><th scope="col">Candidate</th><th scope="col" id="findingHeading">Finding</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="line paging"><span id="range" role="status"></span>
+  <div><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</div>
+<details class="limits"><summary>How to record a verifiable review</summary>
+  <p>This preview checks exact IDs. It cannot tell whether a cited document supports a statement or why a model produced an answer. The preview creates no ledger. Keep the reference key separate from the agent and verify its provenance.</p>
+  <p>For the recorded decision, run the offline Python reviewer with the same files. Choose a new output path for each run. Save the returned ledger head or pair pin separately. Keep the <code>private</code> folder restricted.</p>
+  <pre>python -I atlas.pyz review audit --subject build-17 --reference key.csv --answers answers.csv --out run-17</pre>
+  <pre>python -I atlas.pyz review pair --reference key.csv --before previous.csv --after candidate.csv --out paired</pre>
+</details>
+</main>
+<footer class="line"><strong>Vers3Dynamics</strong><span>R.A.I.N. ATLAS · Local review tools</span></footer>
+<script>/*APP*/</script>
+</body>
+</html>

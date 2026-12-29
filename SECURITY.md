@@ -1,5 +1,46 @@
 # Security
 
+## Private support queues
+
+Keep the entire queue, including its HTML page, in a private directory.
+Verify against an independently saved batch pin before opening a queue.
+The agent supplies request identifiers only. Keep the context, clock,
+choices file, pins and draft consumer under operator control.
+Basic `guard finalize` and `resolve` trust the supplied choices. For signed
+approvals, provision an operator-owned [register](docs/SUPPORT_QUEUE.md#require-a-reviewer-signature)
+and consume only pinned `guard receipt` exports. This path runs the system
+`ssh-keygen -Y verify` against the register's public reviewer list. Use a
+trusted executable search path and private local storage. Protect the
+register and its backups from replacement. The register rejects a second
+admission of the same batch or draft within that database. It cannot prevent
+export reuse or duplicates in other stores. Verify current facts, reviewer
+identity and downstream permissions at the application boundary.
+See [Support queue](docs/SUPPORT_QUEUE.md) for the workflow and limits.
+
+## Offline release reviews
+
+Use a trusted checkout or a separately verified reviewer package. Keep the
+reference key, policy, build identity, original captures and pins under the
+reviewer's control. Accept only answer data and proposals from an agent.
+Use a private working directory with no concurrent writers. Check OS access
+controls, especially on shared machines and Windows. The tool does not
+encrypt files, sign records or enforce retention.
+
+The browser desk keeps case IDs in memory and can download private exceptions
+and change lists. Use a trusted browser profile and clear the files after use.
+Keep the full paired directory restricted. Only its top-level `review/` omits
+the private rows. A saved browser summary carries no ledger or authentication.
+The recorded review omits raw cases, yet identifiers, metrics and hashes
+can still be sensitive. Inspect exports before sharing. Digests are not a
+substitute for authentication or anonymization.
+
+`atlas review` runs no plugins or producer commands and takes no release
+action. Its ledger verifies consistency with stored receipts. Keep the
+head independently to detect wholesale replacement. The separate developer
+script `scripts/review_pilot.py` executes three installed sibling projects
+and must only be run on trusted checkouts. See the
+[review guide](docs/RELEASE_REVIEW.md) for the verification boundary.
+
 ## What the executor does and does not protect against
 
 ATLAS runs each skill in a separate Python process with:
@@ -38,7 +79,7 @@ untrusted skills is planned (see `docs/STATUS.md`).
   bundle before sharing it.
 - ATLAS never reads credentials and does not need any. Skills receive no
   environment variables beyond the allowlist in `exec/runner.py`.
-- Approvals record `attestation: local-operator` and
+- Scientific experiment approvals record `attestation: local-operator` and
   `identity_verified: false`. Hashes prove integrity of the history, not who
   wrote it.
 

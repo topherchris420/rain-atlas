@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{% block title %}{{ section_name|default:"Console" }}{% endblock %} · ATLAS Audit</title>
+<link rel="icon" href="{% url 'asset' 'mark.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% url 'asset' 'app.css' %}">
+<script defer src="{% url 'asset' 'app.js' %}"></script>
+</head>
+<body{% if not ws %} class="standalone"{% endif %}>
+<a class="skip" href="#content">Skip to content</a>
+{% if ws %}
+<div class="shell">
+<aside id="rail" aria-label="Navigation and account">
+<div class="rail-head">{% include "brand.html" %}<button class="plain mobile" data-menu aria-label="Close navigation">{% icon 'close' %}</button></div>
+<a class="workspace" href="{% url 'workspaces' %}" title="Switch workspace">
+<span class="monogram" aria-hidden="true">{{ ws.name|initials }}</span><span><span class="name">{{ ws.name }}</span><small>{{ member.get_role_display }}</small></span>{% icon 'updown' %}<span class="sr">Switch workspace</span></a>
+<nav aria-label="Workspace">
+<p class="group">Workspace</p>
+{% include "nav.html" with name="overview" label="Overview" %}
+{% include "nav.html" with name="builds" label="Build reviews" %}
+{% include "nav.html" with name="suites" label="Test suites" %}
+{% include "nav.html" with name="support" label="Support checks" %}
+<p class="group">Governance</p>
+{% include "nav.html" with name="controls" label="Controls" %}
+{% include "nav.html" with name="log" label="Event log" %}
+{% if can_manage %}{% include "nav.html" with name="usage" label="Usage" %}{% endif %}
+{% if is_owner %}{% include "nav.html" with name="team" label="Access" %}{% endif %}
+{% include "nav.html" with name="connect" label="Integration" %}
+</nav>
+<div class="rail-foot">
+{% if ws.demo %}<div class="practice"><strong>Practice workspace</strong><p>Fictional cases. Billing and releases are disabled.</p>
+{% if user.is_staff %}<a href="{% url 'workspaces' %}#new">Create workspace {% icon 'arrow' %}</a>{% endif %}</div>{% endif %}
+<div class="account"><span class="avatar">{{ user.username|slice:":1"|upper }}</span>
+<div><strong>{{ user.username }}</strong>{% if request.session.login_method == "local" %}<a href="{% url 'password' %}">Change password</a>{% else %}<small>Single sign-on</small>{% endif %}</div>
+{% include "logout.html" %}</div>
+</div>
+</aside>
+<div id="shade" hidden></div>
+<div class="surface">
+<header class="top"><button data-menu aria-controls="rail" aria-expanded="false" class="mobile plain" aria-label="Open navigation">{% icon 'menu' %}</button>
+<a class="crumb" href="{% url 'workspaces' %}">{{ ws.name }}</a>{% icon 'right' %}<strong>{{ section_name }}</strong>
+<div class="top-info">{% if ws.demo %}<span class="demo-tag">Practice</span>{% endif %}<span class="instance">{% icon 'shield' %} Self-hosted</span><span class="utc">UTC</span></div></header>
+{% elif user.is_authenticated %}
+<header class="standhead">{% include "brand.html" %}<span>{{ user.username }}</span>{% include "logout.html" %}</header>
+{% endif %}
+<main id="content" tabindex="-1">
+{% if messages %}{% for message in messages %}<div role="status" class="notice {{ message.tags }}">{% icon 'info' %}<span>{{ message }}</span></div>{% endfor %}{% endif %}
+{% if limits.pause or limits.preserve %}<div class="notice" role="status">{% icon 'shield' %}<span>
+{% if limits.pause %}Releases and support drafts are paused. {% endif %}{% if limits.preserve %}Evidence deletion is on hold. {% endif %}<a href="{% url 'controls' ws.slug %}">View controls</a></span></div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+{% if ws %}<footer><span>Vers3Dynamics &nbsp; / &nbsp; ATLAS Audit {{ version }}</span><span>All times in UTC</span></footer></div></div>{% endif %}
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

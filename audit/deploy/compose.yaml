@@ -1,0 +1,100 @@
+name: atlas-audit
+x-settings: &settings
+  ATLAS_AUDIT_PGHOST: db
+  ATLAS_AUDIT_PGDATABASE: atlas
+  ATLAS_AUDIT_PGSSLMODE: disable
+  ATLAS_AUDIT_ORIGIN: ${ATLAS_AUDIT_ORIGIN:-http://127.0.0.1:8765}
+  ATLAS_AUDIT_TRUSTED_PROXY: ${ATLAS_AUDIT_TRUSTED_PROXY:-}
+  ATLAS_AUDIT_THREADS: ${ATLAS_AUDIT_THREADS:-6}
+  ATLAS_AUDIT_REQUESTS_PER_MINUTE: ${ATLAS_AUDIT_REQUESTS_PER_MINUTE:-120}
+  ATLAS_AUDIT_RETENTION_DAYS: ${ATLAS_AUDIT_RETENTION_DAYS:-365}
+  ATLAS_AUDIT_APPROVAL_HOURS: ${ATLAS_AUDIT_APPROVAL_HOURS:-24}
+  ATLAS_AUDIT_LOGIN: ${ATLAS_AUDIT_LOGIN:-local}
+  ATLAS_AUDIT_SESSION_SECONDS: ${ATLAS_AUDIT_SESSION_SECONDS:-28800}
+  ATLAS_AUDIT_OIDC_ISSUER: ${ATLAS_AUDIT_OIDC_ISSUER:-}
+  ATLAS_AUDIT_OIDC_CLIENT_ID: ${ATLAS_AUDIT_OIDC_CLIENT_ID:-}
+  ATLAS_AUDIT_OIDC_ENDPOINT_ORIGINS: ${ATLAS_AUDIT_OIDC_ENDPOINT_ORIGINS:-}
+  ATLAS_AUDIT_OIDC_ACR: ${ATLAS_AUDIT_OIDC_ACR:-}
+x-runtime: &runtime
+  image: ${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc2}
+  pull_policy: never
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "4"
+
+services:
+  db:
+    image: ${ATLAS_POSTGRES_IMAGE:-postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325}
+    pull_policy: ${ATLAS_DB_PULL_POLICY:-missing}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atlas_owner
+      POSTGRES_DB: atlas
+      POSTGRES_PASSWORD_FILE: /var/lib/atlas-installer/password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - installer:/var/lib/atlas-installer:ro
+    networks: [private]
+    healthcheck:
+      test: [CMD, pg_isready, -U, atlas_owner, -d, atlas, -h, 127.0.0.1]
+      interval: 4s
+      timeout: 3s
+      retries: 25
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "4"
+
+  setup:
+    <<: *runtime
+    profiles: ["operator"]
+    environment:
+      <<: *settings
+      ATLAS_AUDIT_PGUSER: atlas_owner
+      ATLAS_AUDIT_PGPASSWORD_FILE: /var/lib/atlas-installer/password
+    entrypoint: ["python", "-I", "-B", "/opt/atlas/bootstrap.py"]
+    volumes:
+      - installer:/var/lib/atlas-installer
+      - keys:/var/lib/atlas
+    networks: [private]
+
+  web:
+    <<: *runtime
+    restart: unless-stopped
+    environment:
+      <<: *settings
+      ATLAS_AUDIT_PGUSER: atlas_app
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - keys:/var/lib/atlas:ro
+    networks: [private, ingress]
+    ports:
+      - "127.0.0.1:${ATLAS_HTTP_PORT:-8765}:8765"
+    healthcheck:
+      test: [CMD, python, -I, -B, /opt/atlas/bootstrap.py, probe]
+      interval: 20s
+      timeout: 6s
+      start_period: 15s
+      retries: 4
+
+networks:
+  private:
+    internal: true
+  ingress: {}
+volumes:
+  postgres:
+  installer:
+  keys:

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>Integration</h1><p>Connect an existing build pipeline or support application to this installation.</p></div>
+<div class="actions"><a class="button" href="{% url 'api-schema' %}">{% icon 'download' %} OpenAPI 3.1</a>
+<a class="button" href="{% url 'public-key' %}">{% icon 'download' %} Verification key</a></div></div>
+{% if ws.demo %}<div class="notice">{% icon 'info' %}Practice never opens deployment gates or returns draft references. Use a separate workspace with your own test data to exercise those steps.</div>{% endif %}
+<section class="card pad"><h2>1. Establish trust</h2><p>Install the ATLAS Audit wheel on the runner. Have the operator confirm the key fingerprint through a separate trusted channel. Keep that public key and the suite pin in protected configuration.</p>
+<dl class="specs"><dt>Server</dt><dd>{% include "pin.html" with value=origin label="server address" %}</dd>
+<dt>Key fingerprint</dt><dd>{% include "pin.html" with value=key_id label="key fingerprint" %}</dd></dl>
+<p>Request a scoped credential from an owner. Use a secret manager to inject <code>ATLAS_AUDIT_TOKEN</code> on the runner. Keep it out of logs, model inputs and source control.</p>
+{% if is_owner %}<a href="{% url 'team' ws.slug %}">Manage credentials {% icon 'arrow' %}</a>{% endif %}</section>
+<section class="card pad"><h2>2. Submit a build</h2>
+<p>For private CSV or JSONL exports, follow <code>INTAKE.md</code> in the client kit. Use <code>atlas-audit prepare</code> locally to replace case and source IDs. A reviewer can trace an ID back to a local row with <code>--locate</code>.</p>
+<p>Use a build submission credential. Generate the answers with the artifact being evaluated. The runner is responsible for that binding. Submit opaque IDs without customer messages.</p>
+{% for suite in suites %}<details><summary>{{ suite.name }} · Pipeline values</summary><dl class="specs">
+<dt>SUITE_ID</dt><dd>{% include "pin.html" with value=suite.pk label="suite ID" %}</dd>
+<dt>SUITE_PIN</dt><dd>{% include "pin.html" with value=suite.event.digest label="suite pin" %}</dd></dl></details>
+{% empty %}<p><a href="{% url 'suites' ws.slug %}">Register a test suite</a> to get its ID and immutable pin.</p>{% endfor %}
+<pre>atlas-audit submit --origin {{ origin }} \
+  --public-key atlas-public.pem --suite-id "$SUITE_ID" \
+  --suite-pin "$SUITE_PIN" --build "$BUILD_ID" --model "$MODEL_ID" \
+  --artifact ./release.tar --answers ./actions.csv \
+  --idempotency-key "$BUILD_ID" &gt; submission.json</pre>
+<p>Exit 1 means hold. Exit 3 means a human review is required. Exit 2 means the operation failed. Read the run ID from <code>body.resource</code> in the signed receipt. Retry identical input with the same credential and idempotency key.</p></section>
+<section class="card pad"><h2>3. Gate the exact artifact</h2>
+<p>After a separate reviewer approves, run this immediately before deployment. Deploy only on exit 0. Reuse the original build ID and artifact.</p>
+<pre>atlas-audit gate --origin {{ origin }} \
+  --public-key atlas-public.pem --run-id "$RUN_ID" \
+  --suite-pin "$SUITE_PIN" --build "$BUILD_ID" --artifact ./release.tar</pre>
+<p>A fresh nonce binds the response to the caller. Revocation, retirement, missing evidence and a changed file all prevent release. Never authorize from a saved response.</p>
+</section>
+<section id="support" class="card pad"><h2>Support preflight</h2>
+<p>An owner publishes a dated snapshot. A host uses a separate screening credential. Keep template text in the host. Compute <code>template_sha256</code> over exact UTF-8 bytes, then verify that digest and recheck current ticket permissions before creating any local draft.</p>
+<details><summary>Catalog and proposal examples</summary>
+<pre>{
+  "schema": "atlas.audit/catalog/v1",
+  "workspace": "{{ ws.slug }}", "revision": "tickets-v1", "as_of": "{{ today|date:'Y-m-d' }}",
+  "cases": [
+    {"case_id":"T1", "topic":"shipping", "recipient_id":"C1", "state":"open"}
+  ],
+  "sources": [
+    {"evidence_id":"S1", "topic":"shipping", "template_id":"ship-v1",
+     "status":"approved", "valid_from":"{{ today|date:'Y-m-d' }}", "valid_through":"{{ today|date:'Y-m-d' }}",
+     "template_sha256":"REPLACE_WITH_SHA256_DIGEST"}
+  ]
+}</pre>
+<pre>{
+  "schema":"atlas.support-requests/v1",
+  "requests":[
+    {"request_id":"R1", "workspace":"{{ ws.slug }}", "case_id":"T1",
+     "recipient_id":"C1", "action":"send_update", "template_id":"ship-v1",
+     "evidence_id":"S1"}
+  ]
+}</pre></details>
+<pre>atlas-audit screen --origin {{ origin }} \
+  --public-key atlas-public.pem --catalog-pin "$CATALOG_PIN" \
+  --proposals proposals.json --idempotency-key "$BATCH_ID"</pre>
+<p>Read <code>receipt.body.resource</code> from the result. Only after independent review, recheck the original catalog pin and the batch.</p>
+<pre>atlas-audit drafts --origin {{ origin }} \
+  --public-key atlas-public.pem --catalog-pin "$CATALOG_PIN" \
+  --screening-id "$SCREENING_ID"</pre>
+<p>Only selected references can be returned. This is not permission to send. Confirm recipient, source validity and the current review before using them in your own workflow.</p>
+</section>
+<section class="card pad"><h2>Event archive</h2>
+<p>Use a dedicated event archive credential on a separate host. Keep each signed checkpoint on independent storage. Only ingest the new JSONL file after the command succeeds.</p>
+<pre>atlas-audit archive --origin {{ origin }} \
+  --public-key atlas-public.pem --workspace {{ ws.pk }} \
+  --out first
+atlas-audit archive --origin {{ origin }} \
+  --public-key atlas-public.pem --workspace {{ ws.pk }} \
+  --since first/checkpoint.json --out second
+atlas-audit verify-archive second --public-key atlas-public.pem \
+  --workspace {{ ws.pk }} --since first/checkpoint.json</pre>
+<p>The archive includes decision metadata and identifiers. It excludes the private case rows. On a checkpoint mismatch, stop and reconcile before resuming.</p></section>
+<section class="card pad"><h2>Monitoring</h2><p>Point your probes at <code>/health/live</code> and <code>/health/ready</code>. Scrape <code>/api/v1/metrics</code> with a separate monitoring bearer credential. Metrics never include case identifiers or customer text.</p></section>
+{% endblock %}

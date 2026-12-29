@@ -1,0 +1,12 @@
+{% if runs %}<div class="table-wrap" tabindex="0" role="region" aria-label="Build results">
+<table class="build-list"><thead><tr><th>Build</th><th>Suite</th><th>Correct actions</th><th>New errors</th><th>Submitted</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead>
+<tbody>{% for r in runs %}
+<tr><td><a class="lead" href="{% url 'build' ws.slug r.id %}">{{ r.build }}</a><small>{{ r.model }}</small></td>
+<td><a class="text" href="{% url 'suite' ws.slug r.suite.id %}">{{ r.suite.name }}</a></td>
+<td><span class="progress-text"><progress value="{{ r.metrics.correct }}" max="{{ r.metrics.cases }}" aria-label="{{ r.correct }} percent correct" class="{% if r.metrics.cases == r.metrics.correct %}complete{% endif %}"></progress><span>{{ r.metrics.correct }}<span class="muted"> / {{ r.metrics.cases }}</span></span></span></td>
+<td>{% if r.changes %}<span{% if r.changes.regression %} class="bad"{% endif %}>{{ r.changes.regression }}</span>{% else %}—{% endif %}</td>
+<td class="date"><time datetime="{{ r.event.at|date:'c' }}">{{ r.event.at|date:"M j, H:i" }}</time></td>
+<td><span class="pill {{ r.state }}">{{ r.label }}</span></td>
+<td><a class="open-link" aria-label="Open {{ r.build }}" href="{% url 'build' ws.slug r.id %}">{% icon 'right' %}</a></td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">{% icon "builds" %}<h3>No builds to show</h3><p>New submissions appear here. Clear any filters to see all builds.</p></div>{% endif %}

@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Operator wrapper for one isolated ATLAS Audit installation. Requires Docker Compose v2.
+set -euo pipefail
+umask 077
+here="$(cd "$(dirname "$0")" && pwd)"
+project="${ATLAS_STACK:-atlas-audit}"
+export ATLAS_HTTP_PORT="${ATLAS_HTTP_PORT:-8765}"
+export ATLAS_AUDIT_ORIGIN="${ATLAS_AUDIT_ORIGIN:-http://127.0.0.1:$ATLAS_HTTP_PORT}"
+if [[ ! "$project" =~ ^[a-z0-9][a-z0-9-]{1,51}$ ]]; then
+  echo "Use 2 to 52 lowercase letters, numbers or hyphens for ATLAS_STACK." >&2
+  exit 2
+fi
+export ATLAS_AUDIT_IMAGE="${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc2}"
+if [[ -f "$here/images.lock" ]]; then
+  export ATLAS_POSTGRES_IMAGE ATLAS_DB_PULL_POLICY=never
+  { read -r ATLAS_AUDIT_IMAGE audit_id; read -r ATLAS_POSTGRES_IMAGE postgres_id; } < "$here/images.lock"
+fi
+stack() {
+    docker compose --env-file /dev/null --project-name "$project" --file "$here/compose.yaml" "$@"
+}
+operator() {
+    local opts=()
+    if [[ ! -t 0 || ! -t 1 ]]; then opts+=(-T); fi
+    stack run --rm --no-deps "${opts[@]}" setup "$@"
+}
+start_database() {
+    stack up --wait --wait-timeout 120 db
+}
+start_server() {
+    start_database
+    stack run --rm -T --no-deps web doctor --quick --for-start >/dev/null
+    stack up --wait --wait-timeout 120 web
+    stack exec -T web atlas-audit doctor --quick
+    printf 'ATLAS Audit is ready at %s\n' "$ATLAS_AUDIT_ORIGIN"
+}
+manifest() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"
+    else shasum -a 256 "$@"; fi
+}
+verify_images() {
+    [[ -f "$here/images.lock" ]] || return 0
+    if [[ "$(docker image inspect --format '{{.Id}}' "$ATLAS_AUDIT_IMAGE")" != "$audit_id" ||
+          "$(docker image inspect --format '{{.Id}}' "$ATLAS_POSTGRES_IMAGE")" != "$postgres_id" ]]; then
+        echo "Missing or different offline images. Verify the release and run ./atlas load first." >&2
+        exit 2
+    fi
+}
+recovery() {
+    # No access to service volumes or network. A private identity is only needed on restore.
+    docker run --rm --pull never -i --network none --read-only --cap-drop ALL \
+        --security-opt no-new-privileges:true --entrypoint python "$ATLAS_AUDIT_IMAGE" \
+        -I -B /opt/atlas/recovery.py "$@"
+}
+service_tool() {
+    stack exec -T web python -I -B /opt/atlas/recovery.py "$@"
+}
+verify_backup() {
+    local src="$1" public="$2" digest
+    digest="$(manifest < "$src/SHA256SUMS" | cut -d ' ' -f 1)"
+    { cat "$src/manifest.json"; cat "$public"; } | recovery verify "$digest"
+    (cd "$src" && manifest -c SHA256SUMS)
+}
+decrypt_file() {
+    { awk '/^AGE-SECRET-KEY-1/ {print; exit}' "$1"; cat "$2"; } | recovery decrypt
+}
+command="${1:-help}"
+if (( $# > 0 )); then shift; fi
+if [[ "$command" != "load" && "$command" != "build" && "$command" != "help" &&
+      "$command" != "stop" && "$command" != "status" && "$command" != "logs" ]]; then
+    verify_images
+fi
+case "$command" in
+  build)
+    exec "$here/build.sh" "$@"
+    ;;
+  load)
+    (cd "$here/.." && manifest -c SHA256SUMS)
+    gzip -dc "$here/images.tar.gz" | docker image load
+    verify_images
+    ;;
+  install)
+    operator prepare </dev/null
+    start_database </dev/null
+    operator init "$@"
+    start_server
+    ;;
+  migrate)
+    start_database
+    stack stop web
+    operator migrate
+    start_server
+    ;;
+  start) start_server ;;
+  stop) stack stop web db ;;
+  status) stack ps ;;
+  logs) stack logs --tail=120 web ;;
+  account|prune|cleanup|oidc-secret|oidc-ca|trust-seller)
+    operator "$command" "$@"
+    ;;
+  public-key|doctor)
+    stack exec -T web atlas-audit "$command" "$@"
+    ;;
+  recovery-key)
+    key_file="${1:?Choose a new private age identity path}"
+    (set -o noclobber; recovery generate </dev/null 2>&1 > "$key_file")
+    ;;
+  recovery-check)
+    stack run --rm -T --no-deps web doctor
+    ;;
+  production-check)
+    stack run --rm -T --no-deps web production-check
+    ;;
+  lock-production|accept-restore)
+    operator "$command" "$@"
+    ;;
+  checkpoint)
+    stack exec -T web atlas-audit checkpoint
+    ;;
+  backup)
+    dest="${1:?Choose a new backup directory on encrypted storage}"
+    recipient="${2:?Provide an age public recipient}"
+    if [[ ! "$recipient" =~ ^age1[a-z0-9]{58}$ ]]; then
+        echo "Provide the public age recipient only." >&2
+        exit 2
+    fi
+    mkdir -m 0700 -- "$dest"
+    stack exec -T web atlas-audit doctor | service_tool encrypt "$recipient" > "$dest/before.json.age"
+    # Keep pg_export_snapshot() alive in a separate session for the entire dump.
+    point="${3:-$dest/restore-point.json}"
+    coproc EXPORTER { stack exec -T web atlas-audit checkpoint --snapshot; }
+    exporter_pid="$EXPORTER_PID"
+    reader="${EXPORTER[0]}"
+    writer="${EXPORTER[1]}"
+    read -r -u "$reader" snapshot
+    [[ "$snapshot" =~ ^[A-Fa-f0-9]+-[A-Fa-f0-9]+-[A-Fa-f0-9]+$ ]]
+    read -r -u "$reader" checkpoint
+    stack exec -T db pg_dump --snapshot="$snapshot" --no-owner --no-acl -U atlas_owner -d atlas -Fc \
+        | service_tool encrypt "$recipient" > "$dest/atlas.dump.age"
+    printf 'done\n' >&"$writer"
+    wait "$exporter_pid"
+    (set -o noclobber; printf '%s\n' "$checkpoint" > "$point")
+    operator backup-keys "$recipient" </dev/null > "$dest/private.json.age"
+    stack exec -T web atlas-audit doctor | service_tool encrypt "$recipient" > "$dest/after.json.age"
+    (cd "$dest" && manifest atlas.dump.age private.json.age before.json.age after.json.age > SHA256SUMS)
+    service_tool sign "$recipient" < "$dest/SHA256SUMS" > "$dest/manifest.json"
+    printf 'Encrypted backup complete. Retain the verification key, checkpoint and age identity separately.\n'
+    ;;
+  verify-backup)
+    verify_backup "${1:?Provide the backup directory}" "${2:?Provide the pinned public key PEM file}"
+    ;;
+  restore)
+    src="${1:?Choose a trusted backup directory}"
+    identity="${2:?Provide the private recovery identity file}"
+    public="${3:?Provide the pinned public key PEM file}"
+    if [[ ! -f "$identity" || -L "$identity" ]]; then
+        echo "Use a protected regular file for the age identity." >&2
+        exit 2
+    fi
+    permissions="$(stat -c '%a' -- "$identity" 2>/dev/null || stat -f '%Lp' "$identity")"
+    if [[ "$permissions" != 400 && "$permissions" != 600 ]]; then
+        echo "Restrict the private recovery identity to mode 0400 or 0600." >&2
+        exit 2
+    fi
+    existing="$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}')"
+    if [[ -n "$existing" ]]; then
+        echo "Restore requires a new ATLAS_STACK with no existing volumes." >&2
+        exit 2
+    fi
+    verify_backup "$src" "$public"
+    # Prove access to the encrypted keys before allocating any recovery volumes.
+    decrypt_file "$identity" "$src/private.json.age" >/dev/null
+    operator prepare
+    start_database
+    decrypt_file "$identity" "$src/atlas.dump.age" \
+        | stack exec -T db pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U atlas_owner -d atlas
+    decrypt_file "$identity" "$src/private.json.age" | operator restore-keys
+    stack run --rm -T --no-deps web doctor
+    printf 'Restored into %s under quarantine. Reconcile the backup and run accept-restore before starting.\n' "$project"
+    ;;
+  *)
+    cat <<'HELP'
+ATLAS Audit operator commands
+  load                              Load verified images from an offline release
+  build                             Build the image from source with uv
+  install --username NAME           Initialize a clean installation, optionally with --example
+  account add --username NAME       Provision an additional account
+  account password --username NAME  Reset a password and invalidate active sessions
+  account disable --username NAME   Remove account and API access
+  account bind --username NAME --subject SUBJECT
+  oidc-secret                       Store a confidential client secret from stdin
+  oidc-ca                           Set a PEM trust bundle for a private OIDC provider from stdin
+  trust-seller --fingerprint ID     Pin independently verified seller public key from stdin
+  doctor [--quick]                  Verify data integrity and readiness
+  public-key                        Print the PEM verification key
+  recovery-check                    Verify restored data while the web service is stopped
+  recovery-key NEW_FILE             Write a private age identity and display its public recipient
+  production-check                  Inspect runtime settings and emit a signed readiness report
+  lock-production --ticket ID [--replace DIGEST]  Pin settings from a signed report on stdin
+  checkpoint                        Print the current signed installation checkpoint
+  backup NEW_DIRECTORY RECIPIENT [CHECKPOINT_FILE]  Create an encrypted backup and matching checkpoint
+  accept-restore --ticket ID        Require independent checkpoint on stdin, revoke keys and pause releases
+  verify-backup DIRECTORY KEY_PEM   Verify the signature against the pinned installation key
+  restore DIRECTORY IDENTITY KEY_PEM  Restore to a new stack only, with the web stopped
+  prune --workspace SLUG [--apply]  Preview or remove expired private inputs
+  cleanup                           Clear expired sessions and request counters
+  start | stop | status | logs | migrate
+HELP
+    if [[ "$command" != "help" ]]; then exit 2; fi
+    ;;
+esac

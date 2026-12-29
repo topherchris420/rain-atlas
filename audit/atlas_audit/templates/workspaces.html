@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Workspaces{% endblock %}
+{% block content %}
+<div class="heading"><div><h1>Workspaces</h1><p>Choose where to review builds and agent decisions.</p></div></div>
+<div class="two">
+<section class="card"><div class="card-head"><h2>Your workspaces</h2></div>
+{% for m in spaces %}<a class="rowlink" href="{% url 'overview' m.workspace.slug %}"><span class="monogram">{{ m.workspace.name|initials }}</span><span class="grow"><strong>{{ m.workspace.name }}</strong><small>{{ m.workspace.slug }} · {{ m.get_role_display }}</small></span>{% if m.workspace.demo %}<span class="demo-tag">Practice</span>{% endif %}{% icon 'right' %}</a>
+{% empty %}<div class="empty">You have no memberships yet. Ask an owner to add your username.</div>{% endfor %}</section>
+{% if user.is_staff %}<section class="card pad" id="new"><h2>Create a workspace</h2><p>Start with an empty event log. You’ll be the first owner.</p>
+<form class="fields" method="post">{% csrf_token %}
+<label>Workspace name<input required maxlength="80" name="name" placeholder="Acme Risk"></label>
+<label>Workspace ID<input name="slug" required minlength="2" maxlength="52" pattern="[a-z][a-z0-9\-]{1,51}" placeholder="acme-risk" spellcheck="false"><small>Start with a lowercase letter. Use lowercase letters, digits and hyphens. This ID is permanent.</small></label>
+<button class="primary">{% icon "plus" %} Create workspace</button>
+</form></section>{% endif %}
+</div>
+{% endblock %}

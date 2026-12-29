@@ -1,0 +1,11 @@
+{
+  "schema": "atlas.audit/intake/v1",
+  "case": "Ticket",
+  "action": "Route",
+  "evidence": "Article",
+  "actions": {
+    "Hand to person": "escalate",
+    "Open a ticket": "open_ticket",
+    "Send update": "send_update"
+  }
+}

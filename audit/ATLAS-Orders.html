@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-J8bOZTquJ5v3nBJwyaEIaSMXCgYGo1emzMjYH1hVauQ='; script-src 'sha256-VwvyEPsKJNcivKN5LklfwzWcCxd41vehyhI4Sj527mo='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Prepare a service order · ATLAS Audit</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#183236;background:#f4f7f6;font:15px/1.5 system-ui,-apple-system,sans-serif;--line:#d3dfdc;--muted:#486369;--green:#076855}
+body,h1,h2,p,dl,dd{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1100px,92%);margin:auto}
+header{background:#10292c;color:white}
+.bar,.brand,.buttons,.row,.agree,.pair{display:flex;align-items:center;gap:.65rem}
+.bar,.row,.pair{justify-content:space-between;flex-wrap:wrap}
+header .wrap{padding:1.15rem 0}
+.brand{gap:.36rem;color:#c5e3da}
+.brand b{color:white;font-size:1.22rem;letter-spacing:.07em}
+.brand svg{margin-right:.24rem}
+.channel{display:flex;align-items:center;gap:.6rem;color:#e9f8f1;font-size:.87rem}
+.channel:before{content:"";width:8px;height:8px;border-radius:50%;background:#bfea7b}
+h1{font-size:clamp(1.95rem,5vw,2.5rem);line-height:1.16;letter-spacing:-.045em;margin:.4rem 0 .75rem}
+h2{font-size:1.17rem;letter-spacing:-.022em}
+p,small,footer,dt{color:var(--muted)}
+.eyebrow{color:var(--green);font-size:.76rem;font-weight:720;letter-spacing:.13em}
+.intro{margin:2.6rem 0 1.6rem}
+.intro p{max-width:740px}
+form{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:1.4rem}
+.fields{display:grid;gap:1.3rem;min-width:0}
+section,aside{background:white;border:1px solid var(--line);border-radius:14px;padding:1.5rem;min-width:0;box-shadow:0 2px 2px #10292c04}
+section{display:grid;gap:1rem}
+section>p{margin-top:-.6rem;font-size:.93rem}
+aside{position:sticky;top:1.2rem}
+label{display:grid;gap:.4rem;color:#254348;font-size:.9rem;font-weight:610;min-width:0}
+input,select,button{font:inherit;color:inherit;min-width:0}
+input,select{width:100%;border-radius:8px;padding:.69rem .76rem;border:1px solid #a7bcb9;background:white;font-size:.95rem;font-weight:400;min-height:43px}
+input:focus,select:focus{border-color:var(--green)}
+input:invalid:not(:focus):not(:placeholder-shown)[aria-invalid=true]{border-color:#a42e22}
+input[type=file]{font-size:.87rem;padding:.57rem;border-style:dashed}
+input[type=file]::file-selector-button{font:inherit;font-weight:590;padding:.4rem .65rem;border:0;color:#12594d;background:#e7f3ef;border-radius:5px;margin-right:.6rem}
+input[type=checkbox]{accent-color:var(--green);width:1.2rem;min-width:1.2rem;height:1.2rem;min-height:0;margin:0}
+:focus-visible{outline:3px solid #076bab;outline-offset:3px}
+.pair{align-items:flex-start;gap:1rem}
+.pair label{flex:1 1 12rem}
+#meter{display:grid;gap:1rem}
+#identity-status{font-size:.88rem;margin-top:-.35rem}
+.good{color:#07624e}
+.bad{color:#982b20}
+#live-check{background:#fff4db;padding:1rem;border-radius:8px;color:#714305}
+.tag{padding:.32rem .6rem;border-radius:6px;background:#e8f0f8;color:#264f71;font-weight:640;font-size:.8rem}
+.tag.live{color:#83470b;background:#fff0ce}
+.total{padding:1.16rem;background:#edf6f2;border-radius:9px;margin:1.25rem 0}
+.total b{display:block;color:#0f453c;letter-spacing:-.03em;font-variant-numeric:tabular-nums;font-size:1.9rem;overflow-wrap:anywhere}
+.total span{color:#375e55;font-size:.88rem}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);gap:.75rem .8rem;font-size:.9rem}
+dd{text-align:right;font-weight:610;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tip,#status{font-size:.89rem;margin:1.1rem 0}
+#status:empty{display:none}
+.buttons{border-top:1px solid var(--line);padding-top:1.15rem;flex-wrap:wrap}
+button{border-radius:8px;background:white;border:1px solid #c1d1ce;padding:.7rem .95rem;font-weight:640;font-size:.91rem;cursor:pointer}
+button:hover{background:#e7f3ee}
+button.primary{background:var(--green);border-color:var(--green);color:white;flex:1}
+button.primary:hover{background:#085446}
+button:disabled{opacity:.7;cursor:wait}
+#next{font-size:.89rem}
+code{display:block;padding:.85rem;background:#eff5f4;border-radius:7px;font-size:.87rem;color:#234842;margin:.73rem 0;overflow-wrap:anywhere;user-select:all}
+footer{padding:1rem 0 2rem;border-top:1px solid var(--line);font-size:.83rem}
+footer.wrap{margin-top:2rem}
+@media(max-width:860px){form{grid-template-columns:1fr}aside{position:static}}
+@media(max-width:500px){section,aside{padding:1.1rem}.channel{font-size:.77rem}.brand b{font-size:1.08rem}.brand svg{width:24px}.intro{margin-top:1.8rem}}
+</style>
+</head><body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="32" height="30" viewBox="0 0 32 30" aria-hidden="true"><path fill="#c3ef7e" d="M0 29 16 1l3.3 5.8L6.7 29zm32 0h-6.8L17.4 15l3.4-5.9z"/><path fill="#6dd4bd" d="M10 29h12l-6-10.7z"/></svg><b>ATLAS</b> Audit</div>
+<span class="channel">Offline seller tool</span></div></header>
+<main class="wrap">
+<div class="intro"><div class="eyebrow">SERVICE AGREEMENTS</div>
+<h1>Prepare a service order</h1>
+<p>Enter the terms agreed with the buyer. This tool checks the installation key and saves an unsigned order on this device. It never contacts Stripe or handles payment credentials.</p></div>
+<noscript>Enable JavaScript in a trusted copy of this tool or follow BILLING.md to prepare the order manually.</noscript>
+<form id="order" autocomplete="off" novalidate>
+<div class="fields">
+<section>
+<h2>Customer installation</h2>
+<p>Copy the workspace UUID and public key ID from the buyer’s Usage page. Obtain the buyer’s public PEM through a separate trusted channel.</p>
+<label>Workspace UUID<input required id="workspace" minlength="36" maxlength="36" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+<label>Public key ID<input required id="key" minlength="71" maxlength="71" autocapitalize="off" spellcheck="false" placeholder="sha256:…"></label>
+<label>Installation public key (.pem)<input required id="pem" type="file" accept=".pem" aria-describedby="identity-status"></label>
+<p id="identity-status" role="status">Select a public key only. Keep private keys outside this form.</p>
+<div class="pair">
+<label>Stripe customer ID<input required id="customer" maxlength="64" autocapitalize="off" spellcheck="false" placeholder="cus_…"></label>
+<label>Purchase order ID<input required id="purchase" maxlength="64" autocapitalize="off" spellcheck="false"></label>
+</div>
+</section>
+<section>
+<h2>Agreed terms</h2>
+<p>All amounts are in USD. Start and end months are inclusive.</p>
+<div class="pair">
+<label>Pricing<select id="plan"><option value="fixed">Fixed monthly fee</option><option value="metered">Base fee plus usage</option></select></label>
+<label id="mode-label">Offer mode<select id="mode"><option value="test">Test</option><option value="live">Live</option></select></label>
+</div>
+<div class="pair"><label>Start month<input id="start" type="month" min="2000-01" max="2099-12" placeholder="YYYY-MM" required></label>
+<label>End month<input id="end" type="month" min="2000-01" max="2099-12" placeholder="YYYY-MM" required></label></div>
+<label>Monthly base fee (USD)<input id="base" inputmode="decimal" autocomplete="off" required placeholder="Enter amount"></label>
+<div id="meter" hidden>
+<div class="pair"><label>Units included per month<input id="included" inputmode="numeric" required></label>
+<label>Price per extra unit (USD)<input id="rate" inputmode="decimal" required></label></div>
+<label>Monthly cap (USD)<input id="cap" inputmode="decimal" required></label>
+<label>Estimated monthly units <input id="forecast" inputmode="numeric" placeholder="Optional"></label>
+<p class="tip">The estimate stays here. Actual charges use the customer’s signed statement for a closed month. Select Stripe test or live mode later on the seller workstation.</p>
+</div>
+<label class="agree" id="live-check" hidden><input type="checkbox" id="confirm">I checked the live order, customer account and agreed fee. Signing a live offer requires a separate command.</label>
+</section>
+</div>
+<aside aria-label="Order preview">
+<div class="row"><h2>Order preview</h2><span class="tag" id="badge">Test mode</span></div>
+<div class="total" aria-live="polite"><span id="amount-label">Monthly fee</span><b id="amount">—</b><span id="cost-note">Enter an agreed fee to preview the cost.</span></div>
+<dl><dt>Customer</dt><dd id="preview-customer">—</dd><dt>Purchase order</dt><dd id="preview-purchase">—</dd><dt>Service period</dt><dd id="term">—</dd>
+<dt>Base fee</dt><dd id="subtotal">—</dd><dt id="extra-label">Usage estimate</dt><dd id="extra">—</dd><dt id="cap-label">Monthly cap</dt><dd id="limit">—</dd></dl>
+<p class="tip">Check the customer ID in Stripe before signing. Anyone who can read the downloaded file can see these terms.</p>
+<div class="buttons"><button class="primary" id="save" type="submit">Save order JSON</button><button type="reset">Clear</button></div>
+<p id="status" role="status"></p>
+<div id="next" hidden><h3>On the seller workstation</h3><p id="instructions"></p><code id="command"></code><p>Confirm the file names and run the command in a private directory. Keep the seller’s private key and Stripe credentials on the seller workstation.</p></div>
+</aside>
+</form>
+</main>
+<footer class="wrap bar"><span>Vers3Dynamics &nbsp; / &nbsp; ATLAS Audit</span><span>Local calculation &nbsp; · &nbsp; No payment initiated</span></footer>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const value = id => $(id).value.trim();
+  const text = (id, content) => { $(id).textContent = content; };
+  const money = cents => cents === null ? "—" :
+    "$" + Math.floor(cents / 100).toLocaleString("en-US") + "." + String(cents % 100).padStart(2,"0");
+  const whole = s => /^(?:0|[1-9][0-9]{0,7})$/.test(s) ? Number(s) : null;
+  const month = s => /^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(s);
+  function cents(s) {
+    const match = /^(0|[1-9][0-9]{0,5})(?:\.([0-9]{1,2}))?$/.exec(s);
+    return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2,"0")) : null;
+  }
+  function terms() {
+    const fixed = value("plan") === "fixed";
+    const live = fixed && value("mode") === "live";
+    const base = cents(value("base"));
+    const included = whole(value("included")), rate = cents(value("rate")), cap = cents(value("cap"));
+    const estimated = whole(value("forecast"));
+    const valid = base !== null && (fixed ? base > 0 :
+      included !== null && rate !== null && cap !== null && cap > 0 && cap >= base);
+    let extra = null, total = null, capped = false;
+    if (fixed && valid) total = base;
+    if (!fixed && valid && estimated !== null) {
+      const charge = BigInt(Math.max(estimated-included,0)) * BigInt(rate);
+      capped = charge > BigInt(cap - base);
+      extra = capped ? cap - base : Number(charge);
+      total = base + extra;
+    }
+    return {fixed,live,base,included,rate,cap,extra,total,capped,estimated};
+  }
+  function preview() {
+    const {fixed,live,base,cap,extra,total,capped}=terms();
+    for (const id of ["meter","extra-label","extra","cap-label","limit"]) $(id).hidden = fixed;
+    $("mode-label").hidden = !fixed;
+    $("live-check").hidden = !live;
+    $("badge").classList.toggle("live",live);
+    text("badge",fixed ? (live ? "Live offer" : "Test mode") : "Metered");
+    text("amount-label",fixed ? "Monthly fee" : "Estimated monthly subtotal");
+    text("amount",money(total));
+    text("cost-note",fixed ? (total === null ? "Enter an agreed fee to preview the cost." : "Fixed fee for each month of service.") :
+      total === null ? "Enter the rates and estimated units to preview the cost." :
+      capped ? "The monthly cap limits this estimate." : "Includes the estimated usage above the allowance.");
+    text("preview-customer",value("customer") || "—");
+    text("preview-purchase",value("purchase") || "—");
+    const start=value("start"), end=value("end");
+    text("term",month(start) && month(end) && start<=end ? start+" – "+end : "—");
+    text("subtotal",money(base));
+    text("extra",money(extra));
+    text("limit",money(cap));
+    text("status","");
+    $("next").hidden=true;
+  }
+  function status(id,message,good=false) {
+    $(id).className=good ? "good" : "bad";
+    text(id,message);
+  }
+  let keyRead = 0, fingerprint = "";
+  function keyStatus() {
+    if (!fingerprint) return;
+    if (!value("key")) {
+      $("identity-status").className="";
+      text("identity-status","Public key loaded. Supply the buyer’s independently confirmed public key ID.");
+    } else if (value("key") === fingerprint) {
+      status("identity-status","Public key matches the supplied installation key ID.",true);
+    } else {
+      status("identity-status","Public key mismatch. Confirm the installation with the buyer.");
+    }
+  }
+  async function inspectKey() {
+    const task=++keyRead;
+    fingerprint="";
+    $("identity-status").className="";
+    const file=$("pem").files[0];
+    if (!file) {text("identity-status","Choose the buyer’s installation public key.");return;}
+    text("identity-status","Checking public key…");
+    try {
+      if (!file.size || file.size>16384) throw new Error();
+      const match=/^-----BEGIN PUBLIC KEY-----\s+([A-Za-z0-9+/=\r\n]+)\s+-----END PUBLIC KEY-----$/.exec((await file.text()).trim());
+      if (!match) throw new Error();
+      const raw=Uint8Array.from(atob(match[1].replace(/\s/g,"")),c=>c.charCodeAt(0));
+      const key=await crypto.subtle.importKey("spki",raw,{name:"Ed25519"},true,["verify"]);
+      const bytes=await crypto.subtle.exportKey("raw",key);
+      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+      if (task!==keyRead) return;
+      fingerprint="sha256:"+Array.from(hash,x=>x.toString(16).padStart(2,"0")).join("");
+      keyStatus();
+    } catch {
+      if (task===keyRead) status("identity-status","Choose an Ed25519 public PEM in a current browser. Never supply a private key.");
+    }
+  }
+  function requireField(valid,id,message) {
+    if (!valid) {
+      $(id).setAttribute("aria-invalid","true");
+      $(id).focus();
+      throw new Error(message);
+    }
+  }
+  function buildOrder() {
+    const {fixed,live,base,included,rate,cap,estimated}=terms();
+    const workspace=value("workspace"), key=value("key"),customer=value("customer"), purchase_order=value("purchase");
+    const start=value("start"),end=value("end");
+    requireField(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(workspace),"workspace","Enter the workspace UUID from Usage.");
+    requireField(/^sha256:[0-9a-f]{64}$/.test(key),"key","Paste the complete public key ID including the sha256 prefix.");
+    requireField(fingerprint && fingerprint===key,"pem","Verify the buyer’s public PEM and key ID before saving.");
+    requireField(/^cus_[A-Za-z0-9]{1,60}$/.test(customer),"customer","Enter the existing Stripe customer ID for this agreement.");
+    requireField(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(purchase_order),"purchase","Use a purchase order ID up to 64 characters. Start with a letter or digit and use only letters, digits, periods, hyphens or underscores.");
+    requireField(month(start),"start","Supply a start month between 2000-01 and 2099-12.");
+    requireField(month(end) && start<=end,"end","Supply a valid final month on or after the start month.");
+    requireField(base!==null && (!fixed || base>0),"base","Use a USD fee up to 999,999.99 with at most two decimals and no commas. Fixed fees must be positive.");
+    const data={customer,purchase_order,workspace,key,start,end,currency:"USD",monthly_cents:base};
+    if (fixed) {
+      requireField(!live || $("confirm").checked,"confirm","Confirm the live terms before saving.");
+      return {schema:"atlas.audit/service-order/v1",...data,live};
+    }
+    requireField(included!==null,"included","Use 0 to 99,999,999 included units, without commas.");
+    requireField(rate!==null,"rate","Enter the per-unit USD amount to the nearest cent.");
+    requireField(cap!==null && cap>=base && cap>0,"cap","Use a positive monthly cap covering at least the base fee.");
+    requireField(!value("forecast") || estimated!==null,"forecast","Use a whole number of estimated units or leave the field empty.");
+    return {schema:"atlas.audit/order/v1",...data,included_units:included,unit_cents:rate,monthly_cap_cents:cap};
+  }
+  $("order").addEventListener("submit",event=>{
+    event.preventDefault();
+    preview();
+    let data;
+    try {data=buildOrder();} catch(error) {status("status",error.message);return;}
+    const fixed="live" in data, name=fixed ? "service-order.json" : "metered-order.json";
+    const download=document.createElement("a");
+    download.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
+    download.download=name;
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(()=>URL.revokeObjectURL(download.href),5000);
+    status("status","Prepared "+name+". No offer was signed or invoice created.",true);
+    text("instructions",fixed ? "Review the downloaded terms, then sign the offer with your separate seller identity." :
+      "After the UTC month closes, get the signed usage statement and calculate the subtotal.");
+    text("command",fixed ?
+      "atlas-audit offer --public-key atlas-public.pem --order service-order.json --notice-key merchant/seller.pem --out offer.json"+(data.live ? " --live" : "") :
+      "atlas-audit invoice --public-key atlas-public.pem --order metered-order.json --usage usage.json");
+    $("next").hidden=false;
+  });
+  $("order").addEventListener("input",event=>{
+    event.target.removeAttribute("aria-invalid");
+    if (event.target.id!=="confirm") $("confirm").checked=false;
+    if (event.target.id==="plan") $("mode").value="test";
+    if (event.target.id==="key") keyStatus();
+    preview();
+  });
+  $("pem").addEventListener("change",inspectKey);
+  $("order").addEventListener("reset",()=>{
+    ++keyRead;
+    fingerprint="";
+    for (const field of document.querySelectorAll("[aria-invalid]")) field.removeAttribute("aria-invalid");
+    $("identity-status").className="";
+    text("identity-status","Select a public key only. Keep private keys outside this form.");
+    // Native reset restores control values after the reset event is dispatched.
+    setTimeout(preview,0);
+  });
+  window.addEventListener("pageshow",()=>$("order").reset());
+})();
+</script>
+</body></html>
