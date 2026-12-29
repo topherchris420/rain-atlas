@@ -171,6 +171,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 nav[aria-label="Report sections"]{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
 nav a:focus-visible,h2[tabindex="-1"]:focus{outline:3px solid var(--accent);outline-offset:3px}
 nav[aria-label="Queue sources"]{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}h3[tabindex="-1"]:focus{outline:3px solid var(--accent);outline-offset:3px}
+nav[aria-label="Report sections"] a,nav[aria-label="Queue sources"] a,.record-links a{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+nav[aria-label="Report sections"] a:hover,nav[aria-label="Queue sources"] a:hover,.record-links a:hover{background:#edf2ff}
+a[href^="#queue-"][href$="-index"]{display:inline-block;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#173878;font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}a[href^="#queue-"][href$="-index"]:hover{background:#edf2ff}a[href^="#queue-"][href$="-index"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
 <h1>Review workshop</h1>
