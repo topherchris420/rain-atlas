@@ -163,7 +163,13 @@ def snapshot(ledger: Ledger, registry: Registry | None = None) -> dict:
     }
 
 
-def export(ledger_path: Path, destination: Path, *, registry: Registry | None = None) -> Path:
+def export(
+    ledger_path: Path,
+    destination: Path,
+    *,
+    registry: Registry | None = None,
+    release_evidence: Path | None = None,
+) -> Path:
     """Write a new directory containing a self-contained HTML review view."""
     ledger_path, destination = Path(ledger_path).resolve(), Path(destination).resolve()
     if not (ledger_path / "log.jsonl").is_file():
@@ -193,6 +199,35 @@ def export(ledger_path: Path, destination: Path, *, registry: Registry | None = 
                 }
             )
     data["figures"] = figures
+    if release_evidence is not None:
+        from .releases import release_board
+
+        data["release_board"] = release_board(release_evidence)
+    return _write_view(data, destination, "review-data.json")
+
+
+def export_release(evidence: Path, destination: Path) -> Path:
+    """Export a standalone release replay using the Observatory viewer."""
+    from .releases import release_board
+
+    board = release_board(evidence)
+    data = {
+        "schema": "atlas.observatory/v1",
+        "records": [],
+        "skills": [],
+        "figures": [],
+        "source_head": None,
+        "snapshot_at": None,
+        "integrity": "Historical replay from saved release evidence",
+        "authenticity": "Not a live GitHub status or merge authorization.",
+        "privacy": "No network requests until you deliberately open a source link.",
+        "release_board": board,
+        "initial_view": "release",
+    }
+    return _write_view(data, destination, "release-board.json")
+
+
+def _write_view(data: dict, destination: Path, json_name: str) -> Path:
     directory = Path(__file__).parent
     js = (directory / "viewer.js").read_text(encoding="utf-8")
     css = (directory / "viewer.css").read_text(encoding="utf-8")
@@ -217,7 +252,12 @@ def export(ledger_path: Path, destination: Path, *, registry: Registry | None = 
     html = re.sub(r"\{\{(CSP|CSS|DATA|JS)\}\}", lambda match: substitutions[match[1]], template)
     destination.mkdir(parents=True, exist_ok=False)
     (destination / "index.html").write_text(html, encoding="utf-8", newline="\n")
-    (destination / "review-data.json").write_text(
-        json.dumps(data, indent=2, ensure_ascii=True) + "\n", encoding="utf-8", newline="\n"
+    (destination / json_name).write_text(
+        json.dumps(
+            data["release_board"] if json_name == "release-board.json" else data, indent=2, ensure_ascii=True
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     return destination / "index.html"

@@ -140,11 +140,82 @@ function compose(view) {
   form.addEventListener("submit",e=>{e.preventDefault();const fd=new FormData(form), selected=fd.getAll("skill");result.replaceChildren();if(!selected.length){add(result,el("p","Select at least one method."));return;}
     const proposal={schema:"atlas.proposal/v1",action:"propose_experiment",generation:"human",question:fd.get("question"),hypothesis:fd.get("hypothesis"),null_hypothesis:fd.get("null_hypothesis"),controls:fd.get("controls"),criteria:fd.get("criteria"),skills:selected.map(name=>{const s=atlas.skills.find(s=>s.name===name);return {name:s.name,version:s.version,content_hash:s.content_hash};}),budget:{max_runs:Number(fd.get("max_runs")),max_seconds:Number(fd.get("max_seconds"))},approval_required:true};add(result,el("p","Proposal prepared. No execution or approval has occurred."),linkDownload("Download proposal · JSON","atlas-proposal.json",proposal));});add(view,form);
 }
+let releaseIndex = 0;
+const release = atlas.release_board;
+if (release) {
+  releaseIndex = release.snapshots.length - 1;
+  labels.release = ["07 / RELEASE EVIDENCE", "What made it ready?", "Replay the evidence behind a release decision. This is a saved record, not live CI."];
+  const nav = document.querySelector("nav");
+  const link = add(el("a", "07 "), el("span", "Release evidence"));
+  link.href = "#release";
+  if (atlas.initial_view === "release") nav.replaceChildren(link);
+  else nav.append(link);
+}
+function sourceLink(text, url) {
+  const a = el("a", text);
+  a.href = url;
+  return a;
+}
+function releaseView(view) {
+  const selector = el("select");
+  selector.id = "release-snapshot";
+  release.snapshots.forEach((item, i) => add(selector, new Option(item.label, i)));
+  selector.value = String(releaseIndex);
+  selector.addEventListener("change", () => {
+    releaseIndex = Number(selector.value);
+    render();
+    $("release-snapshot").focus();
+  });
+  const label = el("label", "Recorded revision");
+  label.htmlFor = selector.id;
+  const selected = release.snapshots[releaseIndex];
+  const headline = {ready: "Ready in this replay", blocked: "Blocked in this replay", unknown: "Not enough evidence"};
+  const hero = panel(headline[selected.verdict]);
+  hero.classList.add("release-summary", selected.verdict);
+  const passed = selected.checks.filter(c => c.state === "passed").length;
+  add(hero, el("p", selected.note), el("p", `${passed} of ${selected.checks.length} declared checks passed.`),
+    el("p", "PR head " + selected.head + " · target base " + selected.base, "hash"),
+    sourceLink("Open pull request #" + release.pull_request, release.url), el("br"),
+    sourceLink("Open recorded GitHub run", selected.run_url));
+  const checks = panel("Check evidence");
+  selected.checks.forEach(check => {
+    const state = {passed: "Passed", failed: "Failed", unknown: "Not verified"};
+    const row = add(el("div", null, "row"), tag(check.state), el("p", state[check.state] + " · " + check.name),
+      el("small", check.reason));
+    if (check.url) add(row, el("br"), sourceLink("Open check", check.url));
+    add(checks, row);
+  });
+  const limits = panel("What CI didn't establish");
+  if (release.lesson) {
+    const handoff = panel("Carry into the next release");
+    add(handoff, el("p", release.lesson));
+    if (selected.changes?.length) {
+      const status = {passed: "Passed", failed: "Failed", unknown: "Not verified"};
+      const list = el("ul");
+      selected.changes.forEach(c => add(list, el("li", c.name + ": " + status[c.before] + " → " + status[c.after])));
+      add(handoff, el("p", "What changed since the prior recorded revision:"), list);
+    }
+    add(limits, handoff);
+  }
+  add(limits, el("p", "Release readiness is not scientific validation. This board does not check live branch protection, reviews, or merge permission."),
+    el("p", "Lop Nur pin: " + release.pin.before.slice(0, 7) + " → " + release.pin.after.slice(0, 7), "hash"),
+    el("p", release.portfolio.uncheckable.length + " Lop Nur claims remain uncheckable by ATLAS in the final portfolio snapshot."),
+    sourceLink("Read the pinned portfolio ledger", release.portfolio.source_url));
+  const list = el("ul");
+  release.portfolio.uncheckable.forEach(claim => add(list, el("li", claim.id + ": " + claim.detail)));
+  add(limits, list);
+  add(view, add(el("div", null, "release-picker"), label, selector), hero,
+    add(el("div", null, "grid"), checks, limits),
+    linkDownload("Download release replay · JSON", "atlas-release-board.json", release));
+}
 function render() {
-  const page=location.hash.slice(1) in labels?location.hash.slice(1):"observatory";
+  const hash = location.hash.slice(1);
+  const page = atlas.initial_view === "release" ? "release" :
+    Object.hasOwn(labels, hash) ? hash : "observatory";
+  document.querySelector(".toolbar").hidden = page === "release";
   const [number,title,subtitle]=labels[page];$("section-number").textContent=number;$("title").textContent=title;$("subtitle").textContent=subtitle;
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("active",a.hash==="#"+page);if(a.hash==="#"+page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
-  const view=$("view");view.replaceChildren();({observatory,evidence,timeline,skills,reports,compose})[page](view,records());
+  const view=$("view");view.replaceChildren();({observatory,evidence,timeline,skills,reports,compose,release:releaseView})[page](view,records());
 }
 add($("experiment"),new Option("All recorded experiments",""));all.filter(r=>r.kind==="preregistration").forEach(r=>add($("experiment"),new Option(r.data.title+" · "+r.id.slice(7,15),r.id)));
 $("integrity").textContent=atlas.integrity+" · "+atlas.authenticity+" Snapshot: "+(atlas.snapshot_at||"empty");
