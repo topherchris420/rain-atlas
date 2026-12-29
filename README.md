@@ -1,6 +1,6 @@
 # R.A.I.N. ATLAS
 
-**Evidence deserves a second look.**
+<p align="center"><strong>Evidence deserves a second look.</strong></p>
 
 **R.A.I.N.** stands for **Recursive Architecture of Intelligent Nexus**.
 
@@ -8,7 +8,11 @@ A model update can fix two mistakes and introduce two more without changing its 
 
 R.A.I.N. ATLAS is an **open-source, local-first research and review workbench** from [Vers3Dynamics](https://vers3dynamics.com). Inspect the individual cases behind a score, follow a scientific claim to the experiment that produced it, and preserve the challenges and human decisions that follow. Its **BLACK GLASS** subsystem applies the same discipline to offline firmware inspection.
 
-**[Try the five-minute offline review](docs/RELEASE_REVIEW.md#try-it-in-five-minutes) · [Explore ATLAS Audit](audit/README.md) · [Download v0.1.0](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)**
+<p align="center">
+  <a href="docs/RELEASE_REVIEW.md#try-it-in-five-minutes"><strong>Try the five-minute offline review</strong></a> ·
+  <a href="audit/README.md">Explore ATLAS Audit</a> ·
+  <a href="https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0">Download v0.1.0</a>
+</p>
 
 | Start here | What you can explore |
 | --- | --- |
@@ -18,12 +22,21 @@ R.A.I.N. ATLAS is an **open-source, local-first research and review workbench** 
 
 The offline reviewer checks supplied records, not their real-world truth. A human decides whether to proceed; scripted examples do not establish customer value, source authenticity or production assurance.
 
+<p align="center">
+  <a href="docs/demonstration/"><img src="docs/demonstration/evidence-explorer.png" alt="Offline R.A.I.N. ATLAS observatory showing a challenged synchronization claim, its evidence, reproduction and verdict" width="1000"></a><br>
+  <sub>Actual offline observatory screenshot, not a product mockup. Clone or download the repository, then open <code>docs/demonstration/index.html</code> locally.</sub>
+</p>
+
+[Recorded demonstration](docs/demonstration/) · [Replay a release decision](docs/demonstration/release-board/): see how ATLAS PR #30 went from a stale-ledger failure to nine passing checks, without treating CI as scientific validation.
+
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/License-MIT-0b5d63)](LICENSE)
 [![GitHub release v0.1.0](https://img.shields.io/badge/Release-v0.1.0-0b5d63)](https://github.com/topherchris420/rain-atlas/releases/tag/v0.1.0)
 [![CI](https://github.com/topherchris420/rain-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/topherchris420/rain-atlas/actions)
 
 **[Run an autonomous investigation](#autonomous-research)** · **[Explore Physical Scientist](#atlas-physical-scientist)** · **[Run an experiment](#run-your-first-experiment)** · **[Investigate firmware](#black-glass-firmware-intelligence)** · **[Inspect recorded evidence](#recorded-experiments)** · **[Browse the methods](#31-executable-scientific-skills)** · **[Understand the limits](#what-is-implemented-and-what-is-not)**
+
+## Choose your workflow
 
 ### Install ATLAS Audit for a team
 
@@ -108,12 +121,6 @@ is refused. A reused expectation can accept that old bundle again. This is not
 a release gate, proof of runner behavior, source authentication, or real-world
 freshness. Use the documented demo from a current source checkout, not the v0.1.0
 wheel. No customer savings or hardware results are established.
-
-![Offline R.A.I.N. ATLAS observatory showing a challenged synchronization claim, its evidence, reproduction and verdict](docs/demonstration/evidence-explorer.png)
-
-*This is a screenshot of the actual offline observatory, not a product mockup. The [recorded demonstration](docs/demonstration/) is a standalone HTML review snapshot: clone or download the repository, then open `docs/demonstration/index.html` locally.*
-
-[Replay a release decision](docs/demonstration/release-board/): see how ATLAS PR #30 went from a stale-ledger failure to nine passing checks, without treating CI as scientific validation.
 
 
 **Run the integrated demonstrations:**
