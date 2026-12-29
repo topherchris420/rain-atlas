@@ -11,11 +11,20 @@ class LauncherTests(unittest.TestCase):
         a = str(FIXTURES / "atlas-synthetic-paired.csv")
         e = str(FIXTURES / "eaiv-synthetic-comparison.json")
         with tempfile.TemporaryDirectory() as d:
-            out = str(Path(d) / "review.html")
+            folder = Path(d) / "case café"
+            folder.mkdir()
+            atlas = folder / "atlas input.csv"
+            eaiv = folder / "eaiv input.json"
+            atlas.write_bytes(Path(a).read_bytes())
+            eaiv.write_bytes(Path(e).read_bytes())
+            a, e = str(atlas), str(eaiv)
+            out = str(folder / "review.html")
             ok, msg = launcher.generate(a, e, out, "1", "", True)
             self.assertTrue(ok, msg)
             html = Path(out).read_text(encoding="utf-8")
             self.assertIn("Synthetic demo label", html)
+            self.assertIn("ticket-05", html)
+            self.assertIn("tinym", html)
             ok, msg = launcher.generate(a, e, out, "1", "", False)
             self.assertFalse(ok)
             self.assertIn("HTML output", msg)
