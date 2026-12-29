@@ -86,7 +86,7 @@ class LauncherTests(unittest.TestCase):
     def test_bundled_demo_is_independent_and_never_overwrites(self):
         import os
         with tempfile.TemporaryDirectory() as d:
-            out = Path(d) / "demo.html"
+            out = Path(d) / "review demo café.html"
             previous = os.getcwd()
             try:
                 os.chdir(d)
