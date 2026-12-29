@@ -66,3 +66,27 @@ class ProducerExportTests(unittest.TestCase):
         for index, ticket in enumerate(("ticket-05", "ticket-06", "ticket-07", "ticket-09"), 1):
             record = doc.split(f'id="queue-atlas-record-{index}"', 1)[1].split("</article>", 1)[0]
             self.assertIn(ticket, record)
+    def test_eaiv_multi_status_export_in_preview(self):
+        root = pathlib.Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / "preview.html"
+            cmd = [sys.executable, str(root / "preview.py"), "--synthetic-demo",
+                   str(root / "fixtures" / "atlas-synthetic-paired.csv"),
+                   str(root / "fixtures" / "eaiv-statuses-e378223.json"), str(output)]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            doc = output.read_text(encoding="utf-8")
+            self.assertEqual(doc.count('id="queue-eaiv-record-1"'), 1)
+            self.assertNotIn('id="queue-eaiv-record-2"', doc)
+            record = doc.split('id="queue-eaiv-record-1"', 1)[1].split("</article>", 1)[0]
+            rows = (("Metric", "&quot;fps&quot;"), ("Baseline", "100.0"),
+                    ("Current", "50.0"), ("Percent change", "-50.0"),
+                    ("Status", "&quot;regressed&quot;"), ("Provenance", "&quot;simulated&quot;"))
+            for label, value in rows:
+                self.assertIn(f'<th scope="row">{label}</th><td>{value}</td>', record)
+            self.assertIn("EAIV labels across all changes (unverified): improved: 1; "
+                          "regressed: 1; unchanged: 0; informational: 1; added: 1; "
+                          "removed: 1; other / missing / non-object: 0.", doc)
+            issues = doc.split('id="reported-issues"', 1)[1].split('id="review-queue"', 1)[0]
+            self.assertIn("missing-metric", issues)
+            self.assertIn("tinyml.gone_ms has no finite numeric candidate value.", issues)

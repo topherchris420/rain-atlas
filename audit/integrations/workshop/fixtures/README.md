@@ -20,3 +20,15 @@ This is one producer-format compatibility check, not evidence of real hardware, 
 ## ATLAS demo smoke
 
 `test_producer_export.py` also runs this checkout's `python -m rain_atlas.cli review pair --demo`, then feeds its generated `private/changes.csv` and the unrelated EAIV sample to the preview. It checks the synthetic HOLD result and four selected ATLAS records. This is a current-demo format check, not evidence of a shared build, real customer use, or compatibility with every ATLAS version.
+
+## Multi-status EAIV sample
+
+`eaiv-statuses-e378223.json` was emitted at the same EAIV commit with the same helper and imports above. Its inputs are hypothetical and simulated. The recipe substitutes:
+
+```python
+baseline = _report({"mean_ms": 10.0, "fps": 100.0, "attempts": 1, "gone_ms": 1.0}, provenance="simulated")
+current = _report({"mean_ms": 5.0, "fps": 50.0, "attempts": 1, "new_ms": 1.0}, provenance="simulated")
+print(to_json(compare_runs(baseline, current)), end="")
+```
+
+`test_producer_export.py` checks the source-label totals, the fps regression queue record and the missing-metric issue when previewing this sample with an unrelated ATLAS fixture. This is a pinned format check, not evidence of a shared build, hardware, customer use or compatibility with every EAIV version.
