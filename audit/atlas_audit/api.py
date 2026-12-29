@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 
-from . import access, guarding, journal, proofs, reviews, rules
+from . import access, controls, guarding, journal, proofs, reviews, rules
 from .engine.review import contract
 from .middleware import budget, problem
 from .models import Event, Run, Workspace
@@ -173,6 +173,7 @@ def history(request, key, data):
 def metrics(request, key):
     with journal.locked(key.workspace_id) as ws:
         access.authorize(ws, key, set(), scope=access.Scope.OBSERVE)
+        limits = controls.counts(ws)
     snapshot = Event.objects.filter(workspace=ws, number__lte=ws.sequence)
     by_status = reviews.count_states(Run.objects.filter(workspace=ws, purged=None, suite__retired=None))
     lines = [
@@ -182,6 +183,9 @@ def metrics(request, key):
         "# HELP atlas_audit_units_total Metered cases and proposals.",
         "# TYPE atlas_audit_units_total counter",
         f"atlas_audit_units_total {snapshot.aggregate(n=Sum('units'))['n'] or 0}",
+        "# HELP atlas_audit_controls Active workspace controls by purpose.",
+        "# TYPE atlas_audit_controls gauge",
+        *(f'atlas_audit_controls{{purpose="{k}"}} {v}' for k, v in limits.items()),
         "# HELP atlas_audit_builds Active suite runs by current status.",
         "# TYPE atlas_audit_builds gauge",
     ]

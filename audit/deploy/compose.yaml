@@ -16,7 +16,7 @@ x-settings: &settings
   ATLAS_AUDIT_OIDC_ENDPOINT_ORIGINS: ${ATLAS_AUDIT_OIDC_ENDPOINT_ORIGINS:-}
   ATLAS_AUDIT_OIDC_ACR: ${ATLAS_AUDIT_OIDC_ACR:-}
 x-runtime: &runtime
-  image: ${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc1}
+  image: ${ATLAS_AUDIT_IMAGE:-vers3dynamics/atlas-audit:0.2.0rc2}
   pull_policy: never
   user: "10001:10001"
   read_only: true

@@ -11,7 +11,7 @@ from django.http import StreamingHttpResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 
-from . import access, api, billing, guarding, journal, operations, proofs, rules
+from . import access, api, billing, controls, guarding, journal, operations, proofs, rules
 from .build_views import MUTABLE, STATES, events
 from .engine.guard import policy
 from .models import AccessKey, Event, Member, Screening
@@ -263,4 +263,25 @@ def usage(request, ws):
         minimum=ws.created_at.strftime("%Y-%m"),
         maximum=now.strftime("%Y-%m"),
         key_id=proofs.fingerprint(settings.PUBLIC_KEY),
+    )
+
+
+@workspace("controls", methods=MUTABLE)
+def control_panel(request, ws):
+    if request.method == "POST":
+        op = field(request, "operation")
+        ticket = field(request, "ticket")
+        if op == "place":
+            controls.place(ws.pk, request.user, field(request, "category"), ticket)
+        else:
+            controls.transition(ws.pk, request.user, op, field(request, "pin"), ticket)
+        messages.success(request, "Control recorded in the signed event log.")
+        return redirect("controls", slug=ws.slug)
+    role = request.panel["role"]
+    return page(
+        request,
+        "controls",
+        items=controls.active(ws),
+        can_pause=role in controls.PLACERS["pause"],
+        can_hold=role in controls.PLACERS["preserve"],
     )

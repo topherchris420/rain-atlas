@@ -35,6 +35,7 @@ urlpatterns = [
     path("w/<slug:slug>/suites/<uuid:suite_id>/", build_views.suite, name="suite"),
     path("w/<slug:slug>/support/", workspace_views.support, name="support"),
     path("w/<slug:slug>/support/<uuid:screening_id>/", workspace_views.screening, name="screening"),
+    path("w/<slug:slug>/controls/", workspace_views.control_panel, name="controls"),
     path("w/<slug:slug>/events/", workspace_views.log, name="log"),
     path("w/<slug:slug>/access/", workspace_views.team, name="team"),
     path("w/<slug:slug>/usage/", workspace_views.usage, name="usage"),

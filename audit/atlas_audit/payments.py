@@ -15,7 +15,7 @@ from . import config
 from .billing import INVOICE, NOTICE, validate_notice
 from .engine.canonical import sha256_json
 from .proofs import fingerprint, seal
-from .rules import Refusal, require
+from .rules import Refusal, identifier, require
 
 URL = "https://api.stripe.com/v1"
 API_VERSION = "2026-09-30.endive"
@@ -49,6 +49,61 @@ def _confirm(draft, customer, live):
         and re.fullmatch(r"in_[a-zA-Z0-9]{1,128}", str(draft.get("id", ""))),
         "Provider did not confirm a manual USD draft for the expected account. Reconcile it in Stripe.",
     )
+
+
+def _verify_terms(actual, invoice, invoice_id, live):
+    """Check Stripe's complete line set. Equal totals alone cannot establish the order."""
+    meta = actual.get("metadata")
+    lines = actual.get("lines")
+    expected = invoice["subtotal_cents"]
+    reason = "Invoice contents differ from the agreed order. Reconcile in Stripe."
+    require(
+        actual.get("id") == invoice_id
+        and actual.get("customer") == invoice["customer"]
+        and actual.get("livemode") is live
+        and actual.get("currency") == "usd"
+        and actual.get("collection_method") == "send_invoice"
+        and isinstance(meta, dict)
+        and meta.get("atlas_invoice") == invoice["id"]
+        and meta.get("usage_sha256") == invoice["statement"]
+        and meta.get("purchase_order") == invoice["purchase_order"]
+        and isinstance(lines, dict)
+        and lines.get("has_more") is False
+        and isinstance(lines.get("data"), list)
+        and len(lines["data"]) == len(invoice["lines"])
+        and actual.get("discounts") == [],
+        reason,
+    )
+    for field in (
+        "subtotal",
+        "total",
+        "amount_due",
+        "amount_overpaid",
+        "starting_balance",
+        "post_payment_credit_notes_amount",
+        "pre_payment_credit_notes_amount",
+        "amount_paid",
+        "amount_remaining",
+    ):
+        value = expected if field in ("subtotal", "total", "amount_due") else 0
+        if field == "amount_paid" and actual.get("status") == "paid":
+            value = expected
+        if field == "amount_remaining" and actual.get("status") != "paid":
+            value = expected
+        require(type(actual.get(field)) is int and actual[field] == value, reason)
+    remaining = [(line["amount"], line["description"]) for line in invoice["lines"]]
+    for item in lines["data"]:
+        require(
+            isinstance(item, dict)
+            and item.get("currency") == "usd"
+            and item.get("livemode") is live
+            and item.get("invoice") == invoice_id
+            and type(item.get("amount")) is int,
+            reason,
+        )
+        pair = (item["amount"], item.get("description"))
+        require(pair in remaining, reason)
+        remaining.remove(pair)
 
 
 def _create(client, invoice, live):
@@ -92,10 +147,7 @@ def _create(client, invoice, live):
         )
     latest = _call(client, "/invoices/" + invoice_id)
     _confirm(latest, customer, live)
-    require(
-        latest["id"] == invoice_id and latest.get("subtotal") == invoice["subtotal_cents"],
-        "Provider subtotal differs from the approved order. Reconcile it in Stripe.",
-    )
+    _verify_terms(latest, invoice, invoice_id, live)
     return invoice_id
 
 
@@ -112,11 +164,15 @@ def _credentials(invoice, secret_file, register, live, *, create=False):
     token = config.secret_file(secret_file).decode("ascii").strip()
     mode = "live" if live else "test"
     require(
-        re.fullmatch(r"[rs]k_" + mode + r"_[A-Za-z0-9]{10,256}", token),
+        re.fullmatch(r"rk_" + mode + r"_[A-Za-z0-9]{10,256}", token),
         "Supply a restricted Stripe key for the selected mode.",
     )
     if create and not register.exists():
-        config.store_secret(register, b"")
+        try:
+            config.store_secret(register, b"")
+        except FileExistsError:
+            # A competing seller process can create the same private register.
+            pass
     if register.is_symlink() or not register.is_file() or register.stat().st_mode & 0o077:
         raise Refusal("Use a private regular register file (0600) on a persistent volume.")
     return token, mode, mode + "/" + invoice["id"]
@@ -183,23 +239,7 @@ def stripe_notice(invoice, secret_file, register, signer, *, live=False, transpo
     total = invoice["subtotal_cents"]
     status = actual.get("status")
     require(status in ("open", "paid"), "Review and finalize the draft in Stripe first.")
-    paid = total if status == "paid" else 0
-    metadata = actual.get("metadata", {})
-    require(
-        actual.get("id") == row[1]
-        and actual.get("livemode") is live
-        and actual.get("collection_method") == "send_invoice"
-        and actual.get("customer") == invoice["customer"]
-        and actual.get("currency") == "usd"
-        and actual.get("total") == actual.get("subtotal") == actual.get("amount_due") == total
-        and actual.get("amount_paid") == paid
-        and actual.get("amount_remaining") == total - paid
-        and isinstance(metadata, dict)
-        and metadata.get("atlas_invoice") == invoice["id"]
-        and metadata.get("purchase_order") == invoice["purchase_order"]
-        and metadata.get("usage_sha256") == invoice["statement"],
-        "Invoice, adjustments, tax or partial payment require manual reconciliation.",
-    )
+    _verify_terms(actual, invoice, row[1], live)
     body = {
         "schema": NOTICE,
         "invoice_id": row[1],
@@ -215,3 +255,67 @@ def stripe_notice(invoice, secret_file, register, signer, *, live=False, transpo
     }
     validate_notice(body, invoice)
     return seal(body, signer)
+
+
+def stripe_reconcile(
+    invoice, secret_file, register, invoice_id, *, live=False, confirm=None, ticket=None, transport=None
+):
+    """Recover a lost final response. Never create, edit, finalize or send an invoice."""
+    require(bool(re.fullmatch(r"in_[A-Za-z0-9]{1,128}", invoice_id)), "Specify a Stripe invoice ID.")
+    require(
+        (confirm is None) == (ticket is None),
+        "Supply both the match digest and the change ticket to record a match.",
+    )
+    if ticket is not None:
+        identifier(ticket, "reconciliation ticket")
+    token, mode, identity = _credentials(invoice, secret_file, register, live)
+    digest = sha256_json(invoice)
+    with closing(sqlite3.connect(register, timeout=10, isolation_level=None)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT terms,started,provider FROM drafts WHERE identity=?", (identity,)).fetchone()
+        require(
+            row and row[0] == digest and row[2] is None,
+            "Use a pending entry with the original signed inputs.",
+        )
+        require(
+            not db.execute("SELECT 1 FROM drafts WHERE provider=?", (invoice_id,)).fetchone(),
+            "Invoice already linked.",
+        )
+        with httpx.Client(
+            headers={"Authorization": f"Bearer {token}", "Stripe-Version": API_VERSION},
+            timeout=10,
+            trust_env=False,
+            follow_redirects=False,
+            transport=transport,
+        ) as client:
+            item = _call(client, "/invoices/" + invoice_id)
+        _confirm(item, invoice["customer"], live)
+        _verify_terms(item, invoice, invoice_id, live)
+        match = sha256_json([identity, row[1], digest, invoice_id])
+        result = {
+            "stripe_invoice": invoice_id,
+            "customer": invoice["customer"],
+            "purchase_order": invoice["purchase_order"],
+            "period": invoice["period"],
+            "subtotal_cents": invoice["subtotal_cents"],
+            "match": match,
+            "mode": mode,
+            "recorded": False,
+        }
+        if confirm is not None:
+            require(confirm == match, "Check the current match before confirming it.")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS reconciliations (identity TEXT PRIMARY KEY, provider TEXT NOT NULL UNIQUE, receipt TEXT NOT NULL, ticket TEXT NOT NULL, at INTEGER NOT NULL)"
+            )
+            db.execute(
+                "INSERT INTO reconciliations VALUES (?,?,?,?,?)",
+                (identity, invoice_id, match, ticket, int(time.time())),
+            )
+            cursor = db.execute(
+                "UPDATE drafts SET provider=? WHERE identity=? AND provider IS NULL AND terms=?",
+                (invoice_id, identity, digest),
+            )
+            require(cursor.rowcount == 1, "The draft register changed. Verify its status again.")
+            db.commit()
+            result["recorded"] = True
+        return result

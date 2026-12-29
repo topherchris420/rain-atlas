@@ -56,6 +56,13 @@ between the check and deployment. Use `--ca-file` for private certificate roots.
 For content-addressed registries, `--artifact-digest sha256:…` accepts the digest
 the trusted runner independently verified.
 
+A release pause changes an otherwise approved gate to signed status `PAUSED`
+and `allowed: false`. It changes a reviewed draft response to `PAUSED` with no
+references. Recheck online after resolution. A pause cannot cancel work already
+dispatched. The monitoring endpoint reports the count of active matters as
+`atlas_audit_controls{purpose="pause"}` and `atlas_audit_controls{purpose="preserve"}`.
+Neither series includes case IDs.
+
 ## Python
 
 The wheel includes the CLI and `atlas_audit.sdk`. This example expects a

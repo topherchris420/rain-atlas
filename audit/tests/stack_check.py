@@ -31,8 +31,8 @@ def run(command, env, *, raw=None, capture=False):
     ).stdout
 
 
-def refused(command, env):
-    outcome = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
+def refused(command, env, raw=b""):
+    outcome = subprocess.run(command, cwd=ROOT, env=env, input=raw, capture_output=True, timeout=90)
     assert outcome.returncode != 0, "Unexpected success from " + command[1]
 
 
@@ -117,7 +117,13 @@ def check(tmp):
         assert recipient.startswith("age1") and len(recipient) == 62
         assert identity.stat().st_mode & 0o077 == 0
         refused([ATLAS, "recovery-key", identity], env)
-        run([ATLAS, "backup", backup, recipient], env)
+        point = tmp / "offsite.json"
+        refused([ATLAS, "production-check"], env)
+        run([ATLAS, "backup", backup, recipient, point], env)
+        assert (
+            json.loads(point.read_bytes())["body"]["state"]
+            == json.loads(run([ATLAS, "checkpoint"], env, capture=True))["body"]["state"]
+        )
         assert len(list(backup.iterdir())) == 6
         assert all(item.read_bytes().startswith(b"age-encryption.org/v1\n") for item in backup.glob("*.age"))
         run([ATLAS, "verify-backup", backup, public], env)
@@ -133,9 +139,52 @@ def check(tmp):
         run([ATLAS, "migrate"], env)
         assert json.loads(run([ATLAS, "doctor"], env, capture=True))["workspaces"] == before
         run([ATLAS, "restore", backup, identity, public], second)
+        offline = json.loads(run([ATLAS, "recovery-check"], second, capture=True))
+        assert offline["recovery_pending"] and offline["workspaces"] == before
+        refused([ATLAS, "account", "disable", "--username", "olivia"], second)
+        refused([ATLAS, "prune", "--workspace", "practice", "--apply"], second)
+        refused([ATLAS, "start"], second)
+        accept = [ATLAS, "accept-restore", "--ticket", "DR-101"]
+        altered = json.loads(point.read_bytes())
+        altered["body"]["state"] = "sha256:" + "0" * 64
+        refused(accept, second, raw=json.dumps(altered).encode())
+        run([ATLAS, "stop"], env)
+        result = json.loads(run(accept, second, raw=point.read_bytes(), capture=True))
+        assert result["paused_workspaces"] == 1 and result["revoked_keys"] >= 1
+        refused(accept, second, raw=point.read_bytes())
         run([ATLAS, "start"], second)
-        assert json.loads(run([ATLAS, "doctor"], second, capture=True))["workspaces"] == before
+        after = json.loads(run([ATLAS, "doctor"], second, capture=True))["workspaces"]
+        assert len(before) == len(after)
+        for old, new in zip(before, after, strict=True):
+            assert old["workspace"] == new["workspace"] and old["events"] < new["events"]
+            assert old["vault_records"] == new["vault_records"]
         assert run([ATLAS, "public-key"], second, capture=True) == public.read_bytes()
+        locked = {
+            **second,
+            "ATLAS_AUDIT_ORIGIN": "https://audit.example.test",
+            "ATLAS_AUDIT_TRUSTED_PROXY": "192.0.2.3",
+            "ATLAS_AUDIT_LOGIN": "oidc",
+            "ATLAS_AUDIT_OIDC_ISSUER": "https://identity.example.test",
+            "ATLAS_AUDIT_OIDC_CLIENT_ID": "client",
+            "ATLAS_AUDIT_OIDC_ACR": "mfa",
+        }
+        run([ATLAS, "oidc-secret"], second, raw=secrets.token_hex(32).encode())
+        refused([ATLAS, "production-check"], locked)
+        for name in ("jordan", "olivia"):
+            run([ATLAS, "account", "bind", "--username", name, "--subject", name + "-subject"], locked)
+        report = run([ATLAS, "production-check"], locked, capture=True)
+        assert json.loads(report)["body"]["eligible"]
+        policy = json.loads(
+            run([ATLAS, "lock-production", "--ticket", "SEC-45"], locked, raw=report, capture=True)
+        )
+        assert policy["body"]["ticket"] == "SEC-45"
+        refused([ATLAS, "start"], second)
+        run([ATLAS, "start"], locked)
+        verified = json.loads(run([ATLAS, "production-check"], locked, capture=True))
+        assert verified["body"]["current_policy"] == policy["sha256"]
+        print(
+            "Recovery quarantine, role restrictions, external restore point, policy lock and rejection of local fallback verified."
+        )
         print(
             "Container permissions, migration, full replay, encrypted recovery and signing identity verified."
         )

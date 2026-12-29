@@ -9,6 +9,7 @@ import http.client
 import ipaddress
 import json
 import os
+import runpy
 import secrets
 import socket
 import ssl
@@ -263,6 +264,22 @@ def test(root):
             with service(env, web, errors):
                 assert browser.get("/health/ready").status_code == 200
                 assert browser.get("/login/", headers={"Host": "wrong.example.org"}).status_code == 400
+                probe = runpy.run_path(str(Path(__file__).resolve().parents[1] / "deploy/check_site.py"))
+                probe["inspect_identity"](
+                    origin, issuer + "/authorize", "local", "mfa", ssl.create_default_context(cafile=ca)
+                )
+                try:
+                    probe["inspect_identity"](
+                        origin,
+                        issuer + "/authorize",
+                        "local",
+                        "other-context",
+                        ssl.create_default_context(cafile=ca),
+                    )
+                except probe["rules"].Refusal:
+                    pass
+                else:
+                    raise AssertionError("Site check accepted the wrong authentication context")
                 login = browser.get("/login/")
                 assert "Continue with single sign-on" in login.text
                 assert 'name="password"' not in login.text

@@ -154,7 +154,7 @@ def schemas():
             run=UUID,
             run_pin=DIGEST,
             status=choice(
-                "PENDING", "HOLD", "REJECTED", "APPROVED", "EXPIRED", "REVOKED", "PURGED", "RETIRED"
+                "PENDING", "HOLD", "REJECTED", "APPROVED", "EXPIRED", "REVOKED", "PURGED", "RETIRED", "PAUSED"
             ),
             allowed=FLAG,
             example=FLAG,
@@ -180,7 +180,7 @@ def schemas():
             head=DIGEST,
             example=FLAG,
             references=array(draft, policy.MAX_ROWS),
-            status=choice("PENDING", "BLOCKED", "REVIEWED", "EXPIRED", "REVOKED", "PURGED"),
+            status=choice("PENDING", "BLOCKED", "REVIEWED", "EXPIRED", "REVOKED", "PURGED", "PAUSED"),
         ),
         "ReadHistory": obj(workspace=UUID, after=NUMBER, previous=DIGEST, through=NUMBER, nonce=NONCE),
         "Event": event(TEXT, {"type": "object", "additionalProperties": True}),

@@ -148,7 +148,7 @@ The previous commands work offline. The next commands contact Stripe only from
 the seller workstation. Use a restricted key for the correct account with
 access to the relevant invoices and invoice items. Keep it in a permissions-0600
 file at `merchant/stripe.key`. Never put a secret on the command line. Start with
-a test key. Use separate directories for different Stripe accounts. Keep the
+a restricted test key (`rk_test_…`). Unrestricted keys are rejected. Use separate directories for different Stripe accounts. Keep the
 same persistent register for a given account across workers and retries.
 
 ```bash
@@ -164,8 +164,27 @@ Check the recipient, currency, amount, tax treatment, due date, account and
 terms. Finalize manually only after approval. ATLAS has no auto-charge or
 subscription job. The register blocks a second draft under different terms for
 the same workspace-month and mode. After an interrupted attempt, reuse the
-same register and inputs. Reconcile unresolved attempts manually after 20 hours.
-Never delete the register to get around a conflict.
+same register and inputs within 20 hours. Never delete the register to get
+around a conflict.
+
+If a **complete unsent draft** exists but its ID was never saved locally, look
+up the candidate in the correct Stripe account. Reuse the original signed
+inputs. The following preview only reads from Stripe. Include `--seller-key`
+for a fixed-fee order.
+
+```bash
+match_args=("${args[@]}" "${stripe[@]}" --invoice-id "$INVOICE_ID" \
+  --seller-key merchant/seller-public.pem)
+atlas-audit stripe-reconcile "${match_args[@]}"
+# After checking the preview against the signed order, set MATCH to its match field.
+atlas-audit stripe-reconcile "${match_args[@]}" --confirm "$MATCH" --ticket OPS-18
+```
+
+The second command reads the invoice again and records the verified link and
+ticket in the local register. Both commands check the customer, mode, order
+metadata, currency, exact line descriptions and amounts, balances and total.
+Neither command changes Stripe. Escalate missing, partial, adjusted or already
+finalized drafts to the seller's billing team.
 
 For a manually finalized open or fully paid invoice, read its current state and
 create a seller-signed notice. Use a new filename for every notice.

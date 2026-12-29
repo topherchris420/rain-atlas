@@ -16,7 +16,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import __version__, access, api, examples, oidc, proofs
+from . import __version__, access, api, controls, examples, oidc, proofs
 from .engine.canonical import canonical_bytes
 from .engine.review import contract
 from .middleware import budget
@@ -29,6 +29,7 @@ SECTIONS = {
     "suites": "Test suites",
     "support": "Support checks",
     "log": "Event log",
+    "controls": "Controls",
     "usage": "Usage",
     "team": "Access",
     "connect": "Integration",
@@ -78,6 +79,7 @@ def workspace(section, *, roles=access.ALL, methods=("GET",)):
             subject = access.authorize(ws, request.user, roles)
             request.panel = {
                 "ws": ws,
+                "limits": controls.counts(ws),
                 "member": member,
                 "role": member.role,
                 "subject": subject.actor,

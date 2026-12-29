@@ -11,7 +11,7 @@ from django.core.management import call_command
 from django.db import transaction
 
 from . import access, api, config, examples, journal, operations
-from .models import Identity, Member, Workspace
+from .models import Identity, Installation, Member, Workspace
 from .rules import Refusal, identifier, require
 
 
@@ -108,6 +108,7 @@ def account(args):
 
 def doctor(*, quick=False):
     api.ensure_ready()
+    installation = Installation.objects.get(pk=1)
     result = []
     for pk in Workspace.objects.order_by("pk").values_list("pk", flat=True):
         if quick:
@@ -117,6 +118,8 @@ def doctor(*, quick=False):
             result.append(operations.inspect_workspace(pk))
     return {
         "verified": "heads" if quick else "full",
+        "recovery_pending": installation.recovering,
+        "production_policy": installation.policy["sha256"] if installation.policy else None,
         "workspaces": result,
         "origin": settings.ORIGIN,
         "login": settings.LOGIN_MODE,
@@ -128,9 +131,11 @@ def doctor(*, quick=False):
 def serve(args):
     from waitress import serve as run
 
+    from .deployment import enforce
     from .wsgi import application
 
     doctor(quick=True)
+    enforce(startup=True)
     options = {}
     if settings.TRUSTED_PROXY:
         options = {

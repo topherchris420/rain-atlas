@@ -46,6 +46,19 @@ def parser():
     server.add_argument("--port", type=int, default=8765)
     check = tool("doctor", "Verify migrations, keys, signed history, encrypted inputs and replay.")
     check.add_argument("--quick", action="store_true", help="Check readiness and workspace heads only.")
+    check.add_argument(
+        "--for-start", action="store_true", help="Enforce runtime configuration and recovery policy."
+    )
+    tool("production-check", "Produce a signed report of the runtime deployment checks.")
+    seal = tool("lock-production", "Pin the settings after a recent signed runtime check on stdin.")
+    seal.add_argument("--ticket", required=True)
+    seal.add_argument("--replace", help="Current policy digest for an approved change")
+    checkpoint = tool("checkpoint", "Save a signed restore point from the primary installation.")
+    checkpoint.add_argument("--snapshot", action="store_true", help=argparse.SUPPRESS)
+    accept = tool(
+        "accept-restore", "Validate the independent checkpoint on stdin and quarantine prior permissions."
+    )
+    accept.add_argument("--ticket", required=True)
     users = tool("account", "Manage installation accounts. Owners assign workspace roles in the console.")
     jobs = users.add_subparsers(dest="operation", required=True)
     add = jobs.add_parser("add")
@@ -161,7 +174,7 @@ def parser():
     offer.add_argument("--notice-key", type=Path, required=True)
     offer.add_argument("--out", type=Path, required=True)
     offer.add_argument("--live", action="store_true", help="Require a live order. Default is test.")
-    for name in ("invoice", "stripe-draft", "stripe-notice"):
+    for name in ("invoice", "stripe-draft", "stripe-notice", "stripe-reconcile"):
         p = tool(
             name,
             "Calculate a seller-side subtotal."
@@ -169,6 +182,8 @@ def parser():
             else (
                 "Create an unsent Stripe draft for a verified order."
                 if name == "stripe-draft"
+                else "Match a pending register entry to an existing complete draft using read-only Stripe access."
+                if name == "stripe-reconcile"
                 else "Save a signed payment notice for a manually finalized Stripe invoice."
             ),
         )
@@ -196,6 +211,10 @@ def parser():
                 action="store_true",
                 help="Use the live Stripe account. Default is test.",
             )
+            if name == "stripe-reconcile":
+                p.add_argument("--invoice-id", required=True)
+                p.add_argument("--confirm", help="Exact match digest printed by the preview.")
+                p.add_argument("--ticket", help="Independent review ticket required with --confirm.")
             if name == "stripe-notice":
                 p.add_argument("--notice-key", type=Path, required=True)
                 p.add_argument("--out", type=Path, required=True)
@@ -283,6 +302,14 @@ def _offline(args):
             return proofs.verify_export(payload, trusted), 0
         if isinstance(payload.get("body"), dict) and payload["body"].get("schema") == billing.REQUEST:
             return billing.verify_request(payload, trusted), 0
+        if isinstance(payload.get("body"), dict):
+            schema = payload["body"].get("schema")
+            if schema in (
+                "atlas.audit/production-check/v1",
+                "atlas.audit/restore-point/v1",
+                "atlas.audit/production-policy/v1",
+            ):
+                return proofs.unseal(payload, trusted, schema), 0
         return billing.verify_usage(payload, trusted), 0
     if args.command == "verify-history":
         if args.report or args.report_id is not None:
@@ -302,7 +329,7 @@ def _offline(args):
             _lines(args.file), trusted, workspace=args.workspace, expected_head=rules.digest(args.head)
         )
         return {"verified_events": n, "head": args.head, "workspace": args.workspace}, 0
-    if args.command in ("invoice", "stripe-draft", "stripe-notice"):
+    if args.command in ("invoice", "stripe-draft", "stripe-notice", "stripe-reconcile"):
         order = _read(args.order)
         rules.require(
             (order.get("schema") == billing.SERVICE) == bool(args.request),
@@ -336,6 +363,18 @@ def _offline(args):
             rules.require(args.seller_key, "Supply the seller public key for this service order.")
             seller = proofs.public_key(contract.read(args.seller_key, 16384))
             rules.require(proofs.fingerprint(seller) == invoice["seller"], "Different seller identity.")
+        if args.command == "stripe-reconcile":
+            from .payments import stripe_reconcile
+
+            return stripe_reconcile(
+                invoice,
+                args.secret_file,
+                args.register,
+                args.invoice_id,
+                live=args.live,
+                confirm=args.confirm,
+                ticket=args.ticket,
+            ), 0
         return stripe_draft(invoice, args.secret_file, args.register, live=args.live), 0
     return _remote(args, trusted)
 
@@ -363,6 +402,19 @@ def _server(args):
         result = {**admin.initialize(args), "key": proofs.fingerprint(settings.PUBLIC_KEY)}
         pending.unlink()
         return result
+    if cmd in ("checkpoint", "accept-restore", "production-check", "lock-production"):
+        from . import deployment
+
+        if cmd == "checkpoint":
+            return deployment.checkpoint(snapshot=args.snapshot)
+        if cmd == "production-check":
+            return deployment.production_check()
+        line = sys.stdin.buffer.read(2**21 + 1)
+        rules.require(0 < len(line) <= 2**21, "Use a signed JSON record up to 2 MiB on stdin.")
+        payload = contract.decode(line)
+        if cmd == "accept-restore":
+            return deployment.accept_restore(payload, args.ticket)
+        return deployment.activate(payload, args.ticket, args.replace)
     if cmd == "migrate":
         admin.migrate()
         return {"migrated": True}
@@ -380,11 +432,25 @@ def _server(args):
         config.store_secret(settings.BASE_DIR / "seller-public.pem", proofs.public_pem(seller))
         return {"trusted": args.fingerprint}
     if cmd == "doctor":
-        return admin.doctor(quick=args.quick)
+        result = admin.doctor(quick=args.quick)
+        if args.for_start:
+            from .deployment import enforce
+
+            enforce(startup=True)
+        return result
     if cmd == "account":
+        from .models import Installation
+
+        rules.require(
+            not Installation.objects.get(pk=1).recovering, "Accept the restore before changing accounts."
+        )
         return admin.account(args)
     if cmd == "cleanup":
         return operations.clear_expired()
+    if args.apply:
+        from .deployment import enforce
+
+        enforce()
     ws = Workspace.objects.filter(slug=args.workspace).first()
     rules.require(ws is not None, "Unknown workspace.")
     return operations.prune(ws.pk, apply=args.apply)
@@ -424,6 +490,10 @@ def main():
             result, code = _offline(args)
         else:
             result, code = _server(args), 0
+            if args.command == "production-check" and not (
+                result["body"]["eligible"] and result["body"]["settings_match"]
+            ):
+                code = 1
         if result is not None:
             if isinstance(result, str):
                 print(result.rstrip())

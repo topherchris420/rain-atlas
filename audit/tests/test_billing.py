@@ -126,6 +126,31 @@ class StripeDraftTests(WorkspaceCase):
         self.fail = False
         self.subtotal_mismatch = False
 
+    def invoice_details(self):
+        return {
+            "metadata": {
+                "atlas_invoice": self.subtotal["id"],
+                "purchase_order": self.subtotal["purchase_order"],
+                "usage_sha256": self.subtotal["statement"],
+            },
+            "lines": {
+                "has_more": False,
+                "data": [
+                    dict(line, invoice="in_12345", livemode=False, currency="usd")
+                    for line in self.subtotal["lines"]
+                ],
+            },
+            "total": 1045,
+            "amount_due": 1045,
+            "amount_remaining": 1045,
+            "amount_paid": 0,
+            "pre_payment_credit_notes_amount": 0,
+            "post_payment_credit_notes_amount": 0,
+            "starting_balance": 0,
+            "amount_overpaid": 0,
+            "discounts": [],
+        }
+
     def send(self, request):
         self.assertEqual(request.url.host, "api.stripe.com")
         self.assertEqual(request.url.scheme, "https")
@@ -144,7 +169,14 @@ class StripeDraftTests(WorkspaceCase):
         )
         if request.method == "GET":
             self.assertEqual(request.url.path, "/v1/invoices/in_12345")
-            return httpx.Response(200, json={**draft, "subtotal": 1044 if self.subtotal_mismatch else 1045})
+            return httpx.Response(
+                200,
+                json={
+                    **draft,
+                    **self.invoice_details(),
+                    "subtotal": 1044 if self.subtotal_mismatch else 1045,
+                },
+            )
         self.assertTrue(request.headers["idempotency-key"])
         if request.url.path == "/v1/invoices":
             self.assertEqual(data["auto_advance"], ["false"])
@@ -213,6 +245,7 @@ class StripeDraftTests(WorkspaceCase):
             return httpx.Response(
                 200,
                 json={
+                    **self.invoice_details(),
                     "id": "in_12345",
                     "customer": self.subtotal["customer"],
                     "currency": "usd",
@@ -417,3 +450,53 @@ class StripeDraftTests(WorkspaceCase):
             302,
         )
         self.assertFalse(Event.objects.filter(kind="service.requested").exists())
+
+    def test_pending_draft_reconciliation_is_two_step_and_get_only(self):
+        self.subtotal_mismatch = True
+        with self.assertRaises(rules.Refusal):
+            self.draft()
+        self.requests.clear()
+
+        def repair(**kwargs):
+            return payments.stripe_reconcile(
+                self.subtotal,
+                self.secret,
+                self.register,
+                "in_12345",
+                transport=httpx.MockTransport(self.send),
+                **kwargs,
+            )
+
+        with self.assertRaises(rules.Refusal):
+            repair()
+        self.subtotal_mismatch = False
+        preview = repair()
+        self.assertFalse(preview["recorded"])
+        with self.assertRaises(rules.Refusal):
+            repair(confirm=proofs.BEGIN, ticket="INC-8")
+        with self.assertRaises(rules.Refusal):
+            repair(confirm=preview["match"])
+        self.assertTrue(repair(confirm=preview["match"], ticket="INC-8")["recorded"])
+        with self.assertRaises(rules.Refusal):
+            repair()
+        self.assertFalse(self.draft()["created"])
+        self.assertEqual(self.requests, [("/v1/invoices/in_12345", None)] * 4)
+
+    def test_notice_rejects_credits_and_replaced_lines_even_at_matching_total(self):
+        self.draft()
+        directory = self.register.parent / "seller"
+        config.seller_keys(directory)
+        self.seller = proofs.private_key(config.secret_file(directory / "seller.pem"))
+        lines = self.invoice_details()["lines"]
+        lines["data"][0]["description"] = "Different contract"
+        for change in (
+            dict(lines=lines),
+            dict(lines={"has_more": True, "data": []}),
+            dict(post_payment_credit_notes_amount=1),
+            dict(amount_overpaid=1),
+            dict(starting_balance=45),
+            dict(amount_due=1045.0),
+            dict(discounts=["discount"]),
+        ):
+            with self.subTest(change=change), self.assertRaises(rules.Refusal):
+                self.prepare_notice(**change)
