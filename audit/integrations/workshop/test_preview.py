@@ -596,3 +596,16 @@ class JSONFormattingTests(unittest.TestCase):
 			self.assertEqual(status, 2)
 			self.assertFalse(out.exists())
 			self.assertIn("synthetic", stderr.getvalue())
+class QueueNavigationTests(unittest.TestCase):
+	def test_source_jump_links_on_empty_and_later_pages(self):
+		empty = {"atlas_cases": [], "eaiv": {"changes": []}}
+		many = {"atlas_cases": [{"change": "regression", "case_id": str(i)} for i in range(11)], "eaiv": {"changes": []}}
+		for queue in (preview.review_queue(empty), preview.review_queue(many, 2)):
+			self.assertIn('<nav aria-label="Queue sources">', queue)
+			self.assertEqual(queue.count('href="#queue-atlas"'), 1)
+			self.assertEqual(queue.count('href="#queue-eaiv"'), 1)
+			self.assertEqual(queue.count('id="queue-atlas"'), 1)
+			self.assertEqual(queue.count('id="queue-eaiv"'), 1)
+			self.assertIn('<h3 id="queue-atlas" tabindex="-1">ATLAS cases</h3>', queue)
+			self.assertIn('<h3 id="queue-eaiv" tabindex="-1">EAIV metrics</h3>', queue)
+			self.assertLess(queue.index('id="queue-atlas"'), queue.index('id="queue-eaiv"'))

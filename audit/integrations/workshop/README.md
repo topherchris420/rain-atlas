@@ -105,6 +105,7 @@ Run all focused tests: `python -m unittest discover -s audit/integrations/worksh
 ## Review queue
 
 The preview selects up to 10 per page among ATLAS cases labeled regression or persistent and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
+The queue's source links jump to the ATLAS and EAIV sections on the current page only; they do not change pages or link the sources.
 
 The EAIV breakdown counts all reported status labels, including improved, regressed, unchanged, informational, added, and removed. Unknown or missing statuses and non-object entries are grouped as other. These are unverified source labels, not a verdict; inspect the full EAIV source for details.
 

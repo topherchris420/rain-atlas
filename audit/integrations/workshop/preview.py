@@ -100,8 +100,9 @@ def review_queue(witness, page=1):
     out.append(eaiv_counts_excerpt(witness["eaiv"]))
     out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
+    out.append('<nav aria-label="Queue sources"><a href="#queue-atlas">ATLAS cases on this page</a> <a href="#queue-eaiv">EAIV metrics on this page</a></nav>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
-        out.append('<section><h3>' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')
+        out.append('<section><h3 id="queue-' + ("atlas" if name == "ATLAS cases" else "eaiv") + '" tabindex="-1">' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')
         for row in rows[start:start + 10]:
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
@@ -148,6 +149,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;
 @media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:20px}}
 nav[aria-label="Report sections"]{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
 nav a:focus-visible,h2[tabindex="-1"]:focus{outline:3px solid var(--accent);outline-offset:3px}
+nav[aria-label="Queue sources"]{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}h3[tabindex="-1"]:focus{outline:3px solid var(--accent);outline-offset:3px}
 </style></head><body><main>
 <p class="eyebrow">ATLAS / EAIV &nbsp; / &nbsp; Local preview</p>
 <h1>Review workshop</h1>
