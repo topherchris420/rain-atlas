@@ -56,3 +56,29 @@ class LauncherTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertTrue(msg)
             self.assertFalse(out.exists())
+
+    def test_expected_digests(self):
+        import hashlib
+        a = str(FIXTURES / "atlas-synthetic-paired.csv")
+        e = str(FIXTURES / "eaiv-synthetic-comparison.json")
+        ah = hashlib.sha256(Path(a).read_bytes()).hexdigest()
+        eh = hashlib.sha256(Path(e).read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as d:
+            xml = Path(d) / "tests.xml"
+            xml.write_text("<testsuites><testsuite><testcase name='x'/></testsuite></testsuites>", encoding="utf-8")
+            xh = hashlib.sha256(xml.read_bytes()).hexdigest()
+            out = Path(d) / "checked.html"
+            ok, msg = launcher.generate(a, e, str(out), "1", str(xml), False, ah, eh, xh)
+            self.assertTrue(ok, msg)
+            self.assertTrue(out.exists())
+            out = Path(d) / "rejected.html"
+            bad = "0" * 64
+            for hashes in ((bad, eh, xh), (ah, bad, xh), (ah, eh, bad), ("bad", eh, xh)):
+                ok, msg = launcher.generate(a, e, str(out), "1", str(xml), False, *hashes)
+                self.assertFalse(ok, hashes)
+                self.assertTrue(msg)
+                self.assertFalse(out.exists())
+            ok, msg = launcher.generate(a, e, str(out), "1", "", False, "", "", xh)
+            self.assertFalse(ok)
+            self.assertTrue(msg)
+            self.assertFalse(out.exists())

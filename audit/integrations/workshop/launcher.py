@@ -4,7 +4,7 @@ from contextlib import redirect_stderr
 import preview
 
 
-def generate(paired, comparison, output, page, xml, synthetic):
+def generate(paired, comparison, output, page, xml, synthetic, paired_hash="", comparison_hash="", pytest_hash=""):
     if not all((paired, comparison, output)):
         return False, "Choose both inputs and a new HTML output."
     if len(page) > 9 or not page.isascii() or not page.isdecimal() or int(page) < 1:
@@ -12,6 +12,11 @@ def generate(paired, comparison, output, page, xml, synthetic):
     args = ["--queue-page", page]
     if xml:
         args.append("--pytest-xml=" + xml)
+    for flag, value in (("--expect-paired-sha256", paired_hash),
+                        ("--expect-comparison-sha256", comparison_hash),
+                        ("--expect-pytest-sha256", pytest_hash)):
+        if value.strip():
+            args.append(flag + "=" + value.strip())
     if synthetic:
         args.append("--synthetic-demo")
     args += ["--", paired, comparison, output]
@@ -71,12 +76,33 @@ def main():
     ttk.Checkbutton(frame, text="Label as synthetic demo", variable=synthetic).grid(row=7, column=0, columnspan=3, sticky="w", pady=4)
     ttk.Label(frame, text="* Required. Output must not already exist.").grid(row=8, column=0, columnspan=3, sticky="w", pady=(4, 8))
 
+    checks = [tk.StringVar() for _ in range(3)]
+    hash_frame = ttk.LabelFrame(frame, text="Expected SHA-256 (optional)", padding=8)
+    hash_frame.columnconfigure(1, weight=1)
+    ttk.Label(hash_frame, text="Use independently supplied values. A match does not authenticate them or prove a shared build.",
+              wraplength=500).grid(row=0, column=0, columnspan=2, sticky="w")
+    entries = []
+    for i, (label, var) in enumerate(zip(("ATLAS CSV", "EAIV JSON", "Pytest XML"), checks), 1):
+        ttk.Label(hash_frame, text=label).grid(row=i, column=0, sticky="w", padx=(0, 8))
+        entry = ttk.Entry(hash_frame, textvariable=var, width=50)
+        entry.grid(row=i, column=1, sticky="ew", pady=2)
+        entries.append(entry)
+
+    def show_hashes():
+        hash_frame.grid(row=10, column=0, columnspan=3, sticky="ew", pady=4)
+        checks_button.grid_remove()
+        entries[0].focus_set()
+
+    checks_button = ttk.Button(frame, text="Add expected SHA-256 checks (optional)", command=show_hashes)
+    checks_button.grid(row=9, column=0, columnspan=3, sticky="w")
+
     def create():
-        ok, message = generate(paired.get(), comparison.get(), output.get(), page.get(), xml.get(), synthetic.get())
+        ok, message = generate(paired.get(), comparison.get(), output.get(), page.get(), xml.get(),
+                               synthetic.get(), *(v.get() for v in checks))
         notify = messagebox.showinfo if ok else messagebox.showerror
         notify("Preview created" if ok else "Preview not created", message, parent=root)
 
-    ttk.Button(frame, text="Create preview", command=create).grid(row=9, column=0, columnspan=3, sticky="w")
+    ttk.Button(frame, text="Create preview", command=create).grid(row=11, column=0, columnspan=3, sticky="w")
     root.mainloop()
 
 
