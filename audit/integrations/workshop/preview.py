@@ -100,6 +100,9 @@ def review_queue(witness, page=1):
     out.append(eaiv_counts_excerpt(witness["eaiv"]))
     out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
+    if pages > 1:
+        out.append('<p>To view another page, rerun preview with --queue-page and a page number, writing to a new output file.</p>')
+
     out.append('<nav aria-label="Queue sources"><a href="#queue-atlas">ATLAS cases on this page</a> <a href="#queue-eaiv">EAIV metrics on this page</a></nav>')
     for name, rows, fields in (("ATLAS cases", atlas, ("case_id", "change", "expected_action", "expected_evidence", "previous_action", "previous_evidence", "candidate_action", "candidate_evidence", "previous_finding", "candidate_finding")), ("EAIV metrics", eaiv, ("suite", "metric", "baseline", "current", "unit", "absolute_change", "change_pct", "percentage_defined", "direction", "status", "provenance"))):
         out.append('<section><h3 id="queue-' + ("atlas" if name == "ATLAS cases" else "eaiv") + '" tabindex="-1">' + name + '</h3><p>Showing ' + str(len(rows[start:start + 10])) + ' of ' + str(len(rows)) + ' selected records</p>')

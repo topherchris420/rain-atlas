@@ -628,3 +628,15 @@ class QueueRangeTests(unittest.TestCase):
 		self.assertIn("Selected positions 1-1 of 1", first)
 		self.assertIn("No selected records on this page", second)
 		self.assertIn("Showing 0 of 1", second)
+
+class QueuePageHintTests(unittest.TestCase):
+	def test_hint_only_for_multi_page_queues(self):
+		hint = "To view another page, rerun preview with --queue-page and a page number, writing to a new output file."
+		for total in (0, 10):
+			rows = [{"change": "regression"} for _ in range(total)]
+			self.assertNotIn(hint, preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}}))
+		rows = [{"change": "regression"} for _ in range(11)]
+		for page in (1, 2):
+			self.assertIn(hint, preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}}, page))
+			changes = [{"status": "regressed"}] * 11
+			self.assertIn(hint, preview.review_queue({"atlas_cases": [], "eaiv": {"changes": changes}}, page))
