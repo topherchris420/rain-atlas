@@ -684,3 +684,23 @@ class RecordIndexTests(unittest.TestCase):
             eaiv = doc.split('id="queue-eaiv"', 1)[1]
             self.assertIn(link, atlas)
             self.assertIn(link, eaiv)
+
+class SourcePositionTests(unittest.TestCase):
+	def test_positions_follow_unfiltered_sources_across_pages(self):
+		atlas = [r for _ in range(12) for r in ({"change": "fixed"}, {"change": "regression", "case_id": "same"})]
+		changes = [None, {"status": "regressed", "metric": "same"}, {"status": "unchanged"}, {"status": "regressed", "metric": "same"}]
+		witness = {"atlas_cases": atlas, "eaiv": {"changes": changes}}
+		first = preview.review_queue(witness, 1)
+		second = preview.review_queue(witness, 2)
+		for doc, slug, position, label in (
+			(first, "atlas", 1, "ATLAS data record 2"),
+			(first, "atlas", 10, "ATLAS data record 20"),
+			(second, "atlas", 11, "ATLAS data record 22"),
+			(second, "atlas", 12, "ATLAS data record 24"),
+			(first, "eaiv", 1, "EAIV changes array entry 2"),
+			(first, "eaiv", 2, "EAIV changes array entry 4")):
+			segment = doc.split(f'id="queue-{slug}-record-{position}"', 1)[1].split('<article', 1)[0]
+			self.assertIn(label, segment)
+		self.assertIn("not physical CSV lines", first)
+		self.assertIn("snapshot", first)
+		self.assertNotIn('id="queue-eaiv-record-', second)

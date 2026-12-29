@@ -66,6 +66,7 @@ class ProducerExportTests(unittest.TestCase):
         for index, ticket in enumerate(("ticket-05", "ticket-06", "ticket-07", "ticket-09"), 1):
             record = doc.split(f'id="queue-atlas-record-{index}"', 1)[1].split("</article>", 1)[0]
             self.assertIn(ticket, record)
+            self.assertIn(f"ATLAS data record {(5, 6, 7, 9)[index - 1]}", record)
     def test_eaiv_multi_status_export_in_preview(self):
         root = pathlib.Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as tmp:
@@ -79,6 +80,7 @@ class ProducerExportTests(unittest.TestCase):
             self.assertEqual(doc.count('id="queue-eaiv-record-1"'), 1)
             self.assertNotIn('id="queue-eaiv-record-2"', doc)
             record = doc.split('id="queue-eaiv-record-1"', 1)[1].split("</article>", 1)[0]
+            self.assertIn("EAIV changes array entry 2", record)
             rows = (("Metric", "&quot;fps&quot;"), ("Baseline", "100.0"),
                     ("Current", "50.0"), ("Percent change", "-50.0"),
                     ("Status", "&quot;regressed&quot;"), ("Provenance", "&quot;simulated&quot;"))

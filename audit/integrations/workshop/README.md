@@ -120,6 +120,8 @@ Each source's current-page index links to its selected records and each record l
 Ranges count selected records within each source in source order, not original row numbers or completed reviews. A page may have no selected records for one source.
 For multiple pages, the preview reminds you to rerun with --queue-page and a new output file; it does not create or link pages.
 
+Each queue record also shows a 1-based position in its own input snapshot: ATLAS counts all parsed data records after the header, not physical CSV lines; EAIV counts entries in the changes array, including non-object or unselected entries. These locators can change when inputs are reordered or regenerated and are not authenticated IDs, cross-source links, verdicts, or review state. Index link numbers still count selected records only.
+
 The EAIV breakdown counts all reported status labels, including improved, regressed, unchanged, informational, added, and removed. Unknown or missing statuses and non-object entries are grouped as other. These are unverified source labels, not a verdict; inspect the full EAIV source for details.
 
 Beside that breakdown, a collapsed excerpt shows the source-reported EAIV `counts` value, or notes if the field is absent. It is unverified and capped at 2,048 serialized characters; the full source remains below. The excerpt, change labels and `pass` are not reconciled.

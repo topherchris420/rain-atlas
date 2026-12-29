@@ -88,9 +88,9 @@ def eaiv_counts_excerpt(data):
     return out + '</details>'
 
 def review_queue(witness, page=1):
-    atlas = [r for r in witness["atlas_cases"] if r.get("change") in ("regression", "persistent")]
+    atlas = [(n, r) for n, r in enumerate(witness["atlas_cases"], 1) if r.get("change") in ("regression", "persistent")]
     changes = witness["eaiv"].get("changes", [])
-    eaiv = [r for r in changes if isinstance(r, dict) and r.get("status") == "regressed"]
+    eaiv = [(n, r) for n, r in enumerate(changes, 1) if isinstance(r, dict) and r.get("status") == "regressed"]
     pages = max(1, (max(len(atlas), len(eaiv)) + 9) // 10)
     if not isinstance(page, int) or isinstance(page, bool) or not 1 <= page <= pages:
         raise ValueError(f"queue page must be between 1 and {pages}")
@@ -99,6 +99,7 @@ def review_queue(witness, page=1):
     out.append('<p>EAIV labels across all changes (unverified): ' + '; '.join(f'{esc(k)}: {v}' for k, v in eaiv_status_counts(changes).items()) + '.</p>')
     out.append(eaiv_counts_excerpt(witness["eaiv"]))
     out.append('<p>Other includes unknown or missing status and non-object entries. See the full EAIV source below.</p>')
+    out.append('<p>Positions are 1-based and snapshot-relative: ATLAS data records count parsed CSV records, not physical CSV lines; EAIV entries count the changes array. Positions are not authenticated IDs or cross-source links.</p>')
     out.append(f'<p>Queue page {page} of {pages}; sources are paged independently, not linked or ranked.</p>')
     if pages > 1:
         out.append('<p>To view another page, rerun preview with --queue-page and a page number, writing to a new output file.</p>')
@@ -116,13 +117,14 @@ def review_queue(witness, page=1):
             out.append(f'<nav id="queue-{slug}-index" tabindex="-1" aria-label="{name} on this page">')
             out.append('<p>Jump to a record on this page:</p><ul class="record-links" role="list">')
             key = "case_id" if slug == "atlas" else "metric"
-            for i, row in enumerate(current, start + 1):
+            for i, (source_pos, row) in enumerate(current, start + 1):
                 label = display_json(row[key]) if key in row else "(not present)"
                 label = label if len(label) <= 80 else label[:80] + "... (truncated)"
                 out.append(f'<li><a href="#queue-{slug}-record-{i}">{i}: {esc(label)}</a></li>')
             out.append('</ul></nav>')
-        for i, row in enumerate(current, start + 1):
+        for i, (source_pos, row) in enumerate(current, start + 1):
             out.append(f'<div id="queue-{slug}-record-{i}" tabindex="-1">')
+            out.append('<p>' + ("ATLAS data record " if slug == "atlas" else "EAIV changes array entry ") + str(source_pos) + '</p>')
 
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
