@@ -28,6 +28,14 @@ def generate(paired, comparison, output, page, xml, synthetic, paired_hash="", c
     return True, "Created a new HTML preview. Inputs remain unverified."
 
 
+def generate_demo(output):
+    from pathlib import Path
+    fixtures = Path(__file__).resolve().parent / "fixtures"
+    return generate(str(fixtures / "atlas-synthetic-paired.csv"),
+                    str(fixtures / "eaiv-synthetic-comparison.json"),
+                    output, "1", "", True)
+
+
 def main():
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
@@ -102,7 +110,20 @@ def main():
         notify = messagebox.showinfo if ok else messagebox.showerror
         notify("Preview created" if ok else "Preview not created", message, parent=root)
 
+    def create_demo():
+        target = filedialog.asksaveasfilename(parent=root, title="Choose a new demo HTML file",
+                                              defaultextension=".html", filetypes=[("HTML", "*.html")],
+                                              confirmoverwrite=False)
+        if not target:
+            return
+        ok, message = generate_demo(target)
+        if ok:
+            messagebox.showinfo("Synthetic demo created", "Open the saved HTML file to explore the hypothetical examples.", parent=root)
+        else:
+            messagebox.showerror("Demo not created", message, parent=root)
+
     ttk.Button(frame, text="Create preview", command=create).grid(row=11, column=0, columnspan=3, sticky="w")
+    ttk.Button(frame, text="Create synthetic demo...", command=create_demo).grid(row=12, column=0, columnspan=3, sticky="w", pady=(4, 0))
     root.mainloop()
 
 

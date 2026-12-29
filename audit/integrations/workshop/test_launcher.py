@@ -82,3 +82,26 @@ class LauncherTests(unittest.TestCase):
             self.assertFalse(ok)
             self.assertTrue(msg)
             self.assertFalse(out.exists())
+
+    def test_bundled_demo_is_independent_and_never_overwrites(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "demo.html"
+            previous = os.getcwd()
+            try:
+                os.chdir(d)
+                ok, msg = launcher.generate_demo(str(out))
+            finally:
+                os.chdir(previous)
+            self.assertTrue(ok, msg)
+            html = out.read_text(encoding="utf-8")
+            self.assertIn("Synthetic demo label", html)
+            self.assertIn("ticket-05", html)
+            self.assertIn("tinyml", html)
+            ok, msg = launcher.generate_demo(str(out))
+            self.assertFalse(ok)
+            self.assertIn("already exists", msg)
+            self.assertEqual(out.read_text(encoding="utf-8"), html)
+            ok, msg = launcher.generate_demo("")
+            self.assertFalse(ok)
+            self.assertTrue(msg)

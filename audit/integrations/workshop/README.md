@@ -108,6 +108,8 @@ With Python and Tkinter available, run from the repository root:
 
 `python audit/integrations/workshop/launcher.py`
 
+To try the bundled hypothetical examples, select "Create synthetic demo..." and choose a new HTML output path. This uses `fixtures/atlas-synthetic-paired.csv` and `fixtures/eaiv-synthetic-comparison.json`, page 1, no pytest XML or expected hashes, and always applies the synthetic label. It ignores and leaves the other form fields unchanged. Cancel creates nothing; open the saved file manually. The independent examples do not establish a shared build, hardware validity, or customer value.
+
 Choose an ATLAS paired CSV, an EAIV comparison JSON, and a new HTML output path. Optionally select a pytest XML and enter a queue page (default 1). Check "Label as synthetic demo" only for synthetic inputs; the label does not verify them.
 
 The launcher reads locally; it does not send inputs or open the output automatically. It refuses an existing output. Other I/O failures after creation begins may leave an incomplete file. Protect output like the inputs. Select "Add expected SHA-256 checks (optional)" to enter independently supplied 64-hex digests for the selected inputs. A mismatch prevents creation; a match does not authenticate the values or prove a shared build. An expected pytest digest requires an XML input. Pytest child attributes remain CLI-only. Inputs are unverified and not bound to a common build; the report is not an approval.
