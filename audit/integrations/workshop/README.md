@@ -103,7 +103,7 @@ The ATLAS fixture comes from its `review pair --demo` at commit 520ead3. It and 
 
 For a coached orientation through the synthetic example, see the [demo walkthrough](DEMO-WALKTHROUGH.md). It is not a usability test or evidence of customer value.
 
-Run all focused tests: `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v`
+Run all focused tests (see source-path and Tkinter prerequisites under Tests and limits): `python -m unittest discover -s audit/integrations/workshop -p "test_*.py" -v`
 
 ## Local file-picker launcher
 
