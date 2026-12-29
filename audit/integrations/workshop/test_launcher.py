@@ -7,7 +7,7 @@ import launcher
 FIXTURES = Path(__file__).parent / "fixtures"
 
 class LauncherTests(unittest.TestCase):
-    def test_success_and_no_overwrite(self):
+    def test_bom_inputs_unicode_paths_and_no_overwrite(self):
         a = str(FIXTURES / "atlas-synthetic-paired.csv")
         e = str(FIXTURES / "eaiv-synthetic-comparison.json")
         with tempfile.TemporaryDirectory() as d:
@@ -15,8 +15,8 @@ class LauncherTests(unittest.TestCase):
             folder.mkdir()
             atlas = folder / "atlas input.csv"
             eaiv = folder / "eaiv input.json"
-            atlas.write_bytes(Path(a).read_bytes())
-            eaiv.write_bytes(Path(e).read_bytes())
+            atlas.write_bytes(b"\xef\xbb\xbf" + Path(a).read_bytes())
+            eaiv.write_bytes(b"\xef\xbb\xbf" + Path(e).read_bytes())
             a, e = str(atlas), str(eaiv)
             out = str(folder / "review.html")
             ok, msg = launcher.generate(a, e, out, "1", "", True)
