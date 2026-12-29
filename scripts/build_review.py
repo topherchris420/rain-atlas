@@ -13,6 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "__init__.py",
+    "blackglass/__init__.py",
+    "blackglass/signing/__init__.py",
+    "blackglass/signing/ed25519_ref.py",
     "canonical.py",
     "guard/__init__.py",
     "guard/calls.py",
@@ -42,6 +45,8 @@ FILES = (
     "review/desk.html",
     "review/desk.js",
     "review/desk.py",
+    "review/linkage.py",
+    "review/linkage_example.py",
     "review/paired.py",
     "review/pilot.json",
     "review/policy.py",

@@ -156,7 +156,8 @@ and regenerate it for a consequential decision.
 
 In a release pipeline, **only** the status of `audit`, `pair` or `check` determines
 eligibility for review. Hold on any incomplete step. A successful demo or
-verification must never release a build.
+verification must never release a build. That includes the synthetic-only
+[`experimental-linkage`](EXPERIMENTAL_LINKAGE.md) command, which approves nothing.
 
 ## Check a release proposal
 
