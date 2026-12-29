@@ -156,7 +156,7 @@ class PreviewTests(unittest.TestCase):
         report = {"witness": witness, "skeptic": [], "inventor": [], "sha256": {"atlas_paired": "a", "eaiv_comparison": "b"}}
         doc = preview.render(report)
         self.assertNotIn("\u202e", doc)
-        self.assertEqual(doc.count(r"\u202e"), 9)
+        self.assertEqual(doc.count(r"\u202e"), 11)
 
     def test_pytest_child_summary(self):
         children = [[], ["failure", "failure", "skipped", "system-out"], ["error"], ["skipped"]]
@@ -640,3 +640,34 @@ class QueuePageHintTests(unittest.TestCase):
 			self.assertIn(hint, preview.review_queue({"atlas_cases": rows, "eaiv": {"changes": []}}, page))
 			changes = [{"status": "regressed"}] * 11
 			self.assertIn(hint, preview.review_queue({"atlas_cases": [], "eaiv": {"changes": changes}}, page))
+class RecordIndexTests(unittest.TestCase):
+    def test_current_page_record_links(self):
+        cases = [{"change": "regression", "case_id": "same"} for _ in range(11)]
+        cases[10]["case_id"] = "<tag>" + "\u202e" + "x" * 120
+        changes = [{"status": "regressed", "metric": None}, {"status": "regressed"}]
+        witness = {"atlas_cases": cases, "eaiv": {"changes": changes}}
+        first = preview.review_queue(witness, 1)
+        second = preview.review_queue(witness, 2)
+        self.assertIn('<nav id="queue-atlas-index" tabindex="-1" aria-label="ATLAS cases on this page">', first)
+        for i in range(1, 11):
+            self.assertIn(f'href="#queue-atlas-record-{i}"', first)
+            self.assertIn(f'id="queue-atlas-record-{i}" tabindex="-1"', first)
+        self.assertNotIn('queue-atlas-record-11', first)
+        self.assertIn('href="#queue-atlas-record-11"', second)
+        self.assertIn('id="queue-atlas-record-11" tabindex="-1"', second)
+        self.assertNotIn('queue-atlas-record-1"', second)
+        self.assertEqual(first.count('href="#queue-atlas-index"'), 10)
+        self.assertEqual(second.count('href="#queue-atlas-index"'), 1)
+        self.assertIn('href="#queue-eaiv-record-1"', first)
+        self.assertIn('href="#queue-eaiv-record-2"', first)
+        self.assertEqual(first.count('href="#queue-eaiv-index"'), 2)
+        self.assertNotIn('queue-eaiv-index', second)
+        self.assertIn('id="queue-eaiv-record-1" tabindex="-1"', first)
+        self.assertIn("1: null", first)
+        self.assertIn("2: (not present)", first)
+        index = second.split('<nav id="queue-atlas-index"')[1].split('</nav>')[0]
+        self.assertIn("&lt;tag&gt;", index)
+        self.assertNotIn("\u202e", index)
+        self.assertIn("...", index)
+        self.assertLess(len(index), 400)
+        self.assertEqual(first.count('<ul class="record-links" role="list">'), 2)

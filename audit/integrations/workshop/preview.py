@@ -109,7 +109,20 @@ def review_queue(witness, page=1):
         count = len(rows[start:start + 10])
         position = f"Selected positions {start + 1}-{start + count} of {len(rows)} (source order)." if count else "No selected records on this page."
         out.append('<p>' + position + '</p>')
-        for row in rows[start:start + 10]:
+        slug = "atlas" if name == "ATLAS cases" else "eaiv"
+        current = rows[start:start + 10]
+        if current:
+            out.append(f'<nav id="queue-{slug}-index" tabindex="-1" aria-label="{name} on this page">')
+            out.append('<p>Jump to a record on this page:</p><ul class="record-links" role="list">')
+            key = "case_id" if slug == "atlas" else "metric"
+            for i, row in enumerate(current, start + 1):
+                label = display_json(row[key]) if key in row else "(not present)"
+                label = label if len(label) <= 80 else label[:80] + "... (truncated)"
+                out.append(f'<li><a href="#queue-{slug}-record-{i}">{i}: {esc(label)}</a></li>')
+            out.append('</ul></nav>')
+        for i, row in enumerate(current, start + 1):
+            out.append(f'<div id="queue-{slug}-record-{i}" tabindex="-1">')
+
             if name == "ATLAS cases":
                 out.append(case_comparison(row))
             summary = {k: row[k] for k in fields if k in row}
@@ -118,6 +131,7 @@ def review_queue(witness, page=1):
             else:
                 out.append(metric_comparison(row))
                 out.append('<details><summary>Selected source fields</summary><pre>' + esc(source_json(summary)) + '</pre></details>')
+            out.append(f'<p><a href="#queue-{slug}-index">Back to {name} on this page</a></p></div>')
         out.append('</section>')
     out.append('<p>' + str(len(changes) - len(eaiv)) + ' other EAIV entries are not included in this queue.</p>')
     return "".join(out)
@@ -143,6 +157,7 @@ main>h2{margin:48px 0 16px;padding-top:18px;border-top:1px solid var(--line);fon
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:16px 0;font-weight:700}summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eceb;padding:18px;font: 1rem/1.5 ui-monospace,monospace}
 .case{border:1px solid var(--line);background:#fff;padding:16px;margin:16px 0 0}
+.record-links{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0}.record-links li{max-width:100%;overflow-wrap:anywhere}.record-links a{display:inline-block;padding:4px}
 .case h4{margin:0 0 8px;font-size:1.05rem}
 .case table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.95rem}
 .case caption{text-align:left;color:var(--muted);font-size:.82rem;margin-bottom:8px}

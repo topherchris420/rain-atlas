@@ -106,6 +106,7 @@ Run all focused tests: `python -m unittest discover -s audit/integrations/worksh
 
 The preview selects up to 10 per page among ATLAS cases labeled regression or persistent and EAIV changes labeled regressed, in source order. Counts show the selected totals. Missing fields are omitted from selected source data; full records and other statuses remain in the separate source streams. Selection does not verify labels, establish a common build, or approve a release.
 The queue's source links jump to the ATLAS and EAIV sections on the current page only; they do not change pages or link the sources.
+Each source's current-page index links to its selected records and each record links back. The labels show source-order positions, not priorities or review state.
 Ranges count selected records within each source in source order, not original row numbers or completed reviews. A page may have no selected records for one source.
 For multiple pages, the preview reminds you to rerun with --queue-page and a new output file; it does not create or link pages.
 
