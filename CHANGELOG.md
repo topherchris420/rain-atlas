@@ -26,6 +26,10 @@ All notable changes are recorded here. Versions follow semantic versioning.
   ledger. The demo uses recorded synthetic CIRCLE, DRR and Twin controls.
 - `scripts/build_review.py` packages only the offline reviewer for Python 3.11+
   without third-party dependencies. [Usage and limits](docs/RELEASE_REVIEW.md).
+- Experimental, synthetic only: `atlas review experimental-linkage` checks who
+  signed the link between two releases and their test evidence. It is not a
+  release gate and does not show execution, provenance or freshness.
+  [Usage and limits](docs/EXPERIMENTAL_LINKAGE.md).
 
 ### Portfolio claims check (`rain_atlas.claims`)
 

@@ -76,6 +76,23 @@ def register(sub: argparse._SubParsersAction) -> None:
     pair.add_argument("before", type=Path)
     pair.add_argument("after", type=Path)
     pair.add_argument("--out", type=Path, required=True, help="new .html file")
+    linkage = commands.add_parser(
+        "experimental-linkage",
+        help="EXPERIMENTAL, synthetic only: check signed linkage; never a release gate",
+    )
+    steps = linkage.add_subparsers(dest="linkage_command", required=True)
+    make = steps.add_parser("demo", help="write a synthetic example signed with throwaway keys")
+    make.add_argument("--out", type=Path, required=True, help="new directory")
+    match = steps.add_parser("verify", help="authenticate synthetic statements; exit 0 approves nothing")
+    match.add_argument("bundle", type=Path, help="untrusted evidence directory")
+    match.add_argument("--policy", type=Path, required=True, help="trusted policy kept outside the bundle")
+    match.add_argument(
+        "--expectation", type=Path, help="IDs you issued for this review, kept outside the bundle"
+    )
+    for side in ("baseline", "candidate"):
+        match.add_argument(
+            f"--{side}-pin", required=True, help=f"separately saved {side} manifest sha256:..."
+        )
 
 
 def _summary(result: tuple[dict, str]) -> dict:
@@ -131,8 +148,30 @@ def _pair(args: argparse.Namespace) -> int:
     return 0 if summary["status"] == "READY_FOR_REVIEW" else 1
 
 
+def _linkage(args: argparse.Namespace) -> int:
+    # Imported here so that no other command loads the experiment.
+    if args.linkage_command == "demo":
+        from .linkage_example import write_example
+
+        result = write_example(args.out)
+    else:
+        from .linkage import check_bundle
+
+        result = check_bundle(
+            args.bundle,
+            args.policy,
+            baseline_pin=args.baseline_pin,
+            candidate_pin=args.candidate_pin,
+            expectation=args.expectation,
+        )
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def _run(args: argparse.Namespace) -> int:
     try:
+        if args.command == "experimental-linkage":
+            return _linkage(args)
         if args.command == "pair":
             return _pair(args)
         if args.command == "verify-pair":
