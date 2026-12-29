@@ -80,8 +80,15 @@ def eaiv_summary(raw):
     return data, level
 
 def workshop(atlas_raw, eaiv_raw):
-    rows = atlas_rows(atlas_raw)
-    data, level = eaiv_summary(eaiv_raw)
+    try:
+        rows = atlas_rows(atlas_raw)
+    except (ValueError, csv.Error, RecursionError) as exc:
+        raise ValueError(f"ATLAS paired CSV: {exc}") from exc
+    try:
+        data, level = eaiv_summary(eaiv_raw)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"EAIV comparison JSON: {exc}") from exc
+
     counts = {m: sum(r["change"] == m for r in rows) for m in sorted(MOVEMENTS)}
     return {
         "format": "review-workshop-v0",

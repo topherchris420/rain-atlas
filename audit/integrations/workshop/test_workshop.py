@@ -40,6 +40,15 @@ class WorkshopTests(unittest.TestCase):
         self.assertEqual(data["changes"][0]["baseline"], 0.0)
 
 
+    def test_parse_errors_name_input(self):
+        for raw in (b"wrong\n", b"\xff"):
+            with self.assertRaisesRegex(ValueError, "ATLAS paired CSV"):
+                workshop.workshop(raw, EAIV)
+        for raw in (b"not JSON", b"\xff"):
+            with self.assertRaisesRegex(ValueError, "EAIV comparison JSON"):
+                workshop.workshop(self.raw, raw)
+
+
 import pathlib
 import subprocess
 import sys
@@ -63,6 +72,13 @@ class WorkshopCLITests(unittest.TestCase):
 			self.assertEqual(result.returncode, 2)
 			self.assertEqual(result.stdout, "")
 			self.assertIn("exceeds", result.stderr)
+			comparison.write_bytes(b"not JSON")
+			result = subprocess.run(cmd, capture_output=True, text=True)
+			self.assertEqual(result.returncode, 2)
+			self.assertEqual(result.stdout, "")
+			self.assertIn("EAIV comparison JSON", result.stderr)
+			self.assertNotIn(str(comparison), result.stderr)
+
 
 class EAIVFixtureTests(unittest.TestCase):
     def test_generated_synthetic_comparison(self):
