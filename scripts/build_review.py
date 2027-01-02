@@ -51,6 +51,7 @@ FILES = (
     "review/pilot.json",
     "review/policy.py",
     "review/preview.js",
+    "review/proof_room.py",
     "review/report.py",
     "review/report.css",
     "review/store.py",

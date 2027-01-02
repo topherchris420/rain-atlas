@@ -34,6 +34,13 @@ The commands below use `atlas` for brevity. Substitute
    four errors. The second control matches all twelve cases. Both are
    scripted exercises, with no evidence of a real model's performance.
 
+## Inspect a mathematical workshop export
+
+[Proof Room evidence review](PROOF_ROOM_REVIEW.md) is an independent educational
+replay. Use `atlas review proof-room EVIDENCE.json --out NEW.html` to inspect a
+local v0.1.0 session against the four fixed mathematics cases. An agreeing record
+may describe a failed attempt. This does not run Lean or approve any action.
+
 ## Check an agent export
 
 A reviewer prepares a held-out set with one acceptable action per case and
@@ -150,6 +157,7 @@ and regenerate it for a consequential decision.
 | Command | Exit 0 | Exit 1 | Exit 2 |
 |---|---|---|---|
 | `audit`, `pair` or `check` | Ready for human review | Hold with recorded reasons | Invalid input, pin mismatch or write failure |
+| `proof-room` (educational only) | Supplied records agree with local replay | At least one record disagrees | Invalid input or write failure |
 | `verify` or `verify-pair` | Valid replay, including a held decision | — | Invalid replay or pin |
 | `trial` or `demo` | Expected pair of controls | — | Control failure or invalid output |
 | `desk`, `fingerprint` or `compare` | Requested output created | — | Refused or invalid request |
