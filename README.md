@@ -17,6 +17,7 @@ R.A.I.N. ATLAS is an **open-source, local-first research and review workbench** 
 | Start here | What you can explore |
 | --- | --- |
 | **Offline review** | Compare two scripted support-agent versions with identical scores; find the missed escalation and wrong citation. The portable review is offline and needs Python only. |
+| **Proof Room evidence review** | Replay the four fixed mathematics exercises from a local export, compare reported outcomes and traces against an independent check, and open a private report. No source authentication or approval. |
 | **ATLAS Audit** | A separately packaged, self-hosted console for reviewing proposals, preserving evidence and checking exact-build approvals. Try the fictional practice workspace before connecting a team. |
 | **Scientific workbench** | Preregister an experiment, execute tested scientific skills, inspect the recorded evidence and challenge the verdict. |
 
@@ -110,6 +111,14 @@ Python 3.11+ is sufficient. A match still requires a human decision.
 
 For an engineering release, [compare a proposal to CIRCLE, DRR and Lop Nur Twin
 measurements](docs/RELEASE_REVIEW.md#check-a-release-proposal).
+
+### Recheck mathematical evidence offline
+
+[Proof Room evidence review](docs/PROOF_ROOM_REVIEW.md) imports an unauthenticated
+session export from the educational workshop. Recompute the four fixed exercises
+in the portable ATLAS reviewer and compare the claimed result, trace and
+interpretation. Failed attempts remain visible. The report never evaluates
+imported code or establishes source identity, Lean verification or release eligibility.
 
 ### Explore experimental evidence linkage
 

@@ -1,0 +1,159 @@
+{
+  "format": "proof-room-0.1.0",
+  "exportedAt": "2027-01-01T00:00:00.000Z",
+  "scope": "Original educational examples; bounded checker, not Lean; unauthenticated session record",
+  "attempts": [
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Reorder a conjunction",
+      "claim": "P ∧ Q ⊢ Q ∧ P",
+      "choice": "Extract Q, extract P, then introduce Q ∧ P.",
+      "passed": true,
+      "trace": [
+        "Step 1: (P ∧ Q) (premise).",
+        "Step 2: Q (right).",
+        "Step 3: P (left).",
+        "Step 4: (Q ∧ P) (and).",
+        "Last line matches the goal."
+      ],
+      "interpretation": "Verified deduction relative to the premise and these rules."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Reorder a conjunction",
+      "claim": "P ∧ Q ⊢ Q ∧ P",
+      "choice": "Extract P, extract Q, then introduce P ∧ Q.",
+      "passed": false,
+      "trace": [
+        "Step 1: (P ∧ Q) (premise).",
+        "Step 2: P (left).",
+        "Step 3: Q (right).",
+        "Step 4: (P ∧ Q) (and).",
+        "Last line does not match the goal."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Follow an implication",
+      "claim": "P, P → Q ⊢ Q",
+      "choice": "Apply modus ponens to P → Q and P.",
+      "passed": true,
+      "trace": [
+        "Step 1: P (premise).",
+        "Step 2: (P → Q) (premise).",
+        "Step 3: Q (mp).",
+        "Last line matches the goal."
+      ],
+      "interpretation": "Verified deduction relative to the premises and these rules."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Follow an implication",
+      "claim": "P, P → Q ⊢ Q",
+      "choice": "Apply modus ponens with P as the implication.",
+      "passed": false,
+      "trace": [
+        "Step 1: P (premise).",
+        "Step 2: (P → Q) (premise).",
+        "Step 3: rule mp does not apply."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Find a counterexample",
+      "claim": "(P → Q) → (Q → P)",
+      "choice": "P = true, Q = true",
+      "passed": false,
+      "trace": [
+        "P = true, Q = true.",
+        "P → Q = true; Q → P = true.",
+        "Whole claim evaluates to true.",
+        "This assignment does not refute the claim."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Find a counterexample",
+      "claim": "(P → Q) → (Q → P)",
+      "choice": "P = false, Q = true",
+      "passed": true,
+      "trace": [
+        "P = false, Q = true.",
+        "P → Q = true; Q → P = false.",
+        "Whole claim evaluates to false.",
+        "One counterexample refutes the universal claim."
+      ],
+      "interpretation": "Verified counterexample, not a proof of an alternative theorem."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Find a counterexample",
+      "claim": "(P → Q) → (Q → P)",
+      "choice": "P = true, Q = false",
+      "passed": false,
+      "trace": [
+        "P = true, Q = false.",
+        "P → Q = false; Q → P = true.",
+        "Whole claim evaluates to true.",
+        "This assignment does not refute the claim."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Find a counterexample",
+      "claim": "(P → Q) → (Q → P)",
+      "choice": "P = false, Q = false",
+      "passed": false,
+      "trace": [
+        "P = false, Q = false.",
+        "P → Q = true; Q → P = true.",
+        "Whole claim evaluates to true.",
+        "This assignment does not refute the claim."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Look beyond the sample",
+      "claim": "For every n ∈ ℕ, n ≤ 10",
+      "choice": "n = 10",
+      "passed": false,
+      "trace": [
+        "All eleven values from 0 through 10 satisfy n ≤ 10: true.",
+        "Candidate witness n = 10.",
+        "This value does not refute the claim. Passing a finite sample does not establish universality."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Look beyond the sample",
+      "claim": "For every n ∈ ℕ, n ≤ 10",
+      "choice": "n = 11",
+      "passed": true,
+      "trace": [
+        "All eleven values from 0 through 10 satisfy n ≤ 10: true.",
+        "Candidate witness n = 11.",
+        "The witness violates n ≤ 10. The universal claim fails."
+      ],
+      "interpretation": "The finite sample passes, but the universal statement is false."
+    },
+    {
+      "time": "2027-01-01T00:00:00.000Z",
+      "caseTitle": "Look beyond the sample",
+      "claim": "For every n ∈ ℕ, n ≤ 10",
+      "choice": "n = 0",
+      "passed": false,
+      "trace": [
+        "All eleven values from 0 through 10 satisfy n ≤ 10: true.",
+        "Candidate witness n = 0.",
+        "This value does not refute the claim. Passing a finite sample does not establish universality."
+      ],
+      "interpretation": "Selected argument did not establish requested result."
+    }
+  ]
+}

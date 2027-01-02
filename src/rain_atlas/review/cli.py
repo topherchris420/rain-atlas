@@ -20,6 +20,11 @@ def register(sub: argparse._SubParsersAction) -> None:
     commands = group.add_subparsers(dest="command", required=True)
     desk = commands.add_parser("desk", help="write an offline, browser-only preview for local CSV files")
     desk.add_argument("--out", type=Path, required=True, help="new .html file")
+    proof_room = commands.add_parser(
+        "proof-room", help="recheck a bounded educational export offline; never authorizes an action"
+    )
+    proof_room.add_argument("evidence", type=Path, help="untrusted Proof Room 0.1.0 JSON export")
+    proof_room.add_argument("--out", type=Path, required=True, help="new private .html file")
     sample = commands.add_parser("trial", help="try a synthetic support agent audit with two CSV examples")
     sample.add_argument("--out", type=Path, required=True, help="new directory")
     audit_cmd = commands.add_parser(
@@ -179,6 +184,12 @@ def _run(args: argparse.Namespace) -> int:
                 json.dumps({"integrity": "verified", **verify_pair(args.directory, pin=args.pin)}, indent=2)
             )
             return 0
+        if args.command == "proof-room":
+            from .proof_room import write_review
+
+            summary = write_review(args.evidence, args.out)
+            print(json.dumps({**summary, "report": str(args.out)}, indent=2))
+            return 0 if summary["agreeing_records"] == summary["attempts"] else 1
         if args.command == "desk":
             page = render_desk()
             args.out.parent.mkdir(parents=True, exist_ok=True)
